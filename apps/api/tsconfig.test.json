@@ -1,0 +1,20 @@
+{
+  // `test/` fica FORA do `include` do tsconfig principal (que é só `src/**`, porque `rootDir` é
+  // `src` e as suítes não entram no `dist`). O efeito colateral era que `pnpm typecheck` nunca as
+  // olhava: uma suíte e2e podia estar quebrada no repositório e só se descobriria ao rodar — e as
+  // e2e não rodam desde a #356, então "só se descobre ao rodar" virava "nunca". Exatamente a
+  // classe de defeito que a #142 documentou. Este projeto existe só para checagem de tipo
+  // (`noEmit`) e é o segundo alvo do script `typecheck`.
+  //
+  // Os scripts de operação NÃO estão aqui: desde a #459 eles moram em `src/ops/` e são compilados
+  // junto com o resto para `dist/ops/`, então o tsconfig principal já os cobre.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // `rootDir` do projeto principal é `src`; aqui a raiz precisa cobrir `test/` também.
+    "rootDir": ".",
+    "types": ["node", "jest"]
+  },
+  "include": ["test/**/*", "src/**/*"],
+  "exclude": ["dist"]
+}

@@ -1,0 +1,34 @@
+# Expo/Metro/Babel assumem um node_modules "achatado" (hoisted). O linker isolado
+# padrão do pnpm quebra a resolução de plugins transitivos do babel-preset-expo
+# (ex.: react-native-css-interop/jsx-runtime do NativeWind) e de libs nativas.
+# No pnpm 11 esta opção precisa morar aqui (camelCase), não no .npmrc.
+
+# Monorepo: apps/api (Nest), apps/mobile (Expo, após o move), packages/shared.
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+nodeLinker: hoisted
+
+allowBuilds:
+  msgpackr-extract: true
+  unrs-resolver: true
+  # esbuild é trazido pelo drizzle-kit (módulo db); pnpm 11 exige aprovar o build script.
+  esbuild: true
+  # @sentry/cli é trazido pelo @sentry/react-native (módulo monitoring).
+  '@sentry/cli': true
+  # @google/genai (Nano Banana Pro) é SDK JS puro; protobufjs (dep transitiva) funciona sem o
+  # postinstall. Nenhum precisa rodar build script.
+  '@google/genai': false
+  protobufjs: false
+  # ssh2 (+ cpu-features) vêm do `testcontainers` (módulo de teste e2e). São speedups nativos
+  # OPCIONAIS — ssh2 funciona em JS puro sem eles. Não buildar (false) = sem postinstall, sem erro.
+  cpu-features: false
+  ssh2: false
+  '@firebase/util': true
+  # Next.js usa sharp para otimização de imagens em produção.
+  sharp: true
+  browser-tabs-lock: false
+  bufferutil: false
+  core-js: false
+  utf-8-validate: false

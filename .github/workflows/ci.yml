@@ -1,0 +1,39 @@
+name: CI
+
+# CI enxuto por diretiva (issue #213): APENAS testes unitários e lint.
+# Tudo que é caro roda LOCAL: typecheck/build (builders rodam por role antes do PR),
+# e2e da API (`pnpm --filter @nino/api test:e2e`), Maestro (`pnpm mobile e2e`),
+# eval clínica (`pnpm --filter @nino/api eval:smoke`). Não readicionar jobs sem
+# decisão do Paulo — histórico: incidente #212 (cota de Actions esgotada).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # trigger manual (re-rodar CI on-demand, ex.: em main)
+
+# Cancela runs antigos do mesmo ref (PR atualizado → mata o anterior).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  DO_NOT_TRACK: 1
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: pnpm lint
+
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: pnpm test

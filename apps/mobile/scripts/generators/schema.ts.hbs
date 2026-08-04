@@ -1,0 +1,8 @@
+import { z } from 'zod';
+
+export const {{camelCase name}}Schema = z.object({
+  id: z.string().uuid(),
+  name: z.string().min(1, 'Nome obrigatório'),
+});
+
+export type {{pascalCase name}} = z.infer<typeof {{camelCase name}}Schema>;

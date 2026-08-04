@@ -1,0 +1,98 @@
+appId: com.pcfilho.nino
+---
+# O caminho que NUNCA pode quebrar: entrada do funil v2 (spec-06 §9.1, linhas 1-6).
+# welcome (#337) → tela de prova (#337) → consent em bottom sheet no CTA (#338) → captura guiada
+# → espera sem {nome} (#345) → reveal com compartilhar/salvar livres (#340/§9.4).
+#
+# Por que este flow existe separado do smoke.yaml: o smoke prova que o funil "liga" ponta a
+# ponta (até o rating). Este flow prova a ENTRADA em si — cada tela do §9.1 na ORDEM certa, e as
+# leis transversais que a spec marca como não-negociáveis (§10.1 "nenhuma pergunta antes do
+# consent", §9.3 "só tap na espera"). Se qualquer uma destas leis regredir, é aqui que quebra.
+#
+# openLink força a rota /onboarding — mesmo motivo do smoke.yaml: bypassa `app/index.tsx` (#113),
+# que só decide para "/" e mandaria pro portão em vez do funil se o device já tivesse sessão.
+- launchApp
+- openLink: "nino://onboarding"
+- assertVisible:
+    id: "onboarding-screen"
+
+# Passo 1/2 — Welcome (spec-06 §2 / #337): "sem cards de arquétipo E sem widget substituto"
+# (§13) é o critério de aceite mais fácil de regredir em silêncio — alguém vê o respiro vazio e
+# "preenche" com algo. Este assert não prova a ausência do widget (Maestro não teria como saber
+# o que NÃO foi desenhado), mas prova que o CTA sozinho já é suficiente para avançar — se um
+# widget novo interceptasse o fluxo (ex.: exigisse uma seleção antes de habilitar o CTA), o toque
+# abaixo pararia de levar à prova.
+- assertVisible:
+    id: "onboarding-nino-cta"
+- tapOn:
+    id: "onboarding-nino-cta"
+# O CTA tem saída de ~220ms (setTimeout em NinoIntroStep) antes do onNext — esperado, não
+# assumido, senão o próximo assert corre contra uma tela que ainda não navegou.
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-proof-step"
+    timeout: 5000
+
+# Passo 2/2 — Tela de prova (spec-06 §9.2, nova nesta versão do funil): demonstra ANTES de pedir
+# a câmera. Os pares antes/depois são lacuna declarada (§12.1, placeholder ainda sem asset real —
+# ver `onboarding-proof-placeholder-note`), então este assert é sobre a TELA existir e ter CTA,
+# não sobre o conteúdo dos pares (isso é gate visual do Paulo, não cerca de Maestro).
+- assertVisible:
+    id: "onboarding-proof-cta"
+- tapOn:
+    id: "onboarding-proof-cta"
+
+# Consent LGPD (#116/#338) — bottom sheet disparado pelo CTA, nunca mais um paredão dentro de
+# /capture (spec-06 §6 / critério §13 "não existe tela de consent bloqueante dentro de
+# /capture"). §10.1 é a lei mais dura do funil inteiro: "nenhuma pergunta antes do valor além do
+# consent" — e o consent só avança com aceite EXPLÍCITO (checkbox + botão), nunca com o toque no
+# CTA sozinho.
+- extendedWaitUntil:
+    visible:
+      id: "consent-sheet"
+    timeout: 5000
+- tapOn:
+    id: "consent-checkbox"
+- tapOn:
+    id: "consent-continue"
+
+# Só depois do aceite o funil entra na captura — é a garantia que o sheet substitui (mesma
+# garantia do paredão antigo, lugar diferente).
+- extendedWaitUntil:
+    visible:
+      id: "capture-screen"
+    timeout: 5000
+
+# Captura: atalho dev (foto embutida) — o picker nativo de câmera/galeria não é scriptável por
+# testID de forma confiável (mesma ressalva do smoke.yaml e da própria spec-06 §4: "validar em
+# device físico, simulador não tem câmera").
+- tapOn:
+    id: "dev-generate"
+
+# Espera (spec-06 §9.3 / #345 / #317): a única lei que este flow consegue provar por testID é
+# "nenhuma interação de teclado" — não há TextInput nesta tela, e não tentamos digitar nada aqui.
+# A ausência do nome na fala (`capture.generating.step1` em vez de `step1Named`) é regressão de
+# COPY, não de testID — coberta pela cerca de unidade de GenerationSkeleton, não por este E2E.
+# O stub responde rápido demais para capturar o skeleton (`capture-generating`) de forma
+# não-flaky (mesma ressalva do smoke.yaml) — esperamos direto pelo reveal.
+- extendedWaitUntil:
+    visible:
+      id: "capture-reveal"
+    timeout: 20000
+# `capture-reveal` monta assim que `portraitUrl` existe, ANTES da imagem terminar de carregar
+# (shimmer por cima, `SingleReveal.tsx`). `reveal-share`/`reveal-save` só renderizam com
+# `imageState === 'loaded'` — esperar por eles é o que garante que o herói de fato pintou, não
+# só que o container nasceu.
+- extendedWaitUntil:
+    visible:
+      id: "reveal-share"
+    timeout: 10000
+- assertVisible:
+    id: "reveal-image"
+
+# Reveal (spec-06 §9.4 / #340): compartilhar e salvar são LIVRES, sem conta — nenhum dos dois
+# consulta sessão/entitlement/paywall. Provar que os dois CTAs existem aqui, no primeiro reveal
+# do funil, é o que a decisão recusada §11.5 ("segurar o cartoon como refém do signup") proíbe
+# voltar a fazer.
+- assertVisible:
+    id: "reveal-save"

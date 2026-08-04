@@ -1,0 +1,14 @@
+name: Deploy Web/API (EAS Hosting)
+
+# Publica o site + API routes na EAS Hosting a cada push na main.
+# Só faz sentido se o app tem web/servidor (web.output static/server).
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    name: Export + Deploy
+    type: deploy
+    params:
+      prod: ${{ github.ref_name == 'main' }}

@@ -1,0 +1,13 @@
+import { parseBody } from '../../http/handler';
+import { json } from '../../http/respond';
+import { {{camelCase name}}RequestSchema } from './{{camelCase name}}.schema';
+import { handle{{pascalCase name}} } from './{{camelCase name}}.service';
+
+export const {{camelCase name}}Routes = {
+  async POST(req: Request): Promise<Response> {
+    const parsed = await parseBody(req, {{camelCase name}}RequestSchema);
+    if ('response' in parsed) return parsed.response;
+    const result = await handle{{pascalCase name}}(parsed.data);
+    return json(result);
+  },
+};

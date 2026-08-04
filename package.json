@@ -1,0 +1,24 @@
+{
+  "name": "nino",
+  "private": true,
+  "packageManager": "pnpm@11.5.2",
+  "engines": {
+    "node": ">=24",
+    "pnpm": ">=11"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "node:check": "node scripts/check-node-version.js",
+    "typecheck": "pnpm run node:check && turbo run typecheck --continue",
+    "lint": "pnpm run node:check && turbo run lint --continue",
+    "test": "pnpm run node:check && turbo run test --continue --concurrency=1",
+    "api": "pnpm --filter @nino/api",
+    "mobile": "pnpm --filter @nino/mobile",
+    "shared": "pnpm --filter @nino/shared",
+    "web": "pnpm --filter @nino/web"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.0"
+  }
+}

@@ -1,0 +1,133 @@
+appId: com.pcfilho.nino
+---
+# Duas portas de entrada que NÃO são o funil, e as duas viraram beco antes de #478/#374:
+#
+# Parte A (#478) — "já tenho conta": o tutor que troca de device/reinstala e ainda não tem o
+# app associado à sessão dele. A entrada mora dentro do sheet de CADASTRO
+# (`signup-has-account` → `/sign-in`, ver comentário em `SignUpSheet.tsx`) — não existe CTA de
+# login solto em nenhuma tela do funil, então chegar lá exige passar pelo convite de conta
+# pós-reveal primeiro.
+#
+# ⚠️ PRECONDIÇÃO DESTE ARQUIVO: `signup-cta`/`signup-invite` só renderizam com
+# `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` configurado (`CLERK_CONFIGURED` em `app/capture.tsx`). Sem
+# Clerk configurado no build, a Parte A inteira fica INALCANÇÁVEL por UI — não há testID
+# alternativo, é a feature inteira que não monta. Rode este flow só contra um build com Clerk
+# ligado (é o caso do TestFlight e de qualquer dev client com `.env` preenchido).
+#
+# Parte B (#374) — o shell de tabs é área autenticada: `nino://medical-history` e
+# `nino://pet-health-export` são deep links que existiam ANTES do guard, e abrir qualquer um
+# deles sem sessão tinha que aterrissar em ALGUM lugar navegável — nunca numa tab vazia e muda
+# (o defeito original: a query se auto-desabilitava, mas nada dizia ao tutor POR QUÊ a tela
+# estava em branco). O guard mora em `(tabs)/_layout.tsx` via `useSessionGate` — um lugar só,
+# não uma lista de rotas — então cobre as duas rotas de graça.
+
+# ── Parte A — "já tenho conta" ──────────────────────────────────────────────────────────────
+- launchApp
+- openLink: "nino://onboarding"
+- tapOn:
+    id: "onboarding-nino-cta"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-proof-step"
+    timeout: 5000
+- tapOn:
+    id: "onboarding-proof-cta"
+- extendedWaitUntil:
+    visible:
+      id: "consent-sheet"
+    timeout: 5000
+- tapOn:
+    id: "consent-checkbox"
+- tapOn:
+    id: "consent-continue"
+- extendedWaitUntil:
+    visible:
+      id: "capture-screen"
+    timeout: 5000
+- tapOn:
+    id: "dev-generate"
+- extendedWaitUntil:
+    visible:
+      id: "capture-reveal"
+    timeout: 20000
+# `reveal-share` só monta com `imageState === 'loaded'` (`SingleReveal.tsx`) — esperar por ele
+# garante que a imagem de fato pintou, não só que o container do reveal nasceu.
+- extendedWaitUntil:
+    visible:
+      id: "reveal-share"
+    timeout: 10000
+- assertVisible:
+    id: "reveal-image"
+
+# Nome do pet vem DEPOIS do reveal (#341, spec-06 §9.1 linha 8) — pular é caminho de primeira
+# classe (o campo nunca é gate), e é o caminho mais curto até o convite de conta.
+- extendedWaitUntil:
+    visible:
+      id: "pet-name-prompt"
+    timeout: 5000
+- tapOn:
+    id: "pet-name-skip"
+
+# O convite é ANCORADO no nome (#341/§9.5) — "Agora não" seria a saída visível (+131% de
+# ativação, §9.5); aqui tomamos o caminho de entrar, não o de recusar.
+- extendedWaitUntil:
+    visible:
+      id: "signup-invite"
+    timeout: 5000
+- tapOn:
+    id: "signup-cta"
+- extendedWaitUntil:
+    visible:
+      id: "signup-sheet"
+    timeout: 5000
+
+# A porta de entrada mora DENTRO do sheet de cadastro, de propósito (#478): toda superfície que
+# hoje pede conta ganha login de graça, sem inventar tela nova. `replace`, não `push` — são duas
+# respostas à mesma pergunta.
+- tapOn:
+    id: "signup-has-account"
+- extendedWaitUntil:
+    visible:
+      id: "signin-sheet"
+    timeout: 5000
+- assertVisible:
+    id: "signin-email-input"
+- assertVisible:
+    id: "signin-submit"
+
+# ── Parte B — deep link sem sessão para rota do shell autenticado (#374) ────────────────────
+# `clearState: true` garante um device sem cartoon salvo e sem sessão determinística: sem isso,
+# o cartoon gerado na Parte A faria `useAnonReturn` resolver `/anon-home` em vez de
+# `/onboarding`, e os dois são aceitáveis pela lei (§ "nunca tela vazia"), mas só um é
+# verificável sem ambiguidade neste arquivo. `clearKeychain: true` JUNTO é o que garante mesmo
+# no iOS: `@clerk/expo/token-cache` (`AuthProvider.tsx`) guarda a sessão no Keychain via
+# expo-secure-store, e `clearState` sozinho NÃO limpa o Keychain — só o storage do app. Sem
+# `clearKeychain`, uma sessão Clerk de um teste anterior sobreviveria ao "clearState" e a Parte B
+# testaria autenticado sem querer, o oposto do que ela existe para provar.
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- openLink: "nino://medical-history"
+# O guard (`useSessionGate`) monta a cadeia de layouts ANTES da tela — `/medical-history` vive
+# sob `(tabs)/(health)`, cujo pai `(tabs)/_layout.tsx` decide antes de qualquer query da tela
+# rodar. Device limpo + sem sessão + sem cartoon → `useAnonReturn` resolve `/onboarding`.
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-screen"
+    timeout: 10000
+- assertVisible:
+    id: "onboarding-nino-cta"
+
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- openLink: "nino://pet-health-export"
+# Mesmo guard, rota irmã sob `(tabs)/(pet-profile)` — a prova de que ele cobre "toda rota futura
+# de graça" (comentário do `(tabs)/_layout.tsx`) é bater no MESMO destino por um caminho
+# diferente, não por uma checagem duplicada por rota.
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-screen"
+    timeout: 10000
+- assertVisible:
+    id: "onboarding-nino-cta"

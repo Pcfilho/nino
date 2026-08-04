@@ -1,0 +1,73 @@
+appId: com.pcfilho.nino
+---
+# Smoke do funil principal: onboarding v2 (2 passos) → consent LGPD → captura (atalho dev, sem
+# depender do picker nativo) → geração stub → reveal → rating. Usa openLink pra forçar a rota
+# /onboarding e exercitar o funil completo mesmo com o bypass de app/index.tsx (#113) em vigor.
+#
+# Atualizado na #337: os seis passos antigos (welcome/value/species/name/archetype/permission)
+# eram componentes que NENHUMA rota montava — o flow batia num testID inexistente já no primeiro
+# tap. O funil v2 (spec-06 §9.1) é welcome do Nino → tela de prova → consent.
+- launchApp
+- openLink: "nino://onboarding"
+- assertVisible:
+    id: "onboarding-screen"
+
+# Passo 1/2 — welcome do Nino (sem arquétipos, #300). O CTA tem transição de saída de ~240ms
+# antes do onNext, então a prova é esperada, não assumida.
+- tapOn:
+    id: "onboarding-nino-cta"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-proof-step"
+    timeout: 5000
+
+# Passo 2/2 — tela de prova (§9.2): demonstra antes de pedir a foto. O CTA daqui dispara o
+# consent (#338), ainda dentro do onboarding — a navegação pra /capture só acontece depois do
+# aceite.
+- tapOn:
+    id: "onboarding-proof-cta"
+
+# Consent LGPD (#116/#338) — bottom sheet no CTA, não mais tela bloqueante dentro de /capture.
+# O aceite continua sendo gesto explícito (checkbox + botão): sem ele, não há captura.
+- extendedWaitUntil:
+    visible:
+      id: "consent-sheet"
+    timeout: 5000
+- tapOn:
+    id: "consent-checkbox"
+- tapOn:
+    id: "consent-continue"
+
+# Só depois do aceite o funil entra na captura.
+- extendedWaitUntil:
+    visible:
+      id: "capture-screen"
+    timeout: 5000
+
+# Captura: atalho dev (foto embutida) — picker nativo de câmera/galeria não é scriptável por
+# testID de forma confiável, então usamos o botão dev-generate sancionado pra QA (DEV_PET_DATA_URL).
+- tapOn:
+    id: "dev-generate"
+
+# Geração stub (apps/api GENERATION_MODE=stub por padrão — sem custo). O stub responde rápido
+# demais pra garantir capturar o skeleton (capture-generating) de forma não-flaky — espera
+# direto pelo reveal.
+- extendedWaitUntil:
+    visible:
+      id: "capture-reveal"
+    timeout: 20000
+
+# Rating
+- assertVisible:
+    id: "rating-block"
+- tapOn:
+    id: "rating-legal"
+- tapOn:
+    id: "rating-submit"
+# Rating enviado dispara o prompt nativo de review (StoreReview, 1x por install) por cima —
+# dispensa antes de checar o texto de confirmação por baixo dele.
+- tapOn:
+    text: "Agora Não"
+    optional: true
+- assertVisible:
+    id: "rating-enviado"

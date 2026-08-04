@@ -1,0 +1,23 @@
+import { useTranslation } from 'react-i18next';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Card, Text } from '@/components/ui';
+
+export function {{pascalCase name}}Screen() {
+  const { t } = useTranslation();
+
+  return (
+    <SafeAreaView
+      className="flex-1 bg-background px-4 py-4"
+      edges={['top', 'left', 'right']}
+      testID="{{dashCase name}}-screen"
+    >
+      <Text className="text-2xl font-bold" testID="{{dashCase name}}-title">
+        {{pascalCase name}}
+      </Text>
+      <Card className="mt-4">
+        <Text className="text-muted-foreground">{t('app.loading')}</Text>
+      </Card>
+    </SafeAreaView>
+  );
+}

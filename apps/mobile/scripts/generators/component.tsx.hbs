@@ -1,0 +1,17 @@
+import { View, type ViewProps } from 'react-native';
+
+import { cn } from '@/lib/cn';
+
+export interface {{pascalCase name}}Props extends ViewProps {
+  className?: string;
+}
+
+export function {{pascalCase name}}({ className, ...rest }: {{pascalCase name}}Props) {
+  return (
+    <View
+      className={cn('rounded-lg border border-border bg-card p-4', className)}
+      testID="{{dashCase name}}"
+      {...rest}
+    />
+  );
+}

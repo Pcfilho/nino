@@ -1,0 +1,96 @@
+name: Deploy API (Cloud Run)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/**'
+      - 'packages/shared/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/deploy-api.yml'
+  workflow_dispatch:
+
+# WIF keyless (sem chave de SA no repo) → precisa id-token.
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+env:
+  REGION: ${{ vars.GCP_REGION || 'southamerica-east1' }}
+  SERVICE: nino-api
+  AR_REPO: nino
+
+jobs:
+  deploy:
+    # Default OFF: só roda quando a infra (WIF + secrets) estiver pronta, senão falharia em todo
+    # push pra main. Ligar com `vars.DEPLOY_API_ENABLED=true`. Ver docs/backend/DEPLOY.md §5.
+    if: ${{ vars.DEPLOY_API_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      # Runner ubuntu é amd64 → docker build sai amd64 nativo (Cloud Run exige; ver DEPLOY.md).
+      - name: Build + push
+        id: image
+        run: |
+          set -euo pipefail
+          BASE="$REGION-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/$AR_REPO/$SERVICE"
+          TAG="$BASE:${{ github.sha }}"
+          BUILD_TAG="$BASE-build:${{ github.sha }}"   # imagem com devDeps (drizzle-kit) p/ migration job
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -f apps/api/Dockerfile --target runtime -t "$TAG" .
+          docker build -f apps/api/Dockerfile --target build   -t "$BUILD_TAG" .
+          docker push "$TAG"
+          docker push "$BUILD_TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "build_tag=$BUILD_TAG" >> "$GITHUB_OUTPUT"
+
+      # Migrations one-shot ANTES do rollout (DEPLOY.md §4 opção A): Cloud Run Job com a imagem
+      # `build` (tem drizzle-kit). DATABASE_URL via Secret Manager + Cloud SQL por socket.
+      - name: Migrations (Cloud Run Job, pré-rollout)
+        run: |
+          set -euo pipefail
+          gcloud run jobs deploy "$SERVICE-migrate" \
+            --image "${{ steps.image.outputs.build_tag }}" \
+            --region "$REGION" \
+            --service-account "${{ secrets.GCP_RUNTIME_SA }}" \
+            --set-cloudsql-instances "${{ secrets.CLOUD_SQL_INSTANCE }}" \
+            --set-secrets DATABASE_URL=DATABASE_URL:latest \
+            --command pnpm \
+            --args "--filter,@nino/api,db:migrate" \
+            --max-retries 1 --task-timeout 300 --quiet
+          gcloud run jobs execute "$SERVICE-migrate" --region "$REGION" --wait
+
+      # GENERATION_MODE: stub por DEFAULT (seguro). `real`+público é GATED (App Check/throttler/
+      # budget — ver DEPLOY.md §Segurança). Só flipar via `vars.GENERATION_MODE=real` depois disso.
+      - name: Deploy (Cloud Run service)
+        run: |
+          set -euo pipefail
+          gcloud run deploy "$SERVICE" \
+            --image "${{ steps.image.outputs.tag }}" \
+            --region "$REGION" \
+            --allow-unauthenticated \
+            --service-account "${{ secrets.GCP_RUNTIME_SA }}" \
+            --add-cloudsql-instances "${{ secrets.CLOUD_SQL_INSTANCE }}" \
+            --set-secrets DATABASE_URL=DATABASE_URL:latest,CLERK_AUTHORIZED_PARTIES=CLERK_AUTHORIZED_PARTIES:latest \
+            --set-env-vars "NODE_ENV=production,PUBLIC_API_ORIGIN=${{ vars.PUBLIC_API_ORIGIN }},STORAGE_DRIVER=gcs,GCS_BUCKET=nino-assets,GCS_SIGNED_URL_TTL_SECONDS=3600,GENERATION_MODE=${{ vars.GENERATION_MODE || 'stub' }},APP_CHECK_ENABLED=true,FIREBASE_PROJECT_ID=${{ vars.FIREBASE_PROJECT_ID || secrets.GCP_PROJECT_ID }},GENERATION_THROTTLE_TTL_MS=${{ vars.GENERATION_THROTTLE_TTL_MS || '60000' }},GENERATION_THROTTLE_LIMIT=${{ vars.GENERATION_THROTTLE_LIMIT || '3' }},GENERATION_DAILY_SESSION_LIMIT=${{ vars.GENERATION_DAILY_SESSION_LIMIT || '3' }},GENERATION_DAILY_GLOBAL_LIMIT=${{ vars.GENERATION_DAILY_GLOBAL_LIMIT || '25' }},GENERATION_DAILY_ACQUISITION_RESERVE=${{ vars.GENERATION_DAILY_ACQUISITION_RESERVE || '15' }},GENERATION_DAILY_REGENERATION_LIMIT=${{ vars.GENERATION_DAILY_REGENERATION_LIMIT || '10' }},GENERATION_DAILY_PRO_FULL_LIMIT=${{ vars.GENERATION_DAILY_PRO_FULL_LIMIT || '20' }},GENERATION_QC_MIN_DIMENSION=${{ vars.GENERATION_QC_MIN_DIMENSION || '256' }},GENERATION_QC_RETRY_BACKOFF_MS=${{ vars.GENERATION_QC_RETRY_BACKOFF_MS || '1000' }},GENERATION_VISION_MODEL=${{ vars.GENERATION_VISION_MODEL || 'gemini-3-flash-preview' }},GENERATION_VISION_COST_USD=${{ vars.GENERATION_VISION_COST_USD || '0.002' }},GENERATION_VISION_INPUT_USD_PER_MILLION=${{ vars.GENERATION_VISION_INPUT_USD_PER_MILLION || '0.30' }},GENERATION_VISION_OUTPUT_USD_PER_MILLION=${{ vars.GENERATION_VISION_OUTPUT_USD_PER_MILLION || '2.50' }},GENERATION_IMAGE_PRO_COST_USD=${{ vars.GENERATION_IMAGE_PRO_COST_USD || '0.134' }},GENERATION_IMAGE_FLASH_COST_USD=${{ vars.GENERATION_IMAGE_FLASH_COST_USD || '0.039' }},GENERATION_CUTOUT_COST_USD=${{ vars.GENERATION_CUTOUT_COST_USD || '0.04' }},DRPET_MODEL=${{ vars.DRPET_MODEL || 'gemini-3-flash-preview' }},DRPET_THROTTLE_TTL_MS=${{ vars.DRPET_THROTTLE_TTL_MS || '60000' }},DRPET_THROTTLE_LIMIT=${{ vars.DRPET_THROTTLE_LIMIT || '6' }},DRPET_DAILY_MESSAGE_LIMIT_FREE=${{ vars.DRPET_DAILY_MESSAGE_LIMIT_FREE || '3' }},DRPET_DAILY_MESSAGE_LIMIT_PRO=${{ vars.DRPET_DAILY_MESSAGE_LIMIT_PRO || '30' }},DRPET_DAILY_GLOBAL_LIMIT=${{ vars.DRPET_DAILY_GLOBAL_LIMIT || '100' }},DRPET_KILL_SWITCH=${{ vars.DRPET_KILL_SWITCH || 'false' }},DRPET_INPUT_COST_USD_PER_MILLION=${{ vars.DRPET_INPUT_COST_USD_PER_MILLION || '0.5' }},DRPET_CACHED_INPUT_COST_USD_PER_MILLION=${{ vars.DRPET_CACHED_INPUT_COST_USD_PER_MILLION || '0.05' }},DRPET_OUTPUT_COST_USD_PER_MILLION=${{ vars.DRPET_OUTPUT_COST_USD_PER_MILLION || '3' }},SECRET_GOOGLE_API_KEY=${{ vars.SECRET_GOOGLE_API_KEY_REF }},SECRET_RECRAFT_API_KEY=${{ vars.SECRET_RECRAFT_API_KEY_REF }},SECRET_POSTHOG_API_KEY=${{ vars.SECRET_POSTHOG_API_KEY_REF }},SECRET_CLERK_SECRET_KEY=${{ vars.SECRET_CLERK_SECRET_KEY_REF }},SECRET_ANTHROPIC_API_KEY=${{ vars.SECRET_ANTHROPIC_API_KEY_REF }},SECRET_REVENUECAT_WEBHOOK_AUTHORIZATION=${{ vars.SECRET_REVENUECAT_WEBHOOK_AUTHORIZATION_REF }}" \
+            --quiet
+
+      - name: Smoke
+        run: |
+          set -euo pipefail
+          URL=$(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')
+          curl -fsS "$URL/health" && echo && curl -fsS "$URL/health/db" && echo

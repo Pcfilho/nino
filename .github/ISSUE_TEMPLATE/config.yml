@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 📚 Docs de produto & pesquisa
+    url: https://github.com/Pcfilho/nino/tree/main/docs/research
+    about: Brief (petshop-vet-crm), backlog, escopos V1/V2, decisões de stack.
+  - name: 🧭 Contexto do produto (CLAUDE.md / CONTEXT.md)
+    url: https://github.com/Pcfilho/nino/blob/main/CLAUDE.md
+    about: Visão, monorepo, regras de mobile e glossário de domínio.

@@ -1,0 +1,76 @@
+{
+  "cli": {
+    "version": ">= 18.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_ORIGIN": "http://localhost:8080"
+      }
+    },
+    "simulator": {
+      "extends": "preview",
+      "developmentClient": true,
+      "ios": {
+        "simulator": true
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "channel": "preview",
+      "env": {
+        "EXPO_PUBLIC_API_ORIGIN": "https://nino-api-381343582148.southamerica-east1.run.app",
+        "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_d2VsY29tZWQtZmFsY29uLTMyLmNsZXJrLmFjY291bnRzLmRldiQ",
+        "EXPO_PUBLIC_RC_IOS": "appl_fALWxcCOLghMgZVHrfPjeLYjFfp",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://19a771b11502d8fa89f540b70693987f@o4511774578114560.ingest.us.sentry.io/4511774583947264",
+        "SENTRY_ORG": "nino-6r",
+        "SENTRY_PROJECT": "nino-mobile",
+        "EXPO_PUBLIC_POSTHOG_KEY": "phc_CzYo8krxGqaZc45TQ8EpgWcoiPbzQS6oSVjQYV8xt26V",
+        "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "channel": "production",
+      "env": {
+        "EXPO_PUBLIC_API_ORIGIN": "https://nino-api-381343582148.southamerica-east1.run.app",
+        "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_d2VsY29tZWQtZmFsY29uLTMyLmNsZXJrLmFjY291bnRzLmRldiQ",
+        "EXPO_PUBLIC_RC_IOS": "appl_fALWxcCOLghMgZVHrfPjeLYjFfp",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://19a771b11502d8fa89f540b70693987f@o4511774578114560.ingest.us.sentry.io/4511774583947264",
+        "SENTRY_ORG": "nino-6r",
+        "SENTRY_PROJECT": "nino-mobile",
+        "EXPO_PUBLIC_POSTHOG_KEY": "phc_CzYo8krxGqaZc45TQ8EpgWcoiPbzQS6oSVjQYV8xt26V",
+        "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com"
+      }
+    },
+    "store": {
+      "autoIncrement": true,
+      "channel": "production",
+      "environment": "production",
+      "env": {
+        "APP_ENV": "store",
+        "EXPO_PUBLIC_API_ORIGIN": "https://nino-api-381343582148.southamerica-east1.run.app",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://19a771b11502d8fa89f540b70693987f@o4511774578114560.ingest.us.sentry.io/4511774583947264",
+        "SENTRY_ORG": "nino-6r",
+        "SENTRY_PROJECT": "nino-mobile",
+        "EXPO_PUBLIC_POSTHOG_KEY": "phc_CzYo8krxGqaZc45TQ8EpgWcoiPbzQS6oSVjQYV8xt26V",
+        "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6792601091"
+      }
+    },
+    "store": {
+      "ios": {
+        "ascAppId": "6792601091"
+      }
+    }
+  }
+}

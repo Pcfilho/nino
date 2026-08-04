@@ -1,0 +1,15 @@
+[
+  { "canonical": "dispneia", "popular": ["falta de ar", "respiração pesada", "ofegante", "língua azul"], "severityHint": "emergencia" },
+  { "canonical": "convulsão", "popular": ["ataque", "se debateu", "caiu duro", "tremeu o corpo todo"], "severityHint": "emergencia" },
+  { "canonical": "síncope", "popular": ["desmaiou", "apagou", "caiu mole"], "severityHint": "emergencia" },
+  { "canonical": "hematêmese", "popular": ["vomitou sangue", "sangue no vômito"], "severityHint": "emergencia" },
+  { "canonical": "disúria", "popular": ["força para fazer xixi", "xixi em gotinhas", "chora para urinar"], "severityHint": "urgente" },
+  { "canonical": "êmese", "popular": ["vômito", "vomitou", "botou para fora"], "severityHint": "contextual" },
+  { "canonical": "diarreia", "popular": ["cocô mole", "fezes líquidas", "piriri"], "severityHint": "contextual" },
+  { "canonical": "prurido", "popular": ["coceira", "se coçando", "se mordendo"], "severityHint": "contextual" },
+  { "canonical": "claudicação", "popular": ["mancando", "puxando a pata", "não pisa no chão"], "severityHint": "contextual" },
+  { "canonical": "letargia", "popular": ["muito quieto", "molinho", "sem energia", "amuado"], "severityHint": "contextual" },
+  { "canonical": "anorexia", "popular": ["não quer comer", "perdeu o apetite", "recusou comida"], "severityHint": "contextual" },
+  { "canonical": "polidipsia", "popular": ["bebendo muita água", "sede demais"], "severityHint": "contextual" },
+  { "canonical": "halitose", "popular": ["bafo", "mau hálito", "boca fedida"], "severityHint": "rotina" }
+]

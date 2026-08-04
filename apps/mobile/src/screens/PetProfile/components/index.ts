@@ -1,0 +1,1 @@
+export { PetIdentityCard } from './PetIdentityCard';

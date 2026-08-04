@@ -1,0 +1,6 @@
+import type { {{pascalCase name}}Request, {{pascalCase name}}Response } from './{{camelCase name}}.schema';
+
+/** Lógica de servidor de `{{camelCase name}}`. Implemente a regra de negócio aqui. */
+export async function handle{{pascalCase name}}(_req: {{pascalCase name}}Request): Promise<{{pascalCase name}}Response> {
+  return { ok: true };
+}

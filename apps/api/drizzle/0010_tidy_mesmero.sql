@@ -1,0 +1,1 @@
+ALTER TABLE "generation_set_ratings" ALTER COLUMN "anon_session_id" DROP NOT NULL;

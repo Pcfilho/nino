@@ -1,0 +1,32 @@
+{
+  "name": "@nino/shared",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Contratos Zod + tipos + domínio compartilhados (api/mobile/web).",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "typecheck": "node ../../scripts/check-node-version.js && tsc --noEmit",
+    "lint": "node ../../scripts/check-node-version.js && eslint ."
+  },
+  "dependencies": {
+    "uuidv7": "^1.0.2",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "eslint": "^9.39.0",
+    "globals": "^14.0.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "8.61.0"
+  }
+}

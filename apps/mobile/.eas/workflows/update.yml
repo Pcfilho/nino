@@ -1,0 +1,15 @@
+name: OTA Update
+
+# Entrega correção de JS/TS sem passar pela review da loja (EAS Update).
+# Requer o módulo `updates` (expo-updates) + EAS configurado.
+on:
+  push:
+    branches: [main]
+
+jobs:
+  update:
+    name: EAS Update
+    type: update
+    params:
+      branch: production
+      message: ${{ github.event.head_commit.message }}

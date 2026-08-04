@@ -1,0 +1,132 @@
+appId: com.pcfilho.nino
+---
+# #344 (spec-06 §10.4 / §13): nenhum 429 chega ao usuário como erro cru — em NENHUM cenário. O
+# funil tem DUAS formas de 429, discriminadas em `apps/mobile/src/lib/generationErrors.ts`
+# (`classifyGenerationDegradedState`):
+#   - "quota" (tem `code`/`bucket`/`limit`) → esperar NÃO resolve, é a janela UTC diária.
+#     `bucket` decide o `kind`: quota-acquisition | quota-regeneration | quota-session.
+#   - "rate-limit" (sem `code`) → esperar resolve, é o burst do throttler
+#     (`GENERATION_THROTTLE_LIMIT`, default 3 req/60s).
+# As duas resolvem pro MESMO tipo de tela (`presentation: 'mascot'`, testID
+# `generation-error-mascot-screen`) — nunca a tela de sistema (`unauthorized`, presentation
+# `'system'`) e nunca a mensagem crua da rede.
+#
+# ⚠️ TESTABILIDADE — a lacuna mais importante que este arquivo expõe: NÃO existe atalho dev para
+# forçar um 429 (procurei `GENERATION_MODE`, `dev_generate_*`, nenhum toggle de cota no client
+# nem na API stub). A ÚNICA forma de chegar aqui pela UI é esgotar a cota de verdade:
+# `GENERATION_DAILY_SESSION_LIMIT` (default 3, `apps/api/src/config/env.ts:36`) conta gerações
+# bem-sucedidas da MESMA sessão anônima no dia. Este flow gera 3x pelo atalho dev e tenta uma
+# 4ª — mas QUAL das duas formas de 429 aparece na 4ª tentativa depende de TIMING, não é
+# determinístico por este YAML sozinho:
+#   - se as 3 gerações + resets rodarem TODAS dentro da mesma janela de 60s do throttle
+#     (`GENERATION_THROTTLE_LIMIT`, também default 3), a 4ª tentativa bate no throttle PRIMEIRO
+#     (o guard roda antes do controller checar cota) → `generation-error-state-rate-limit`.
+#   - se passar mais de 60s entre a 1ª e a 4ª tentativa (plausível num E2E real, cada ciclo
+#     envolve upload + poll + render), a janela do throttle expira e a 4ª bate na cota da sessão
+#     → `generation-error-state-quota-session`.
+# Por isso as asserções abaixo miram o que É estável nos dois casos (a tela-container e "não é
+# erro cru"), e usam `id` opcional para os dois CTAs possíveis (`retry` no rate-limit, `reset`
+# no quota-session) em vez de cravar um dos dois. Se o Paulo quiser a forma EXATA garantida,
+# a alternativa é um ambiente de QA com `GENERATION_DAILY_SESSION_LIMIT=1` (determinístico em
+# 2 tentativas, sem depender de relógio) — não escrevi isso aqui porque exigiria uma env var
+# separada da API, fora do que este YAML controla.
+- launchApp
+# Entrada direta em /capture (deep link) — a MESMA porta que #338 blindou: sem consent, o
+# primeiro toque em `dev-generate` abre o sheet e SEGURA a ação (`runWithConsent`), nunca gera
+# antes do aceite.
+- openLink: "nino://capture"
+- assertVisible:
+    id: "capture-screen"
+- tapOn:
+    id: "dev-generate"
+- extendedWaitUntil:
+    visible:
+      id: "consent-sheet"
+    timeout: 5000
+- tapOn:
+    id: "consent-checkbox"
+- tapOn:
+    id: "consent-continue"
+
+# Geração 1/3 (consome sessão) — o aceite acima já dispara a ação pendente (o próprio
+# dev-generate), então só esperamos o reveal.
+- extendedWaitUntil:
+    visible:
+      id: "capture-reveal"
+    timeout: 20000
+- tapOn:
+    id: "reveal-retake"
+- extendedWaitUntil:
+    visible:
+      id: "capture-screen"
+    timeout: 5000
+
+# Geração 2/3
+- tapOn:
+    id: "dev-generate"
+- extendedWaitUntil:
+    visible:
+      id: "capture-reveal"
+    timeout: 20000
+- tapOn:
+    id: "reveal-retake"
+- extendedWaitUntil:
+    visible:
+      id: "capture-screen"
+    timeout: 5000
+
+# Geração 3/3 — a partir daqui a cota da sessão (default 3) está no limite.
+- tapOn:
+    id: "dev-generate"
+- extendedWaitUntil:
+    visible:
+      id: "capture-reveal"
+    timeout: 20000
+- tapOn:
+    id: "reveal-retake"
+- extendedWaitUntil:
+    visible:
+      id: "capture-screen"
+    timeout: 5000
+
+# Tentativa 4/3 — esta é a que deve degradar. Timeout longo de propósito: dá tempo da janela do
+# throttle (60s) expirar entre a 1ª tentativa e esta, o que empurra o resultado para
+# `quota-session` em vez de `rate-limit` (ver nota de timing acima) sem depender de um `sleep`
+# artificial no meio do flow.
+- tapOn:
+    id: "dev-generate"
+- extendedWaitUntil:
+    visible:
+      id: "generation-error-mascot-screen"
+    timeout: 20000
+
+# A prova central da #344: seja qual for o balde, a tela é DESENHADA (mascote + fala do Nino),
+# nunca `error.message` cru nem um alerta de sistema. `generation-error-content` e
+# `generation-error-guide` existem nas DUAS formas; o texto em si (`bodyKey`) muda por kind e
+# não é o que este E2E confere — isso é cerca de unidade (`generationErrors.ts`) e gate de copy
+# do Paulo, não deste YAML.
+- assertVisible:
+    id: "generation-error-content"
+- assertVisible:
+    id: "generation-error-guide"
+
+# Nenhum 429 fica sem saída (§9.5 vale para estados degradados também, não só pro signup): um
+# dos dois CTAs abaixo tem que existir — `retry` só onde esperar tem chance real (rate-limit),
+# `reset`/"voltar pra captura" nos dois outros casos (quota-session usa `primaryAction: 'back'`).
+# `optional: true` no MESMO padrão do "Agora Não" do smoke.yaml: não sabemos qual dos dois vai
+# renderizar, e tentar tocar um testID ausente é falha dura, não flakiness aceitável.
+- tapOn:
+    id: "generation-error-retry"
+    optional: true
+- tapOn:
+    id: "generation-error-reset"
+    optional: true
+
+# Depois do toque, o app tem que devolver alguma tela navegável — nunca ficar preso na mesma
+# parede. `capture-screen` cobre o `reset()` (volta pro mascote-hint) e o `retry()` bem-sucedido
+# (volta a gerar e cai de novo em `capture-reveal`, que também satisfaz "não é erro cru"); por
+# isso o assert é por regex sobre os dois destinos possíveis.
+- extendedWaitUntil:
+    visible:
+      id: "capture-screen|capture-reveal"
+    timeout: 20000

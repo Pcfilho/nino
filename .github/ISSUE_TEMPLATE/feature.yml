@@ -1,0 +1,54 @@
+name: "✨ Feature / Task"
+description: "Item de produto/engenharia do backlog do Nino"
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Item do backlog. Fase = **milestone**; prioridade (`p0`–`p3`), estimativa (`est:*`) e
+        status (`status:*`) entram via **labels** no triage.
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto
+      description: Por quê? Qual problema/oportunidade. Link p/ `docs/research/` se houver.
+      placeholder: "Ex: tutor precisa confirmar dose (modelo Medisafe) para o lembrete reter…"
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Escopo / Critério de aceite
+      description: O que entra. Como sabemos que terminou (checklist).
+      placeholder: |
+        - [ ] …
+        - [ ] …
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options:
+        - avatar
+        - saude
+        - ia
+        - rig
+        - captura
+        - onboarding
+        - viral
+        - growth
+        - monetizacao
+        - marca
+        - backend
+        - infra
+        - vet-bridge
+        - ops
+    validations:
+      required: true
+  - type: input
+    id: deps
+    attributes:
+      label: Dependências
+      description: Issues que bloqueiam este item.
+      placeholder: "#12, #34"

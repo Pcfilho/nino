@@ -1,0 +1,35 @@
+name: "🔬 Spike / De-risk"
+description: "Investigação timeboxed para destravar uma decisão técnica de risco"
+labels: ["type:spike"]
+body:
+  - type: markdown
+    attributes:
+      value: "Spike = aprender, não entregar. Resultado é uma **decisão**, não produção."
+  - type: textarea
+    id: question
+    attributes:
+      label: Pergunta a responder
+      placeholder: "Ex: o Nano Banana Pro preserva likeness suficiente com style-reference 'estilo Nino'?"
+    validations:
+      required: true
+  - type: textarea
+    id: unblocks
+    attributes:
+      label: Decisão que isso destrava
+      placeholder: "Ex: skin-IA-no-rig é MVP ou v2?"
+    validations:
+      required: true
+  - type: input
+    id: timebox
+    attributes:
+      label: Timebox
+      placeholder: "Ex: 2 dias"
+    validations:
+      required: true
+  - type: textarea
+    id: exit
+    attributes:
+      label: Critério de saída / entregável
+      description: O que precisa existir para fechar (medição, protótipo, doc de decisão).
+    validations:
+      required: true

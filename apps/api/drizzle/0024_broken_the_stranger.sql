@@ -1,0 +1,1 @@
+ALTER TABLE "generation_jobs" ADD COLUMN "failure_request_id" uuid;

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  // `.nvmrc` entra no hash global (#503): ele é a fonte única do major de Node exigido, e um
+  // resultado cacheado de antes da troca de versão não vale como verde depois dela.
+  "globalDependencies": [".nvmrc"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
+    "lint": {},
+    "test": {
+      "dependsOn": ["^build"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    }
+  }
+}

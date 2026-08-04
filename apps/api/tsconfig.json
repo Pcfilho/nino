@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "ignoreDeprecations": "6.0",
+    "target": "ES2022",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "noEmit": false
+  },
+  // Os scripts de operação que sobem o contexto Nest rodam com `ts-node`, e NÃO com `tsx`: o tsx
+  // usa esbuild, que não emite `design:paramtypes`, e sem esses metadados a injeção por TIPO do
+  // Nest quebra (`Nest can't resolve dependencies of the GenerationService (?, ...)`). Isso
+  // deixou `spend:report` e `storage:sweep` sem conseguir subir desde que nasceram. `transpileOnly`
+  // porque a checagem de tipo é trabalho do `pnpm typecheck`, não do boot de um script de ops.
+  "ts-node": { "transpileOnly": true },
+  "include": ["src/**/*"],
+  "exclude": ["**/*.spec.ts", "dist"]
+}

@@ -1,0 +1,104 @@
+{
+  "expo": {
+    "name": "Nino",
+    "slug": "nino",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon-n3a.png",
+    "scheme": "nino",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "icon": "./assets/nino.icon",
+      "bundleIdentifier": "com.pcfilho.nino",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "O Nino usa suas fotos para gerar o cartoon do seu pet.",
+        "NSCameraUsageDescription": "O Nino usa a câmera para você fotografar seu pet.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.pcfilho.nino",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon-n3a-adaptive-foreground.png",
+        "monochromeImage": "./assets/images/icon-n3a-adaptive-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "server",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "@react-native-firebase/app",
+      "@react-native-firebase/app-check",
+      "expo-router",
+      "expo-apple-authentication",
+      [
+        "expo-splash-screen",
+        {
+          "android": {
+            "image": "./assets/images/splash-icon.png",
+            "imageWidth": 76
+          }
+        }
+      ],
+      "expo-dev-client",
+      "expo-localization",
+      "expo-secure-store",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-notifications",
+        {}
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Nino usa suas fotos para gerar o cartoon do seu pet.",
+          "cameraPermission": "O Nino usa a câmera para você fotografar seu pet."
+        }
+      ],
+      "expo-sharing",
+      [
+        "expo-media-library",
+        {
+          "savePhotosPermission": "O Nino salva o cartoon do seu pet na sua galeria.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": ["photo"]
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "O Nino usa a câmera para você fotografar seu pet.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "17.0",
+            "useFrameworks": "static",
+            "forceStaticLinking": [
+              "RNFBApp",
+              "RNFBAppCheck"
+            ]
+          }
+        }
+      ],
+      "@sentry/react-native"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "05eaa67c-b431-4040-a5a5-bc735d564855"
+      }
+    },
+    "owner": "pcfilho"
+  }
+}

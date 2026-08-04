@@ -1,0 +1,2 @@
+ALTER TABLE "generation_jobs" ADD COLUMN "budget_bucket" text;--> statement-breakpoint
+CREATE INDEX "generation_jobs_budget_bucket_created_at_idx" ON "generation_jobs" USING btree ("budget_bucket","created_at");

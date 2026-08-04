@@ -1,0 +1,129 @@
+appId: com.pcfilho.nino
+---
+# A casa anônima (#347, spec-06 §9.6): quem já passou pelo funil e voltou SEM conta não pode
+# cair no welcome de novo — o cartoon salvo no device (#339) É a prova de que ele já esteve
+# aqui, e o portão (`app/index.tsx`) tem que reconhecer isso.
+#
+# Duas leis provadas neste flow, as duas com decisão RECUSADA por trás (spec-06 §11):
+# 1. O retorno NÃO repete o funil (§11.2 seria "pode sair que te avisamos" — aqui é o oposto:
+#    o app lembra sozinho, calado, sem pedir nada de novo).
+# 2. "Fazer outro" pergunta DE QUEM antes de POR QUÊ (§11.6 recusou a ordem inversa) — a #347
+#    troca a pergunta de abertura de "não gostou?" (que planta insatisfação) para "de quem é?".
+#
+# Parte 1 — produzir o cartoon que a Parte 2 vai encontrar. Repete a entrada do
+# funil-aha-first.yaml até o reveal só porque é o único jeito de existir um cartoon salvo em
+# disco: não há atalho de fixture/seed para popular `getLatestCartoon()` sem passar pela
+# geração real (stub).
+- launchApp
+- openLink: "nino://onboarding"
+- tapOn:
+    id: "onboarding-nino-cta"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-proof-step"
+    timeout: 5000
+- tapOn:
+    id: "onboarding-proof-cta"
+- extendedWaitUntil:
+    visible:
+      id: "consent-sheet"
+    timeout: 5000
+- tapOn:
+    id: "consent-checkbox"
+- tapOn:
+    id: "consent-continue"
+- extendedWaitUntil:
+    visible:
+      id: "capture-screen"
+    timeout: 5000
+- tapOn:
+    id: "dev-generate"
+- extendedWaitUntil:
+    visible:
+      id: "capture-reveal"
+    timeout: 20000
+# `reveal-share` só monta com `imageState === 'loaded'` (`SingleReveal.tsx`) — esperar por ele
+# garante que a imagem de fato pintou, não só que o container do reveal nasceu (shimmer por
+# cima enquanto carrega).
+- extendedWaitUntil:
+    visible:
+      id: "reveal-share"
+    timeout: 10000
+- assertVisible:
+    id: "reveal-image"
+# #339: o cartoon é salvo no device ASSIM QUE a imagem chega — antes de qualquer pergunta (nome,
+# signup). Não tocamos em `pet-name-prompt` nem em `signup-invite` de propósito: o tutor real que
+# este flow simula é o que abandona bem aqui, no pico, sem responder mais nada. Se a #339
+# regredir (cartoon só salvo depois do nome/signup), a Parte 2 cai no welcome em vez da casa.
+
+# Parte 2 — reabrir o app. `launchApp` sozinho (sem openLink) bate em "/" e exercita
+# `app/index.tsx`: usuário sem sessão + cartoon em disco → `useAnonReturn` resolve `/anon-home`
+# (nunca `/onboarding`). SEM `clearState`: é o mesmo device/sessão, o cartoon tem que sobreviver.
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "anon-home-screen"
+    timeout: 10000
+# A prova negativa é tão importante quanto a positiva: NÃO é o welcome. "O app me esqueceu" é
+# exatamente a sensação que a #347 existe para matar.
+- assertNotVisible:
+    id: "onboarding-screen"
+- assertVisible:
+    id: "anon-home-cartoon"
+# Compartilhar/salvar sem conta (#340) continuam de pé na casa anônima, não só no reveal do
+# funil — é o mesmo `ShareCard`, a mesma promessa.
+- assertVisible:
+    id: "anon-home-share"
+- assertVisible:
+    id: "anon-home-save"
+
+# Parte 3 — "Fazer outro", ramo "do mesmo pet": prova que a pergunta "de quem" vem PRIMEIRO e
+# que "por quê" só existe DEPOIS dela, nunca como pergunta de abertura (§11.6).
+- tapOn:
+    id: "anon-home-another"
+- extendedWaitUntil:
+    visible:
+      id: "another-cartoon-subject"
+    timeout: 5000
+- tapOn:
+    id: "another-cartoon-same-pet"
+- extendedWaitUntil:
+    visible:
+      id: "another-cartoon-reason"
+    timeout: 5000
+# Motivo é opcional (nunca pedágio, §11.5 é prima desta lei) — segue sem marcar nenhuma tag.
+- tapOn:
+    id: "another-cartoon-continue"
+- extendedWaitUntil:
+    visible:
+      id: "capture-screen"
+    timeout: 5000
+
+# #371: volta pra casa anônima pela saída da captura (COM pilha aqui, porque viemos por `push`
+# do "Fazer outro" — `leaveCapture` faz `router.back()`, não navegação "inteligente").
+- tapOn:
+    id: "capture-exit"
+- extendedWaitUntil:
+    visible:
+      id: "anon-home-screen"
+    timeout: 5000
+
+# Parte 4 — mesmo sheet, ramo "de outro pet": a pergunta de motivo tem que ficar de FORA por
+# completo (§9.6 — só o ramo "do mesmo pet" pergunta o motivo; "de outro pet" vai direto pra
+# captura). Reabrir o sheet garante que ele reinicia em "de quem" (não fica preso no passo
+# anterior — a própria razão de existir do `shownRef` em `AnotherCartoonSheet.tsx`).
+- tapOn:
+    id: "anon-home-another"
+- extendedWaitUntil:
+    visible:
+      id: "another-cartoon-subject"
+    timeout: 5000
+- tapOn:
+    id: "another-cartoon-other-pet"
+# A negativa importa tanto quanto no portão: nenhuma tela de motivo nasce neste ramo.
+- assertNotVisible:
+    id: "another-cartoon-reason"
+- extendedWaitUntil:
+    visible:
+      id: "capture-screen"
+    timeout: 5000

@@ -1,0 +1,25 @@
+name: Setup (pnpm + Node + Turbo cache)
+description: pnpm 11, Node 24, install --frozen-lockfile e restore/save do cache do Turbo.
+
+runs:
+  using: composite
+  steps:
+    # Versão do pnpm vem do `packageManager` do package.json (fonte única). NÃO setar `version`
+    # aqui: pnpm/action-setup@v4 erra com "Multiple versions of pnpm specified" se os dois existem.
+    - uses: pnpm/action-setup@v4
+    # Versão do Node vem do `.nvmrc` (fonte única, #503) — a mesma que o preflight
+    # `scripts/check-node-version.js` cobra do gate local e que o `apps/api/Dockerfile` roda.
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    # Cache local do Turbo (.turbo) — acelera jobs (typecheck/build/test compartilham artefatos).
+    - uses: actions/cache@v4
+      with:
+        path: .turbo
+        key: turbo-${{ runner.os }}-${{ github.job }}-${{ github.sha }}
+        restore-keys: |
+          turbo-${{ runner.os }}-${{ github.job }}-
+          turbo-${{ runner.os }}-

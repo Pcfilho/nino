@@ -1,0 +1,54 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# turborepo cache
+.turbo/
+.vercel/
+
+# relatórios de cobertura — artefato de rodada local, com caminhos absolutos da máquina.
+# `apps/api/coverage/coverage-summary.json` chegou a ser versionado por acidente (#462) e ficou
+# congelado dizendo "recraft 0%" muito depois de a cobertura mudar (#482).
+coverage/
+
+# Expo
+.expo/
+dist/
+web-build/
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+firebase-debug.log*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*
+!.env.example
+
+# typescript
+*.tsbuildinfo
+
+example
+
+# generated native folders
+/ios
+/android
+nb-output/

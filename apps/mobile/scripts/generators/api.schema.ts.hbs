@@ -1,0 +1,7 @@
+import { z } from 'zod';
+
+export const {{camelCase name}}RequestSchema = z.object({
+  input: z.string().min(1),
+});
+export type {{pascalCase name}}Request = z.infer<typeof {{camelCase name}}RequestSchema>;
+export type {{pascalCase name}}Response = { ok: true };

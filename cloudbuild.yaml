@@ -1,0 +1,13 @@
+# Build da imagem do apps/api no Cloud Build (amd64 nativo — Cloud Run exige amd64).
+# Uso: gcloud builds submit --config cloudbuild.yaml --project nino-500817 .
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      [
+        'build',
+        '-f', 'apps/api/Dockerfile',
+        '-t', 'southamerica-east1-docker.pkg.dev/nino-500817/nino/nino-api:latest',
+        '.',
+      ]
+images:
+  - 'southamerica-east1-docker.pkg.dev/nino-500817/nino/nino-api:latest'

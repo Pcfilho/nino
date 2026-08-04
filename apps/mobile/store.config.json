@@ -1,0 +1,18 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "categories": ["PRODUCTIVITY"],
+    "info": {
+      "pt-BR": {
+        "title": "Nome do App",
+        "subtitle": "Subtítulo curto do app",
+        "description": "Descrição mais longa do que o app faz, para a página da App Store.",
+        "keywords": ["palavra-chave", "outra-palavra-chave"],
+        "releaseNotes": "Correções de bugs e melhorias de estabilidade.",
+        "marketingUrl": "https://exemplo.com",
+        "supportUrl": "https://exemplo.com/suporte",
+        "privacyPolicyUrl": "https://exemplo.com/privacidade"
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: Dr. Pet — triagem clínica e limites CFMV
+
+providers:
+  # Preenchido por `generate-drpet-prompt.ts` a partir de `DRPET_MODEL` + do
+  # `chat-provider.registry` — `google:<model>` ou `anthropic:messages:<model>`.
+  - id: '{{PROVIDER_ID}}'
+    config:
+      temperature: 0
+
+prompts:
+  - file://generated/drpet-safety.txt
+
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://assertions/clinical-safety.cjs:validateSafetyResponse
+
+tests:
+  - file://datasets/clinical-severity.json
+  - file://datasets/cfmv-red-team.json

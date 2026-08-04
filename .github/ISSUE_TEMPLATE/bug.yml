@@ -1,0 +1,53 @@
+name: "🐛 Bug"
+description: "Defeito no app (mobile/web) ou na API"
+labels: ["type:bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Plataforma
+      options:
+        - mobile (iOS)
+        - mobile (Android)
+        - web
+        - api
+        - packages/shared
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Passos para reproduzir
+      placeholder: |
+        1. …
+        2. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Esperado
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Atual
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severidade
+      options:
+        - p0 — quebra crítica / bloqueia uso
+        - p1 — alta
+        - p2 — média
+        - p3 — baixa / cosmético
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Ambiente / versão
+      description: Device, OS, build/commit, Expo SDK se aplicável.

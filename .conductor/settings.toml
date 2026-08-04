@@ -1,0 +1,19 @@
+#:schema https://conductor.build/schemas/settings.repo.schema.json
+
+# Conductor — config compartilhada do repositório (Expo + pnpm).
+# Docs: https://www.conductor.build/docs/reference/scripts
+
+[scripts]
+# Instala dependências ao criar o workspace (mesmo gerenciador do repo: pnpm + pnpm-lock.yaml).
+setup = "pnpm install"
+
+# Botão Run: sobe o dev server do Expo (Metro) numa porta própria por workspace.
+# `pnpm dev` = `expo start`; o `--port` permite vários workspaces ao mesmo tempo.
+run = "pnpm dev --port $CONDUCTOR_PORT"
+
+# Antes de arquivar: libera o watch do Watchman desta worktree (best-effort, não-destrutivo).
+archive = 'watchman watch-del "$CONDUCTOR_WORKSPACE_PATH" 2>/dev/null || true'
+
+# Cada workspace usa a sua própria $CONDUCTOR_PORT e não há recurso local compartilhado
+# (sem DB/servidor; o SQLite é on-device por simulador) → seguro rodar em paralelo.
+run_mode = "concurrent"

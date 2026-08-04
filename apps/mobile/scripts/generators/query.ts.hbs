@@ -1,0 +1,26 @@
+import { useQuery } from '@tanstack/react-query';
+
+import { queryKeys } from '@/lib/queryClient';
+
+/** Chave de cache desta query, derivada da factory central (`queryKeys.all`). */
+const {{camelCase name}}Keys = {
+  all: () => [...queryKeys.all, '{{camelCase name}}'] as const,
+  list: (params?: Record<string, unknown>) =>
+    [...{{camelCase name}}Keys.all(), 'list', params ?? {}] as const,
+};
+
+export interface {{pascalCase name}}Item {
+  id: string;
+}
+
+/** Busca os dados de `{{camelCase name}}`. Troque o `queryFn` pela chamada real (repo/API). */
+async function fetch{{pascalCase name}}(): Promise<{{pascalCase name}}Item[]> {
+  return [];
+}
+
+export function use{{pascalCase name}}() {
+  return useQuery({
+    queryKey: {{camelCase name}}Keys.list(),
+    queryFn: fetch{{pascalCase name}},
+  });
+}

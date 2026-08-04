@@ -1,0 +1,27 @@
+# Stack local de dev (eixo 11). Redis morreu (Cloud Tasks = fila-como-port).
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: nino
+      POSTGRES_PASSWORD: nino
+      POSTGRES_DB: nino
+    ports:
+      - '5432:5432'
+    volumes:
+      - nino_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U nino']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Storage local (assets: foto input + cartoon output) — emula GCS offline.
+  fake-gcs:
+    image: fsouza/fake-gcs-server:latest
+    command: ['-scheme', 'http', '-port', '4443', '-public-host', 'localhost:4443']
+    ports:
+      - '4443:4443'
+
+volumes:
+  nino_pg:

@@ -1,0 +1,57 @@
+appId: com.pcfilho.nino
+---
+# QA visual #227 / PR #234 — tab bar nativa (Hoje/Saúde/Dr. Pet/Perfil).
+# Tabs nativas (NativeTabs) não expõem testID nos triggers — tapa-se pelo LABEL visível
+# (i18n pt-BR: tabs.home/health/drPet/profile em src/i18n/resources.ts).
+# PRÉ-REQUISITO: usuário autenticado com pet salvo (senão `/` cai no onboarding, não na tab bar) —
+# em QA local, seed via API (ver memória "qa-auth-bypass-blocker").
+
+- launchApp
+
+# Com pet salvo, `/` (app/index.tsx) redireciona direto pra tab Hoje — não pro onboarding.
+- extendedWaitUntil:
+    visible:
+      id: "daily-digest-screen"
+    timeout: 40000
+# Raiz da tab Hoje NÃO mostra "Voltar" (só a versão modal via notificação mostra).
+- assertNotVisible:
+    id: "daily-digest-back"
+- takeScreenshot: "tab-bar-01-hoje"
+
+# Ícones + Liquid Glass (visual, conferir no screenshot) + hub Saúde (vacina/medicação/peso/
+# dieta/histórico).
+- tapOn: "Saúde"
+- assertVisible:
+    id: "health-hub-screen"
+- assertVisible:
+    id: "health-hub-vaccinations"
+- assertVisible:
+    id: "health-hub-medications"
+- assertVisible:
+    id: "health-hub-weights"
+- assertVisible:
+    id: "health-hub-diets"
+- assertVisible:
+    id: "health-hub-medical-history"
+- takeScreenshot: "tab-bar-02-saude"
+
+# Dr. Pet — disclaimer CFMV não pode sobrepor o header nativo (#234 B2).
+- tapOn: "Dr. Pet"
+- assertVisible:
+    id: "dr-pet-chat-screen"
+- assertVisible:
+    id: "dr-pet-disclaimer"
+- takeScreenshot: "tab-bar-03-dr-pet"
+
+# Perfil trimado (só identidade: exportar-saúde/editar/config/RG-cards) — ações que viraram
+# tab (daily-digest/dr-pet/vacina/medicação/peso/dieta/histórico) não estão mais aqui.
+- tapOn: "Perfil"
+- assertVisible:
+    id: "pet-profile-screen"
+- takeScreenshot: "tab-bar-04-perfil"
+
+# Navegação bidirecional de volta pra Hoje.
+- tapOn: "Hoje"
+- assertVisible:
+    id: "daily-digest-screen"
+- takeScreenshot: "tab-bar-05-hoje-again"

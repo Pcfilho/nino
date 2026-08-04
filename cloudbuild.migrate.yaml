@@ -1,0 +1,8 @@
+# Imagem do stage `build` (tem devDeps + drizzle-kit + /repo/apps/api/drizzle) — é ela que o Job
+# nino-api-migrate executa. A imagem de runtime NÃO serve: `pnpm deploy --prod` remove drizzle-kit.
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-f', 'apps/api/Dockerfile', '--target', 'build',
+           '-t', 'southamerica-east1-docker.pkg.dev/nino-500817/nino/nino-api-build:$SHORT_SHA', '.']
+images:
+  - 'southamerica-east1-docker.pkg.dev/nino-500817/nino/nino-api-build:$SHORT_SHA'

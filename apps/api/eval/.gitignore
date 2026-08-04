@@ -1,0 +1,3 @@
+generated/
+# Irmão do template de propósito: o promptfoo resolve `file://` a partir da pasta do config.
+promptfooconfig.generated.yaml

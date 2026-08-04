@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;}
+  body{margin:0;background:#E9E1D6;}
+  *::-webkit-scrollbar{width:6px;height:6px;}
+  *::-webkit-scrollbar-thumb{background:rgba(62,58,54,.14);border-radius:3px;}
+  @keyframes ninoBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  @keyframes pulseSoft{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.06);opacity:.9}}
+  @keyframes shimmerMove{0%{background-position:-180% 0}100%{background-position:180% 0}}
+  @keyframes twinkle{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1)}}
+  @keyframes fall{0%{transform:translateY(-30px) rotate(0deg);opacity:0}8%{opacity:1}100%{transform:translateY(700px) rotate(540deg);opacity:.9}}
+  @keyframes pop{0%{transform:scale(.5);opacity:0}65%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+  @keyframes ringPulse{0%{box-shadow:0 0 0 0 rgba(127,200,184,.45)}100%{box-shadow:0 0 0 26px rgba(127,200,184,0)}}
+  @keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+  @keyframes spinSlow{to{transform:rotate(360deg)}}
+</style>
+</helmet>
+<div style="min-height:100vh;background:radial-gradient(120% 80% at 50% 0%, #F1EAE0 0%, #E5DCD0 60%, #DED4C6 100%);padding:46px 36px 90px;font-family:'Nunito Sans',sans-serif;color:#3E3A36;-webkit-font-smoothing:antialiased;">
+
+  <header style="max-width:1200px;margin:0 auto;">
+    <div style="display:flex;align-items:center;gap:14px;">
+      <div style="width:54px;height:54px;border-radius:18px;background:linear-gradient(140deg,#F8C8A6,#F5B895);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px -8px rgba(245,184,149,.7);">
+        <div style="position:relative;width:26px;height:22px;">
+          <span style="position:absolute;bottom:0;left:5px;width:16px;height:13px;background:#fff;border-radius:50% 50% 46% 46%;"></span>
+          <span style="position:absolute;top:0;left:1px;width:6px;height:7px;background:#fff;border-radius:50%;"></span>
+          <span style="position:absolute;top:0;left:9px;width:6px;height:8px;background:#fff;border-radius:50%;"></span>
+          <span style="position:absolute;top:0px;left:17px;width:6px;height:7px;background:#fff;border-radius:50%;"></span>
+        </div>
+      </div>
+      <div>
+        <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:30px;letter-spacing:-.5px;line-height:1;">Nino</div>
+        <div style="font-size:14px;color:#8A8178;margin-top:3px;">Protótipo de alta fidelidade · iOS · pt-BR</div>
+      </div>
+    </div>
+
+    <p style="font-family:'Quicksand',sans-serif;font-weight:600;font-size:23px;line-height:1.4;max-width:760px;margin:26px 0 0;color:#4A453F;">
+      O companheiro digital do seu pet — onde o cuidado de verdade vira carinho. Um hook que encanta em 30s e uma rotina de saúde que acolhe, nunca pune.
+    </p>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;">
+      <span style="display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid rgba(62,58,54,.07);padding:8px 15px;border-radius:99px;font-size:13.5px;font-weight:600;box-shadow:0 4px 12px -8px rgba(62,58,54,.25);"><span style="width:9px;height:9px;border-radius:50%;background:#F5B895;"></span>Toque nos CTAs em laranja para navegar pelo fluxo</span>
+      <span style="display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid rgba(62,58,54,.07);padding:8px 15px;border-radius:99px;font-size:13.5px;font-weight:600;box-shadow:0 4px 12px -8px rgba(62,58,54,.25);"><span style="width:9px;height:9px;border-radius:50%;background:#A8C3A0;"></span>Confirmar dose, trocar estilo do avatar e o chat são interativos</span>
+    </div>
+  </header>
+
+  <section style="max-width:1320px;margin:56px auto 0;">
+    <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;">
+      <h2 style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:21px;margin:0;color:#3E3A36;">O Hook — aquisição</h2>
+      <span style="font-size:14px;color:#8A8178;">Da boas-vindas ao avatar compartilhável · telas 1 → 6</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:54px 44px;justify-content:center;margin-top:34px;"><div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+  <div style="display:flex;align-items:center;gap:9px;">
+    <span style="width:30px;height:30px;border-radius:10px;background:#3E3A36;color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;">01</span>
+    <span style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15.5px;color:#3E3A36;">Abertura</span>
+  </div>
+  <div id="s1" style="position:relative;width:340px;height:736px;border-radius:50px;background:#23201D;padding:7px;box-shadow:0 34px 70px -26px rgba(62,58,54,.5),0 10px 24px -10px rgba(62,58,54,.3);flex:none;">
+    <div style="position:absolute;top:16px;left:50%;transform:translateX(-50%);width:100px;height:27px;background:#15120F;border-radius:16px;z-index:30;"></div>
+    <div style="position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;display:flex;flex-direction:column;background:#FBF7F2;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:15px 26px 4px;font-family:'Quicksand',sans-serif;font-weight:600;font-size:15px;color:#3E3A36;flex:none;z-index:5;">
+        <span>9:41</span>
+        <div style="display:flex;align-items:center;gap:7px;">
+          <div style="display:flex;align-items:flex-end;gap:2px;height:11px;"><span style="width:3px;height:5px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:7px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:9px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:11px;background:#3E3A36;border-radius:1px;"></span></div>
+          <div style="position:relative;width:22px;height:11px;border:1.5px solid #3E3A36;border-radius:3px;padding:1.5px;"><div style="width:72%;height:100%;background:#3E3A36;border-radius:1px;"></div><span style="position:absolute;right:-3px;top:3.2px;width:2px;height:4px;background:#3E3A36;border-radius:0 1px 1px 0;"></span></div>
+        </div>
+      </div>
+      <div style="position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 28px 30px;text-align:center;overflow:hidden;">
+        <div style="position:absolute;top:54px;left:-50px;width:180px;height:180px;border-radius:50%;background:rgba(168,195,160,.28);filter:blur(8px);"></div>
+        <div style="position:absolute;bottom:120px;right:-44px;width:150px;height:150px;border-radius:50%;background:rgba(127,200,184,.22);filter:blur(8px);"></div>
+        <div style="position:relative;width:188px;height:188px;animation:floatY 4.8s ease-in-out infinite;margin-bottom:6px;">
+          <div style="position:absolute;inset:0;background:radial-gradient(120% 120% at 35% 28%,#F9CFAE,#F5B895 70%);border-radius:46% 54% 50% 50%/54% 48% 56% 44%;box-shadow:0 24px 44px -16px rgba(245,184,149,.85);"></div>
+          <span style="position:absolute;top:76px;left:58px;width:15px;height:15px;background:#3E3A36;border-radius:50%;"></span>
+          <span style="position:absolute;top:76px;right:58px;width:15px;height:15px;background:#3E3A36;border-radius:50%;"></span>
+          <span style="position:absolute;top:99px;left:44px;width:18px;height:11px;background:rgba(237,138,108,.5);border-radius:50%;"></span>
+          <span style="position:absolute;top:99px;right:44px;width:18px;height:11px;background:rgba(237,138,108,.5);border-radius:50%;"></span>
+          <span style="position:absolute;top:101px;left:50%;transform:translateX(-50%);width:32px;height:17px;border:3px solid #3E3A36;border-top:none;border-radius:0 0 30px 30px;"></span>
+          <span style="position:absolute;bottom:-2px;left:50%;transform:translateX(-50%);background:#fff;border:1px solid rgba(62,58,54,.08);padding:4px 11px;border-radius:99px;font-family:monospace;font-size:10.5px;color:#8A8178;white-space:nowrap;box-shadow:0 5px 12px -7px rgba(0,0,0,.3);">Nino · acenando</span>
+        </div>
+        <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:29px;line-height:1.2;margin-top:26px;">Oi! Eu sou o Nino</div>
+        <p style="font-size:16px;color:#6F665D;line-height:1.55;margin:13px 2px 0;">Vou cuidar do seu pet junto com você. Mas antes, um presente: o cartoon dele. 🎁</p>
+        <button onClick="{{ goto }}" data-goto="s2" style="margin-top:34px;width:100%;padding:18px;border:none;border-radius:99px;background:linear-gradient(135deg,#F8C2A0,#F2A57B);color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:17.5px;cursor:pointer;box-shadow:0 16px 30px -12px rgba(242,165,123,.95);" style-hover="filter:brightness(1.04);transform:translateY(-1px);">Criar o cartoon do meu pet</button>
+        <div style="margin-top:15px;font-size:13.5px;color:#8A8178;">Grátis e sem cadastro · leva menos de 30s</div>
+      </div>
+    </div>
+  </div>
+</div><div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+  <div style="display:flex;align-items:center;gap:9px;">
+    <span style="width:30px;height:30px;border-radius:10px;background:#3E3A36;color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;">02</span>
+    <span style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15.5px;color:#3E3A36;">Captura guiada</span>
+  </div>
+  <div id="s2" style="position:relative;width:340px;height:736px;border-radius:50px;background:#23201D;padding:7px;box-shadow:0 34px 70px -26px rgba(62,58,54,.5),0 10px 24px -10px rgba(62,58,54,.3);flex:none;">
+    <div style="position:absolute;top:16px;left:50%;transform:translateX(-50%);width:100px;height:27px;background:#15120F;border-radius:16px;z-index:30;"></div>
+    <div style="position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;display:flex;flex-direction:column;background:#26221F;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:15px 26px 4px;font-family:'Quicksand',sans-serif;font-weight:600;font-size:15px;color:#fff;flex:none;z-index:5;">
+        <span>9:41</span>
+        <div style="display:flex;align-items:center;gap:7px;">
+          <div style="display:flex;align-items:flex-end;gap:2px;height:11px;"><span style="width:3px;height:5px;background:#fff;border-radius:1px;"></span><span style="width:3px;height:7px;background:#fff;border-radius:1px;"></span><span style="width:3px;height:9px;background:#fff;border-radius:1px;"></span><span style="width:3px;height:11px;background:#fff;border-radius:1px;"></span></div>
+          <div style="position:relative;width:22px;height:11px;border:1.5px solid #fff;border-radius:3px;padding:1.5px;"><div style="width:72%;height:100%;background:#fff;border-radius:1px;"></div><span style="position:absolute;right:-3px;top:3.2px;width:2px;height:4px;background:#fff;border-radius:0 1px 1px 0;"></span></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:14px 22px 8px;flex:none;">
+        <button onClick="{{ goto }}" data-goto="s1" style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.14);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <span style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:18px;color:#fff;">Foto do Thor</span>
+      </div>
+      <div style="position:relative;flex:1;margin:8px 18px;border-radius:28px;overflow:hidden;background:linear-gradient(160deg,#3C3631,#272320);display:flex;flex-direction:column;align-items:center;justify-content:center;">
+        <div style="position:absolute;top:18px;left:0;right:0;text-align:center;font-family:'Quicksand',sans-serif;font-weight:600;font-size:15px;color:rgba(255,255,255,.92);">Encaixe o focinho aqui 🐾</div>
+        <div style="position:relative;width:210px;height:210px;border:3px dashed rgba(245,184,149,.95);border-radius:42px;display:flex;align-items:center;justify-content:center;">
+          <div style="position:relative;width:96px;height:80px;opacity:.5;">
+            <span style="position:absolute;bottom:0;left:24px;width:48px;height:40px;background:rgba(255,255,255,.55);border-radius:50% 50% 46% 46%;"></span>
+            <span style="position:absolute;top:6px;left:6px;width:18px;height:23px;background:rgba(255,255,255,.55);border-radius:50%;"></span>
+            <span style="position:absolute;top:0;left:30px;width:18px;height:25px;background:rgba(255,255,255,.55);border-radius:50%;"></span>
+            <span style="position:absolute;top:0;right:30px;width:18px;height:25px;background:rgba(255,255,255,.55);border-radius:50%;"></span>
+            <span style="position:absolute;top:6px;right:6px;width:18px;height:23px;background:rgba(255,255,255,.55);border-radius:50%;"></span>
+          </div>
+          <span style="position:absolute;bottom:-26px;left:50%;transform:translateX(-50%);font-family:monospace;font-size:10px;color:rgba(255,255,255,.6);white-space:nowrap;">câmera ao vivo</span>
+        </div>
+        <div style="position:absolute;bottom:16px;left:14px;right:14px;display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);padding:11px 14px;border-radius:16px;">
+          <span style="font-size:17px;">💡</span>
+          <span style="font-size:13px;color:#fff;line-height:1.35;">Luz natural e foco no rostinho deixam o cartoon perfeito.</span>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 36px 30px;flex:none;">
+        <button style="display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:none;cursor:pointer;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg><span style="font-size:11px;color:rgba(255,255,255,.85);">Galeria</span></button>
+        <button onClick="{{ goto }}" data-goto="s3" style="width:78px;height:78px;border-radius:50%;background:#fff;border:5px solid rgba(255,255,255,.35);cursor:pointer;box-shadow:0 8px 20px -6px rgba(0,0,0,.5);" style-hover="transform:scale(1.05);"></button>
+        <div style="width:40px;display:flex;flex-direction:column;align-items:center;gap:5px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span style="font-size:11px;color:rgba(255,255,255,.85);">Virar</span></div>
+      </div>
+    </div>
+  </div>
+</div><div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+  <div style="display:flex;align-items:center;gap:9px;">
+    <span style="width:30px;height:30px;border-radius:10px;background:#3E3A36;color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;">03</span>
+    <span style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15.5px;color:#3E3A36;">Gerando o avatar</span>
+  </div>
+  <div id="s3" style="position:relative;width:340px;height:736px;border-radius:50px;background:#23201D;padding:7px;box-shadow:0 34px 70px -26px rgba(62,58,54,.5),0 10px 24px -10px rgba(62,58,54,.3);flex:none;">
+    <div style="position:absolute;top:16px;left:50%;transform:translateX(-50%);width:100px;height:27px;background:#15120F;border-radius:16px;z-index:30;"></div>
+    <div style="position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(180deg,#FBF7F2,#F6EDE2);">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:15px 26px 4px;font-family:'Quicksand',sans-serif;font-weight:600;font-size:15px;color:#3E3A36;flex:none;z-index:5;">
+        <span>9:41</span>
+        <div style="display:flex;align-items:center;gap:7px;">
+          <div style="display:flex;align-items:flex-end;gap:2px;height:11px;"><span style="width:3px;height:5px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:7px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:9px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:11px;background:#3E3A36;border-radius:1px;"></span></div>
+          <div style="position:relative;width:22px;height:11px;border:1.5px solid #3E3A36;border-radius:3px;padding:1.5px;"><div style="width:72%;height:100%;background:#3E3A36;border-radius:1px;"></div><span style="position:absolute;right:-3px;top:3.2px;width:2px;height:4px;background:#3E3A36;border-radius:0 1px 1px 0;"></span></div>
+        </div>
+      </div>
+      <div style="position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 30px 34px;text-align:center;overflow:hidden;">
+        <span style="position:absolute;top:120px;left:54px;font-size:22px;animation:twinkle 2.2s ease-in-out infinite;">✨</span>
+        <span style="position:absolute;top:180px;right:50px;font-size:16px;animation:twinkle 2.6s ease-in-out .6s infinite;">✨</span>
+        <span style="position:absolute;top:96px;right:74px;font-size:13px;animation:twinkle 3s ease-in-out 1.1s infinite;">✨</span>
+        <div style="position:relative;width:172px;height:172px;animation:pulseSoft 2.4s ease-in-out infinite;">
+          <div style="position:absolute;inset:0;background:radial-gradient(120% 120% at 35% 28%,#F9CFAE,#F5B895 70%);border-radius:48% 52% 50% 50%/54% 50% 50% 46%;box-shadow:0 22px 44px -16px rgba(245,184,149,.85);"></div>
+          <span style="position:absolute;top:70px;left:52px;width:13px;height:13px;background:#3E3A36;border-radius:50%;"></span>
+          <span style="position:absolute;top:70px;right:52px;width:13px;height:13px;background:#3E3A36;border-radius:50%;"></span>
+          <span style="position:absolute;top:90px;left:50%;transform:translateX(-50%);width:26px;height:14px;border:3px solid #3E3A36;border-top:none;border-radius:0 0 26px 26px;"></span>
+          <span style="position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);background:#fff;border:1px solid rgba(62,58,54,.08);padding:4px 11px;border-radius:99px;font-family:monospace;font-size:10.5px;color:#8A8178;white-space:nowrap;box-shadow:0 5px 12px -7px rgba(0,0,0,.3);">Nino · trabalhando</span>
+        </div>
+        <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:25px;line-height:1.3;margin-top:42px;">Preparando o look<br>do Thor…</div>
+        <p style="font-size:15px;color:#7A716A;margin:12px 0 0;">escolhendo os melhores pincéis ✨</p>
+        <div style="width:100%;height:11px;border-radius:99px;background:rgba(62,58,54,.07);margin-top:30px;overflow:hidden;">
+          <div style="width:60%;height:100%;border-radius:99px;background:linear-gradient(90deg,#F5B895,#7FC8B8,#F5B895);background-size:220% 100%;animation:shimmerMove 1.4s linear infinite;"></div>
+        </div>
+        <div style="font-size:13px;color:#A39A90;margin-top:12px;">Quase lá — isso costuma levar uns segundinhos</div>
+        <button onClick="{{ goto }}" data-goto="s4" style="margin-top:30px;padding:13px 26px;border:none;border-radius:99px;background:#fff;color:#3E3A36;font-family:'Quicksand',sans-serif;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 8px 20px -10px rgba(62,58,54,.35);border:1px solid rgba(62,58,54,.06);" style-hover="transform:translateY(-1px);">ver o resultado ✨</button>
+      </div>
+    </div>
+  </div>
+</div><div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+  <div style="display:flex;align-items:center;gap:9px;">
+    <span style="width:30px;height:30px;border-radius:10px;background:#3E3A36;color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;">04</span>
+    <span style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15.5px;color:#3E3A36;">Reveal do avatar</span>
+  </div>
+  <div id="s4" style="position:relative;width:340px;height:736px;border-radius:50px;background:#23201D;padding:7px;box-shadow:0 34px 70px -26px rgba(62,58,54,.5),0 10px 24px -10px rgba(62,58,54,.3);flex:none;">
+    <div style="position:absolute;top:16px;left:50%;transform:translateX(-50%);width:100px;height:27px;background:#15120F;border-radius:16px;z-index:30;"></div>
+    <div style="position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(180deg,#FBF7F2,#F5ECE0);">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:15px 26px 4px;font-family:'Quicksand',sans-serif;font-weight:600;font-size:15px;color:#3E3A36;flex:none;z-index:5;">
+        <span>9:41</span>
+        <div style="display:flex;align-items:center;gap:7px;">
+          <div style="display:flex;align-items:flex-end;gap:2px;height:11px;"><span style="width:3px;height:5px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:7px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:9px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:11px;background:#3E3A36;border-radius:1px;"></span></div>
+          <div style="position:relative;width:22px;height:11px;border:1.5px solid #3E3A36;border-radius:3px;padding:1.5px;"><div style="width:72%;height:100%;background:#3E3A36;border-radius:1px;"></div><span style="position:absolute;right:-3px;top:3.2px;width:2px;height:4px;background:#3E3A36;border-radius:0 1px 1px 0;"></span></div>
+        </div>
+      </div>
+      <div style="position:relative;flex:1;display:flex;flex-direction:column;align-items:center;padding:14px 24px 26px;text-align:center;overflow:hidden;">
+        <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:26px;line-height:1.2;">Tcharam! ✨</div>
+        <p style="font-size:14.5px;color:#7A716A;margin:7px 0 0;">Esse é o Thor em <span style="color:#3E3A36;font-weight:700;">{{ avatarStyleLabel }}</span></p>
+        <div style="position:relative;width:212px;height:212px;margin:18px 0 6px;animation:pop .6s ease;">
+          <span style="position:absolute;top:6px;left:14px;font-size:24px;animation:twinkle 2.4s ease-in-out infinite;">✨</span>
+          <span style="position:absolute;bottom:18px;right:8px;font-size:18px;animation:twinkle 2.8s ease-in-out .7s infinite;">✨</span>
+          <div style="position:absolute;inset:0;border-radius:50%;background:{{ avatarBg }};box-shadow:0 26px 50px -16px rgba(62,58,54,.32);transition:background .4s;"></div>
+          <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
+            <div style="position:relative;width:108px;height:92px;opacity:.92;">
+              <span style="position:absolute;bottom:0;left:28px;width:52px;height:44px;background:#fff;border-radius:50% 50% 46% 46%;"></span>
+              <span style="position:absolute;top:6px;left:6px;width:20px;height:26px;background:#fff;border-radius:50%;"></span>
+              <span style="position:absolute;top:0;left:34px;width:20px;height:28px;background:#fff;border-radius:50%;"></span>
+              <span style="position:absolute;top:0;right:34px;width:20px;height:28px;background:#fff;border-radius:50%;"></span>
+              <span style="position:absolute;top:6px;right:6px;width:20px;height:26px;background:#fff;border-radius:50%;"></span>
+            </div>
+          </div>
+          <span style="position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);background:#fff;border:1px solid rgba(62,58,54,.08);padding:4px 11px;border-radius:99px;font-family:monospace;font-size:10px;color:#8A8178;white-space:nowrap;box-shadow:0 5px 12px -7px rgba(0,0,0,.3);">avatar do Thor · {{ avatarStyleLabel }}</span>
+        </div>
+        <div style="display:flex;gap:8px;width:100%;margin-top:20px;">
+          <button onClick="{{ setStyle }}" data-style="pixar" style="{{ chipPixar }}">Pixar</button>
+          <button onClick="{{ setStyle }}" data-style="aquarela" style="{{ chipAquarela }}">Aquarela</button>
+          <button onClick="{{ setStyle }}" data-style="heroi" style="{{ chipHeroi }}">Herói</button>
+          <button onClick="{{ setStyle }}" data-style="anime" style="{{ chipAnime }}">Anime</button>
+        </div>
+        <div style="flex:1;"></div>
+        <button style="width:100%;padding:16px;border:none;border-radius:99px;background:linear-gradient(135deg,#F8C2A0,#F2A57B);color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:16.5px;cursor:pointer;box-shadow:0 14px 28px -12px rgba(242,165,123,.95);display:flex;align-items:center;justify-content:center;gap:9px;" style-hover="filter:brightness(1.04);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Compartilhar</button>
+        <div style="display:flex;gap:10px;width:100%;margin-top:10px;">
+          <button onClick="{{ goto }}" data-goto="s5" style="flex:1;padding:14px;border:1px solid rgba(62,58,54,.12);border-radius:99px;background:#fff;color:#3E3A36;font-family:'Quicksand',sans-serif;font-weight:700;font-size:14.5px;cursor:pointer;">Salvar</button>
+          <button onClick="{{ goto }}" data-goto="s2" style="flex:1;padding:14px;border:none;border-radius:99px;background:transparent;color:#8A8178;font-family:'Quicksand',sans-serif;font-weight:700;font-size:14.5px;cursor:pointer;">Refazer</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:7px;margin-top:14px;font-size:12.5px;color:#A39A90;">Curtiu? <span style="letter-spacing:2px;font-size:15px;">⭐⭐⭐⭐⭐</span></div>
+      </div>
+    </div>
+  </div>
+</div><div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+  <div style="display:flex;align-items:center;gap:9px;">
+    <span style="width:30px;height:30px;border-radius:10px;background:#3E3A36;color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;">05</span>
+    <span style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15.5px;color:#3E3A36;">RG / Carteirinha</span>
+  </div>
+  <div id="s5" style="position:relative;width:340px;height:736px;border-radius:50px;background:#23201D;padding:7px;box-shadow:0 34px 70px -26px rgba(62,58,54,.5),0 10px 24px -10px rgba(62,58,54,.3);flex:none;">
+    <div style="position:absolute;top:16px;left:50%;transform:translateX(-50%);width:100px;height:27px;background:#15120F;border-radius:16px;z-index:30;"></div>
+    <div style="position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(180deg,#F4EADC,#EFE3D3);">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:15px 26px 4px;font-family:'Quicksand',sans-serif;font-weight:600;font-size:15px;color:#3E3A36;flex:none;z-index:5;">
+        <span>9:41</span>
+        <div style="display:flex;align-items:center;gap:7px;">
+          <div style="display:flex;align-items:flex-end;gap:2px;height:11px;"><span style="width:3px;height:5px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:7px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:9px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:11px;background:#3E3A36;border-radius:1px;"></span></div>
+          <div style="position:relative;width:22px;height:11px;border:1.5px solid #3E3A36;border-radius:3px;padding:1.5px;"><div style="width:72%;height:100%;background:#3E3A36;border-radius:1px;"></div><span style="position:absolute;right:-3px;top:3.2px;width:2px;height:4px;background:#3E3A36;border-radius:0 1px 1px 0;"></span></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:8px 22px 6px;flex:none;">
+        <button onClick="{{ goto }}" data-goto="s4" style="width:38px;height:38px;border-radius:12px;background:#fff;border:1px solid rgba(62,58,54,.08);display:flex;align-items:center;justify-content:center;cursor:pointer;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3E3A36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <span style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:18px;">Carteirinha do Thor</span>
+      </div>
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:6px 22px 24px;">
+        <div style="position:relative;background:#fff;border-radius:26px;overflow:hidden;box-shadow:0 24px 48px -18px rgba(62,58,54,.34);">
+          <div style="position:relative;height:86px;background:linear-gradient(120deg,#F8C2A0,#F2A57B);overflow:hidden;">
+            <span style="position:absolute;top:-30px;right:-20px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.16);"></span>
+            <span style="position:absolute;bottom:-40px;left:-10px;width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.12);"></span>
+            <div style="position:absolute;top:14px;left:20px;font-family:'Quicksand',sans-serif;font-weight:700;font-size:13px;letter-spacing:3px;color:#fff;white-space:nowrap;">RG PET</div>
+            <div style="position:absolute;top:34px;left:20px;font-family:monospace;font-size:11px;color:rgba(255,255,255,.85);">Nº 020·2026·THOR</div>
+            <div style="position:absolute;top:14px;right:20px;display:flex;align-items:center;gap:6px;font-family:'Quicksand',sans-serif;font-weight:700;font-size:13px;color:#fff;"><span style="width:8px;height:8px;border-radius:50%;background:#fff;"></span>Nino</div>
+          </div>
+          <div style="position:relative;width:108px;height:108px;border-radius:50%;background:radial-gradient(120% 120% at 35% 28%,#FFE7D5,#F5B895 72%);border:5px solid #fff;margin:-54px auto 0;box-shadow:0 12px 24px -10px rgba(62,58,54,.3);display:flex;align-items:center;justify-content:center;">
+            <div style="position:relative;width:58px;height:50px;opacity:.92;">
+              <span style="position:absolute;bottom:0;left:15px;width:28px;height:24px;background:#fff;border-radius:50% 50% 46% 46%;"></span>
+              <span style="position:absolute;top:3px;left:3px;width:11px;height:14px;background:#fff;border-radius:50%;"></span>
+              <span style="position:absolute;top:0;left:19px;width:11px;height:15px;background:#fff;border-radius:50%;"></span>
+              <span style="position:absolute;top:0;right:19px;width:11px;height:15px;background:#fff;border-radius:50%;"></span>
+              <span style="position:absolute;top:3px;right:3px;width:11px;height:14px;background:#fff;border-radius:50%;"></span>
+            </div>
+          </div>
+          <div style="text-align:center;padding:10px 20px 4px;">
+            <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:27px;line-height:1;">Thor</div>
+            <div style="display:inline-flex;align-items:center;gap:6px;margin-top:9px;background:#F1F6EE;color:#5E7A57;padding:5px 13px;border-radius:99px;font-size:12.5px;font-weight:700;">🐶 Cão · Golden Retriever</div>
+          </div>
+          <div style="display:flex;padding:14px 22px 18px;gap:10px;">
+            <div style="flex:1;text-align:center;"><div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:17px;">3 anos</div><div style="font-size:11px;color:#A39A90;margin-top:2px;">idade</div></div>
+            <div style="width:1px;background:rgba(62,58,54,.08);"></div>
+            <div style="flex:1;text-align:center;"><div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:17px;">28 kg</div><div style="font-size:11px;color:#A39A90;margin-top:2px;">peso</div></div>
+            <div style="width:1px;background:rgba(62,58,54,.08);"></div>
+            <div style="flex:1;text-align:center;"><div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:14px;line-height:1.1;margin-top:1px;">Brincalhão<br>nato</div><div style="font-size:11px;color:#A39A90;margin-top:2px;">jeitão</div></div>
+          </div>
+          <div style="text-align:center;padding-bottom:13px;font-family:monospace;font-size:10px;color:#C3BAB0;">✦ feito com Nino ✦</div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:18px;">
+          <button style="flex:1;padding:15px;border:none;border-radius:99px;background:linear-gradient(135deg,#F8C2A0,#F2A57B);color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 12px 26px -12px rgba(242,165,123,.95);display:flex;align-items:center;justify-content:center;gap:8px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Compartilhar</button>
+          <button style="flex:1;padding:15px;border:1px solid rgba(62,58,54,.12);border-radius:99px;background:#fff;color:#3E3A36;font-family:'Quicksand',sans-serif;font-weight:700;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3E3A36" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 11l5 4 5-4M5 21h14"/></svg>Baixar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+  <div style="display:flex;align-items:center;gap:9px;">
+    <span style="width:30px;height:30px;border-radius:10px;background:#3E3A36;color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;">06</span>
+    <span style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15.5px;color:#3E3A36;">Card de aniversário</span>
+  </div>
+  <div id="s6" style="position:relative;width:340px;height:736px;border-radius:50px;background:#23201D;padding:7px;box-shadow:0 34px 70px -26px rgba(62,58,54,.5),0 10px 24px -10px rgba(62,58,54,.3);flex:none;">
+    <div style="position:absolute;top:16px;left:50%;transform:translateX(-50%);width:100px;height:27px;background:#15120F;border-radius:16px;z-index:30;"></div>
+    <div style="position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(180deg,#FBF4EC,#F6E8DC);">
+      <span style="position:absolute;top:0;left:14%;width:9px;height:14px;background:#F5B895;border-radius:2px;animation:fall 3.2s linear infinite;z-index:2;"></span>
+      <span style="position:absolute;top:0;left:28%;width:8px;height:8px;border-radius:50%;background:#A8C3A0;animation:fall 3.8s linear .4s infinite;z-index:2;"></span>
+      <span style="position:absolute;top:0;left:44%;width:9px;height:14px;background:#7FC8B8;border-radius:2px;animation:fall 3s linear .9s infinite;z-index:2;"></span>
+      <span style="position:absolute;top:0;left:60%;width:8px;height:8px;border-radius:50%;background:#F2A57B;animation:fall 4.1s linear .2s infinite;z-index:2;"></span>
+      <span style="position:absolute;top:0;left:74%;width:9px;height:14px;background:#E9C57D;border-radius:2px;animation:fall 3.5s linear 1.3s infinite;z-index:2;"></span>
+      <span style="position:absolute;top:0;left:88%;width:8px;height:8px;border-radius:50%;background:#F5B895;animation:fall 3.7s linear .7s infinite;z-index:2;"></span>
+      <span style="position:absolute;top:0;left:6%;width:8px;height:8px;border-radius:50%;background:#7FC8B8;animation:fall 4.3s linear 1.6s infinite;z-index:2;"></span>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:15px 26px 4px;font-family:'Quicksand',sans-serif;font-weight:600;font-size:15px;color:#3E3A36;flex:none;z-index:5;">
+        <span>9:41</span>
+        <div style="display:flex;align-items:center;gap:7px;">
+          <div style="display:flex;align-items:flex-end;gap:2px;height:11px;"><span style="width:3px;height:5px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:7px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:9px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:11px;background:#3E3A36;border-radius:1px;"></span></div>
+          <div style="position:relative;width:22px;height:11px;border:1.5px solid #3E3A36;border-radius:3px;padding:1.5px;"><div style="width:72%;height:100%;background:#3E3A36;border-radius:1px;"></div><span style="position:absolute;right:-3px;top:3.2px;width:2px;height:4px;background:#3E3A36;border-radius:0 1px 1px 0;"></span></div>
+        </div>
+      </div>
+      <div style="position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 26px 30px;text-align:center;z-index:4;">
+        <div style="position:relative;width:204px;height:204px;animation:floatY 5s ease-in-out infinite;">
+          <span style="position:absolute;top:-6px;left:18px;width:34px;height:42px;border-radius:50%;background:#F5B895;opacity:.85;"></span>
+          <span style="position:absolute;top:-12px;right:20px;width:30px;height:38px;border-radius:50%;background:#A8C3A0;opacity:.85;"></span>
+          <div style="position:absolute;inset:14px;border-radius:50%;background:radial-gradient(120% 120% at 35% 28%,#FFE7D5,#F5B895 72%);box-shadow:0 24px 46px -16px rgba(245,184,149,.85);"></div>
+          <div style="position:absolute;inset:14px;display:flex;align-items:center;justify-content:center;">
+            <div style="position:relative;width:96px;height:80px;opacity:.92;">
+              <span style="position:absolute;bottom:0;left:24px;width:48px;height:40px;background:#fff;border-radius:50% 50% 46% 46%;"></span>
+              <span style="position:absolute;top:5px;left:5px;width:18px;height:23px;background:#fff;border-radius:50%;"></span>
+              <span style="position:absolute;top:0;left:30px;width:18px;height:25px;background:#fff;border-radius:50%;"></span>
+              <span style="position:absolute;top:0;right:30px;width:18px;height:25px;background:#fff;border-radius:50%;"></span>
+              <span style="position:absolute;top:5px;right:5px;width:18px;height:23px;background:#fff;border-radius:50%;"></span>
+            </div>
+          </div>
+          <span style="position:absolute;top:-2px;left:50%;transform:translateX(-50%);font-size:30px;">🎉</span>
+        </div>
+        <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:27px;line-height:1.25;margin-top:30px;">Hoje é aniversário<br>do Thor! 🥳</div>
+        <p style="font-size:16px;color:#7A716A;margin:12px 0 0;">3 anos de muito amor, lambeijos e pelos pela casa. 🐾</p>
+        <button style="margin-top:34px;width:100%;padding:17px;border:none;border-radius:99px;background:linear-gradient(135deg,#F8C2A0,#F2A57B);color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:16.5px;cursor:pointer;box-shadow:0 14px 28px -12px rgba(242,165,123,.95);display:flex;align-items:center;justify-content:center;gap:9px;" style-hover="filter:brightness(1.04);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Compartilhar a festa</button>
+      </div>
+    </div>
+  </div>
+</div></div>
+  </section>
+
+  <section style="max-width:1320px;margin:78px auto 0;">
+    <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;">
+      <h2 style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:21px;margin:0;color:#3E3A36;">Telas-herói — retenção</h2>
+      <span style="font-size:14px;color:#8A8178;">O coração do app: Hoje → dose e Dr. Pet · telas 7 → 9</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:54px 44px;justify-content:center;margin-top:34px;"><div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+  <div style="display:flex;align-items:center;gap:9px;">
+    <span style="width:30px;height:30px;border-radius:10px;background:#3E3A36;color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;">07</span>
+    <span style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15.5px;color:#3E3A36;">Home · Hoje</span>
+  </div>
+  <div id="s7" style="position:relative;width:340px;height:736px;border-radius:50px;background:#23201D;padding:7px;box-shadow:0 34px 70px -26px rgba(62,58,54,.5),0 10px 24px -10px rgba(62,58,54,.3);flex:none;">
+    <div style="position:absolute;top:16px;left:50%;transform:translateX(-50%);width:100px;height:27px;background:#15120F;border-radius:16px;z-index:30;"></div>
+    <div style="position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;display:flex;flex-direction:column;background:#FBF7F2;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:15px 26px 4px;font-family:'Quicksand',sans-serif;font-weight:600;font-size:15px;color:#3E3A36;flex:none;z-index:5;">
+        <span>9:41</span>
+        <div style="display:flex;align-items:center;gap:7px;">
+          <div style="display:flex;align-items:flex-end;gap:2px;height:11px;"><span style="width:3px;height:5px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:7px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:9px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:11px;background:#3E3A36;border-radius:1px;"></span></div>
+          <div style="position:relative;width:22px;height:11px;border:1.5px solid #3E3A36;border-radius:3px;padding:1.5px;"><div style="width:72%;height:100%;background:#3E3A36;border-radius:1px;"></div><span style="position:absolute;right:-3px;top:3.2px;width:2px;height:4px;background:#3E3A36;border-radius:0 1px 1px 0;"></span></div>
+        </div>
+      </div>
+      <div style="flex:none;padding:8px 22px 4px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:25px;line-height:1.1;">{{ greeting }}</div>
+            <div style="font-size:14px;color:#8A8178;margin-top:3px;">{{ greetingSub }}</div>
+          </div>
+          <div style="position:relative;width:54px;height:54px;border-radius:50%;background:radial-gradient(120% 120% at 35% 28%,#FFE7D5,#F5B895 72%);box-shadow:0 8px 18px -8px rgba(245,184,149,.8);display:flex;align-items:center;justify-content:center;">
+            <div style="position:relative;width:30px;height:25px;opacity:.92;">
+              <span style="position:absolute;bottom:0;left:8px;width:15px;height:13px;background:#fff;border-radius:50% 50% 46% 46%;"></span>
+              <span style="position:absolute;top:1px;left:1px;width:6px;height:8px;background:#fff;border-radius:50%;"></span>
+              <span style="position:absolute;top:0;left:10px;width:6px;height:8px;background:#fff;border-radius:50%;"></span>
+              <span style="position:absolute;top:0;right:10px;width:6px;height:8px;background:#fff;border-radius:50%;"></span>
+              <span style="position:absolute;top:1px;right:1px;width:6px;height:8px;background:#fff;border-radius:50%;"></span>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:12px;background:rgba(62,58,54,.05);border-radius:99px;padding:4px;">
+          <span style="font-size:11px;color:#9A9189;font-weight:700;padding-left:10px;white-space:nowrap;">Voz das mensagens</span>
+          <div style="display:flex;flex:1;background:rgba(62,58,54,.04);border-radius:99px;padding:3px;">
+            <button onClick="{{ setVoice }}" data-voice="tutor" style="{{ voiceTutorStyle }}">Tutor</button>
+            <button onClick="{{ setVoice }}" data-voice="pet" style="{{ voicePetStyle }}">Pet 🐾</button>
+          </div>
+        </div>
+      </div>
+      <div style="flex:1;overflow-y:auto;padding:14px 22px 16px;">
+        <div style="display:flex;align-items:center;gap:13px;background:linear-gradient(120deg,#EEF4EA,#E4EFDD);border-radius:22px;padding:14px 16px;box-shadow:0 10px 22px -14px rgba(62,58,54,.25);">
+          <div style="position:relative;flex:none;width:48px;height:48px;animation:floatY 4.5s ease-in-out infinite;">
+            <div style="position:absolute;inset:0;background:radial-gradient(120% 120% at 35% 28%,#F9CFAE,#F5B895 70%);border-radius:48% 52% 50% 50%/54% 50% 50% 46%;"></div>
+            <span style="position:absolute;top:18px;left:14px;width:6px;height:6px;background:#3E3A36;border-radius:50%;"></span>
+            <span style="position:absolute;top:18px;right:14px;width:6px;height:6px;background:#3E3A36;border-radius:50%;"></span>
+            <span style="position:absolute;top:27px;left:50%;transform:translateX(-50%);width:12px;height:7px;border:2px solid #3E3A36;border-top:none;border-radius:0 0 12px 12px;"></span>
+          </div>
+          <div style="flex:1;">
+            <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15.5px;color:#3E3A36;">O Nino está feliz 🌱</div>
+            <div style="font-size:12.5px;color:#6E7A66;margin-top:2px;line-height:1.35;">4 dias cuidando do Thor. Continua assim que ele cresce com você!</div>
+          </div>
+          <span style="flex:none;font-family:monospace;font-size:9px;color:#9DA897;align-self:flex-start;">Nino · feliz</span>
+        </div>
+
+        <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:16px;margin:20px 2px 12px;">Hoje, o essencial</div>
+
+        <button onClick="{{ goto }}" data-goto="s8" style="width:100%;text-align:left;display:flex;align-items:center;gap:14px;background:#fff;border:1.5px solid rgba(242,165,123,.5);border-radius:22px;padding:15px 16px;cursor:pointer;box-shadow:0 12px 26px -16px rgba(62,58,54,.3);" style-hover="transform:translateY(-2px);">
+          <div style="flex:none;width:46px;height:46px;border-radius:14px;background:#FBEADF;display:flex;align-items:center;justify-content:center;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E08A5B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(45 12 12)"/><path d="M8.5 8.5l7 7"/></svg></div>
+          <div style="flex:1;">
+            <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15.5px;color:#3E3A36;">{{ doseReminder }}</div>
+            <div style="font-size:12.5px;color:#8A8178;margin-top:2px;">Apoquel · 1 comprimido · 18:00</div>
+          </div>
+          <span style="flex:none;background:#F2A57B;color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:12px;padding:7px 13px;border-radius:99px;">Confirmar</span>
+        </button>
+
+        <div style="display:flex;align-items:center;gap:14px;background:#fff;border:1px solid rgba(62,58,54,.06);border-radius:22px;padding:15px 16px;margin-top:11px;box-shadow:0 12px 26px -18px rgba(62,58,54,.25);">
+          <div style="flex:none;width:46px;height:46px;border-radius:14px;background:#EDF3EA;display:flex;align-items:center;justify-content:center;"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#6E9061" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-5 3 9 2-6 2 2h5"/></svg></div>
+          <div style="flex:1;">
+            <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15.5px;color:#3E3A36;">Passeio da tarde</div>
+            <div style="font-size:12.5px;color:#8A8178;margin-top:2px;">20 min lá fora · 1 toque pra marcar</div>
+          </div>
+          <button onClick="{{ toggleWalk }}" style="{{ walkCircle }}"><sc-if value="{{ taskWalk }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4 10-11"/></svg></sc-if></button>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:14px;background:#fff;border:1px solid rgba(62,58,54,.06);border-radius:22px;padding:15px 16px;margin-top:11px;box-shadow:0 12px 26px -18px rgba(62,58,54,.25);">
+          <div style="flex:none;width:46px;height:46px;border-radius:14px;background:#E6F3EF;display:flex;align-items:center;justify-content:center;"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#4FAA95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M7 7v12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V7M10 11h4"/></svg></div>
+          <div style="flex:1;">
+            <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15.5px;color:#3E3A36;">Pesar o Thor</div>
+            <div style="font-size:12.5px;color:#8A8178;margin-top:2px;">Toque rápido pra registrar</div>
+          </div>
+          <button onClick="{{ toggleWeigh }}" style="{{ weighCircle }}"><sc-if value="{{ taskWeigh }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4 10-11"/></svg></sc-if></button>
+        </div>
+
+        <div style="text-align:center;font-size:11.5px;color:#B3AAA0;margin-top:18px;line-height:1.4;">Esqueceu algo ontem? Tudo bem 💛 O Nino<br>nunca pune — a gente recomeça com carinho.</div>
+      </div>
+
+      <div style="flex:none;display:flex;justify-content:space-around;align-items:center;padding:10px 14px 24px;background:#fff;border-top:1px solid rgba(62,58,54,.06);">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F2A57B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span style="font-size:10.5px;font-weight:700;color:#F2A57B;font-family:'Quicksand',sans-serif;">Hoje</span></div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B5ABA1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.3-9.2-8.6C1.3 8 3 4.5 6.2 4.5c2 0 3.2 1.3 3.8 2.4.6-1.1 1.8-2.4 3.8-2.4 3.2 0 4.9 3.5 3.4 6.9C19 15.7 12 20 12 20z"/></svg><span style="font-size:10.5px;font-weight:600;color:#B5ABA1;font-family:'Quicksand',sans-serif;">Saúde</span></div>
+        <button onClick="{{ goto }}" data-goto="s9" style="background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B5ABA1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-11.9 7.6L3 21l1.9-6A8.4 8.4 0 1 1 21 11.5z"/></svg><span style="font-size:10.5px;font-weight:600;color:#B5ABA1;font-family:'Quicksand',sans-serif;">Dr. Pet</span></button>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B5ABA1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6.2 8-6.2s8 2.2 8 6.2"/></svg><span style="font-size:10.5px;font-weight:600;color:#B5ABA1;font-family:'Quicksand',sans-serif;">Perfil</span></div>
+      </div>
+    </div>
+  </div>
+</div><div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+  <div style="display:flex;align-items:center;gap:9px;">
+    <span style="width:30px;height:30px;border-radius:10px;background:#3E3A36;color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;">08</span>
+    <span style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15.5px;color:#3E3A36;">Confirmar dose</span>
+  </div>
+  <div id="s8" style="position:relative;width:340px;height:736px;border-radius:50px;background:#23201D;padding:7px;box-shadow:0 34px 70px -26px rgba(62,58,54,.5),0 10px 24px -10px rgba(62,58,54,.3);flex:none;">
+    <div style="position:absolute;top:16px;left:50%;transform:translateX(-50%);width:100px;height:27px;background:#15120F;border-radius:16px;z-index:30;"></div>
+    <div style="position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;display:flex;flex-direction:column;background:#FBF7F2;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:15px 26px 4px;font-family:'Quicksand',sans-serif;font-weight:600;font-size:15px;color:#3E3A36;flex:none;z-index:5;">
+        <span>9:41</span>
+        <div style="display:flex;align-items:center;gap:7px;">
+          <div style="display:flex;align-items:flex-end;gap:2px;height:11px;"><span style="width:3px;height:5px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:7px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:9px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:11px;background:#3E3A36;border-radius:1px;"></span></div>
+          <div style="position:relative;width:22px;height:11px;border:1.5px solid #3E3A36;border-radius:3px;padding:1.5px;"><div style="width:72%;height:100%;background:#3E3A36;border-radius:1px;"></div><span style="position:absolute;right:-3px;top:3.2px;width:2px;height:4px;background:#3E3A36;border-radius:0 1px 1px 0;"></span></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:8px 22px 4px;flex:none;">
+        <button onClick="{{ goto }}" data-goto="s7" style="width:38px;height:38px;border-radius:12px;background:#fff;border:1px solid rgba(62,58,54,.08);display:flex;align-items:center;justify-content:center;cursor:pointer;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3E3A36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <span style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:18px;">Remédio do Thor</span>
+      </div>
+
+      <sc-if value="{{ doseOpen }}" hint-placeholder-val="{{ true }}">
+      <div style="flex:1;display:flex;flex-direction:column;padding:10px 24px 26px;">
+        <div style="display:flex;align-items:center;gap:8px;align-self:center;background:#FBEADF;color:#C9794E;padding:7px 14px;border-radius:99px;font-size:12.5px;font-weight:700;margin-bottom:18px;">
+          <span style="width:8px;height:8px;border-radius:50%;background:#F2A57B;animation:pulseSoft 1.6s ease-in-out infinite;"></span>Lembrete ativo · 18:00
+        </div>
+        <div style="background:#fff;border-radius:26px;padding:26px 22px;text-align:center;box-shadow:0 22px 44px -20px rgba(62,58,54,.3);border:1px solid rgba(62,58,54,.05);">
+          <div style="width:78px;height:78px;border-radius:24px;background:#FBEADF;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#E08A5B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(45 12 12)"/><path d="M8.8 8.8l6.4 6.4"/></svg></div>
+          <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:26px;">Apoquel 16mg</div>
+          <div style="font-size:15px;color:#8A8178;margin-top:6px;">1 comprimido · com comida</div>
+          <div style="display:flex;justify-content:center;gap:24px;margin-top:20px;padding-top:18px;border-top:1px solid rgba(62,58,54,.07);">
+            <div><div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:18px;">18:00</div><div style="font-size:11px;color:#A39A90;margin-top:2px;">horário</div></div>
+            <div style="width:1px;background:rgba(62,58,54,.08);"></div>
+            <div><div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:18px;">Coceira</div><div style="font-size:11px;color:#A39A90;margin-top:2px;">tratamento</div></div>
+          </div>
+        </div>
+        <div style="flex:1;"></div>
+        <button onClick="{{ confirmDose }}" style="width:100%;padding:20px;border:none;border-radius:26px;background:linear-gradient(135deg,#86CFBD,#6BBBA7);color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:20px;cursor:pointer;box-shadow:0 16px 30px -12px rgba(127,200,184,.95);display:flex;align-items:center;justify-content:center;gap:11px;" style-hover="filter:brightness(1.04);transform:translateY(-1px);"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4 10-11"/></svg>Já dei pro Thor</button>
+        <button style="width:100%;padding:15px;margin-top:11px;border:1px solid rgba(62,58,54,.12);border-radius:99px;background:#fff;color:#6F665D;font-family:'Quicksand',sans-serif;font-weight:700;font-size:15px;cursor:pointer;">Adiar 30 min</button>
+        <div style="text-align:center;font-size:11.5px;color:#B3AAA0;margin-top:14px;line-height:1.4;">Sem pressa e sem culpa: o lembrete fica<br>aqui gentilmente até você confirmar. 💛</div>
+      </div>
+      </sc-if>
+
+      <sc-if value="{{ doseConfirmed }}" hint-placeholder-val="{{ false }}">
+      <div style="position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 26px 30px;text-align:center;overflow:hidden;">
+        <span style="position:absolute;top:60px;left:16%;width:9px;height:14px;background:#F5B895;border-radius:2px;animation:fall 2.8s linear infinite;"></span>
+        <span style="position:absolute;top:40px;left:40%;width:8px;height:8px;border-radius:50%;background:#7FC8B8;animation:fall 3.2s linear .4s infinite;"></span>
+        <span style="position:absolute;top:50px;left:66%;width:9px;height:14px;background:#A8C3A0;border-radius:2px;animation:fall 3s linear .8s infinite;"></span>
+        <span style="position:absolute;top:30px;left:84%;width:8px;height:8px;border-radius:50%;background:#F2A57B;animation:fall 3.4s linear .2s infinite;"></span>
+        <div style="position:relative;width:184px;height:184px;animation:pop .5s ease;border-radius:50%;">
+          <div style="position:absolute;inset:0;border-radius:50%;animation:ringPulse 1.8s ease-out infinite;"></div>
+          <div style="position:absolute;inset:0;background:radial-gradient(120% 120% at 35% 28%,#F9CFAE,#F5B895 70%);border-radius:48% 52% 50% 50%/54% 50% 50% 46%;box-shadow:0 22px 44px -16px rgba(245,184,149,.85);animation:ninoBob 2.4s ease-in-out infinite;"></div>
+          <span style="position:absolute;top:74px;left:54px;width:14px;height:18px;border:3px solid #3E3A36;border-bottom:none;border-radius:14px 14px 0 0;"></span>
+          <span style="position:absolute;top:74px;right:54px;width:14px;height:18px;border:3px solid #3E3A36;border-bottom:none;border-radius:14px 14px 0 0;"></span>
+          <span style="position:absolute;top:96px;left:50%;transform:translateX(-50%);width:34px;height:20px;border:3px solid #3E3A36;border-top:none;border-radius:0 0 34px 34px;background:rgba(237,138,108,.25);"></span>
+          <span style="position:absolute;top:98px;left:36px;width:18px;height:11px;background:rgba(237,138,108,.55);border-radius:50%;"></span>
+          <span style="position:absolute;top:98px;right:36px;width:18px;height:11px;background:rgba(237,138,108,.55);border-radius:50%;"></span>
+          <span style="position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);background:#fff;border:1px solid rgba(62,58,54,.08);padding:4px 11px;border-radius:99px;font-family:monospace;font-size:10.5px;color:#8A8178;white-space:nowrap;box-shadow:0 5px 12px -7px rgba(0,0,0,.3);">Nino · comemorando</span>
+        </div>
+        <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:27px;line-height:1.2;margin-top:38px;">Boa! O Thor<br>agradece 💚</div>
+        <p style="font-size:15px;color:#7A716A;margin:12px 0 0;">Dose das 18:00 confirmada às 18:02.<br>Mais um dia de cuidado em dia. 🌱</p>
+        <button onClick="{{ resetDose }}" style="margin-top:30px;padding:12px 24px;border:1px solid rgba(62,58,54,.12);border-radius:99px;background:#fff;color:#8A8178;font-family:'Quicksand',sans-serif;font-weight:700;font-size:14px;cursor:pointer;">desfazer</button>
+      </div>
+      </sc-if>
+    </div>
+  </div>
+</div><div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+  <div style="display:flex;align-items:center;gap:9px;">
+    <span style="width:30px;height:30px;border-radius:10px;background:#3E3A36;color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;">09</span>
+    <span style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15.5px;color:#3E3A36;">Chat Dr. Pet</span>
+  </div>
+  <div id="s9" style="position:relative;width:340px;height:736px;border-radius:50px;background:#23201D;padding:7px;box-shadow:0 34px 70px -26px rgba(62,58,54,.5),0 10px 24px -10px rgba(62,58,54,.3);flex:none;">
+    <div style="position:absolute;top:16px;left:50%;transform:translateX(-50%);width:100px;height:27px;background:#15120F;border-radius:16px;z-index:30;"></div>
+    <div style="position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;display:flex;flex-direction:column;background:#F4F7F1;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:15px 26px 4px;font-family:'Quicksand',sans-serif;font-weight:600;font-size:15px;color:#3E3A36;flex:none;z-index:5;">
+        <span>9:41</span>
+        <div style="display:flex;align-items:center;gap:7px;">
+          <div style="display:flex;align-items:flex-end;gap:2px;height:11px;"><span style="width:3px;height:5px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:7px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:9px;background:#3E3A36;border-radius:1px;"></span><span style="width:3px;height:11px;background:#3E3A36;border-radius:1px;"></span></div>
+          <div style="position:relative;width:22px;height:11px;border:1.5px solid #3E3A36;border-radius:3px;padding:1.5px;"><div style="width:72%;height:100%;background:#3E3A36;border-radius:1px;"></div><span style="position:absolute;right:-3px;top:3.2px;width:2px;height:4px;background:#3E3A36;border-radius:0 1px 1px 0;"></span></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:6px 18px 12px;flex:none;background:#fff;border-bottom:1px solid rgba(62,58,54,.05);">
+        <button onClick="{{ goto }}" data-goto="s7" style="width:34px;height:34px;border-radius:11px;background:#F4F0EA;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3E3A36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <div style="position:relative;width:46px;height:46px;border-radius:50%;background:radial-gradient(120% 120% at 35% 28%,#FFE7D5,#F5B895 72%);flex:none;">
+          <span style="position:absolute;top:17px;left:11px;width:11px;height:11px;border:2.5px solid #3E3A36;border-radius:50%;background:rgba(255,255,255,.5);"></span>
+          <span style="position:absolute;top:17px;right:11px;width:11px;height:11px;border:2.5px solid #3E3A36;border-radius:50%;background:rgba(255,255,255,.5);"></span>
+          <span style="position:absolute;top:21px;left:50%;transform:translateX(-50%);width:5px;height:2.5px;background:#3E3A36;"></span>
+          <span style="position:absolute;bottom:0;left:0;right:0;height:13px;background:#fff;border-radius:0 0 23px 23px;"></span>
+          <span style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:9px;height:9px;border-radius:50%;background:#7FC8B8;"></span>
+        </div>
+        <div style="flex:1;">
+          <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:16.5px;color:#3E3A36;">Dr. Pet</div>
+          <div style="font-size:11.5px;color:#8A8178;font-family:monospace;">o Thor de jaleco 🩺</div>
+        </div>
+        <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#4FAA95;font-weight:700;"><span style="width:7px;height:7px;border-radius:50%;background:#4FAA95;"></span>online</span>
+      </div>
+      <div style="display:flex;align-items:flex-start;gap:8px;padding:9px 16px;background:#EAF2E6;flex:none;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6E9061" stroke-width="2.2" style="flex:none;margin-top:1px;"><circle cx="12" cy="12" r="9"/><path d="M12 8v5" stroke-linecap="round"/><circle cx="12" cy="16.5" r="0.6" fill="#6E9061" stroke="none"/></svg>
+        <span style="font-size:11px;color:#5E7A57;line-height:1.4;">Sou <b>orientação, não diagnóstico</b>. Em casos graves, procure um veterinário.</span>
+      </div>
+      <div style="flex:1;overflow-y:auto;padding:16px 16px 6px;">
+        <sc-for list="{{ chatMsgs }}" as="msg" hint-placeholder-count="1">
+          <div style="{{ msg.rowStyle }}"><div style="{{ msg.bubbleStyle }}">{{ msg.text }}</div></div>
+        </sc-for>
+      </div>
+      <div style="flex:none;padding:6px 14px 8px;display:flex;gap:8px;overflow-x:auto;">
+        <button onClick="{{ ask }}" data-q="O Thor pode comer banana?" style="flex:none;background:#fff;border:1px solid rgba(62,58,54,.1);color:#5E5851;font-family:'Quicksand',sans-serif;font-weight:700;font-size:12.5px;padding:9px 14px;border-radius:99px;cursor:pointer;white-space:nowrap;">🍌 Pode comer banana?</button>
+        <button onClick="{{ ask }}" data-q="Está na hora do vermífugo?" style="flex:none;background:#fff;border:1px solid rgba(62,58,54,.1);color:#5E5851;font-family:'Quicksand',sans-serif;font-weight:700;font-size:12.5px;padding:9px 14px;border-radius:99px;cursor:pointer;white-space:nowrap;">🗓️ Hora do vermífugo?</button>
+        <button onClick="{{ ask }}" data-q="Qual o peso ideal do Thor?" style="flex:none;background:#fff;border:1px solid rgba(62,58,54,.1);color:#5E5851;font-family:'Quicksand',sans-serif;font-weight:700;font-size:12.5px;padding:9px 14px;border-radius:99px;cursor:pointer;white-space:nowrap;">⚖️ Peso ideal?</button>
+      </div>
+      <div style="flex:none;display:flex;align-items:center;gap:10px;padding:8px 16px 22px;background:#fff;border-top:1px solid rgba(62,58,54,.05);">
+        <div style="flex:1;background:#F4F0EA;border-radius:99px;padding:13px 18px;font-size:14px;color:#A8A099;">Pergunte sobre o Thor…</div>
+        <button style="flex:none;width:46px;height:46px;border-radius:50%;border:none;background:linear-gradient(135deg,#86CFBD,#6BBBA7);cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 20px -8px rgba(127,200,184,.9);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+      </div>
+    </div>
+  </div>
+</div></div>
+  </section>
+
+  <section style="max-width:1320px;margin:78px auto 0;">
+    <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;">
+      <h2 style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:21px;margin:0;color:#3E3A36;">Variação — Home em dark</h2>
+      <span style="font-size:14px;color:#8A8178;">O sistema escala para dark mode mantendo o aconchego</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:44px;justify-content:center;margin-top:34px;"><div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+  <div style="display:flex;align-items:center;gap:9px;">
+    <span style="width:30px;height:30px;border-radius:10px;background:#3E3A36;color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;">07</span>
+    <span style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15.5px;color:#3E3A36;">Home · Hoje (dark)</span>
+  </div>
+  <div id="sdark" style="position:relative;width:340px;height:736px;border-radius:50px;background:#0E0C0A;padding:7px;box-shadow:0 34px 70px -26px rgba(62,58,54,.5),0 10px 24px -10px rgba(62,58,54,.3);flex:none;">
+    <div style="position:absolute;top:16px;left:50%;transform:translateX(-50%);width:100px;height:27px;background:#000;border-radius:16px;z-index:30;"></div>
+    <div style="position:relative;width:100%;height:100%;border-radius:44px;overflow:hidden;display:flex;flex-direction:column;background:#211D1A;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:15px 26px 4px;font-family:'Quicksand',sans-serif;font-weight:600;font-size:15px;color:#F3EDE4;flex:none;z-index:5;">
+        <span>9:41</span>
+        <div style="display:flex;align-items:center;gap:7px;">
+          <div style="display:flex;align-items:flex-end;gap:2px;height:11px;"><span style="width:3px;height:5px;background:#F3EDE4;border-radius:1px;"></span><span style="width:3px;height:7px;background:#F3EDE4;border-radius:1px;"></span><span style="width:3px;height:9px;background:#F3EDE4;border-radius:1px;"></span><span style="width:3px;height:11px;background:#F3EDE4;border-radius:1px;"></span></div>
+          <div style="position:relative;width:22px;height:11px;border:1.5px solid #F3EDE4;border-radius:3px;padding:1.5px;"><div style="width:72%;height:100%;background:#F3EDE4;border-radius:1px;"></div><span style="position:absolute;right:-3px;top:3.2px;width:2px;height:4px;background:#F3EDE4;border-radius:0 1px 1px 0;"></span></div>
+        </div>
+      </div>
+      <div style="flex:none;padding:8px 22px 4px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:25px;line-height:1.1;color:#F3EDE4;">Boa noite, Carol</div>
+            <div style="font-size:14px;color:#A89E94;margin-top:3px;">Vamos cuidar do Thor hoje</div>
+          </div>
+          <div style="position:relative;width:54px;height:54px;border-radius:50%;background:radial-gradient(120% 120% at 35% 28%,#FFE7D5,#F5B895 72%);box-shadow:0 8px 18px -8px rgba(245,184,149,.6);display:flex;align-items:center;justify-content:center;">
+            <div style="position:relative;width:30px;height:25px;opacity:.92;">
+              <span style="position:absolute;bottom:0;left:8px;width:15px;height:13px;background:#fff;border-radius:50% 50% 46% 46%;"></span>
+              <span style="position:absolute;top:1px;left:1px;width:6px;height:8px;background:#fff;border-radius:50%;"></span>
+              <span style="position:absolute;top:0;left:10px;width:6px;height:8px;background:#fff;border-radius:50%;"></span>
+              <span style="position:absolute;top:0;right:10px;width:6px;height:8px;background:#fff;border-radius:50%;"></span>
+              <span style="position:absolute;top:1px;right:1px;width:6px;height:8px;background:#fff;border-radius:50%;"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="flex:1;overflow-y:auto;padding:14px 22px 16px;">
+        <div style="display:flex;align-items:center;gap:13px;background:rgba(168,195,160,.14);border:1px solid rgba(168,195,160,.18);border-radius:22px;padding:14px 16px;">
+          <div style="position:relative;flex:none;width:48px;height:48px;animation:floatY 4.5s ease-in-out infinite;">
+            <div style="position:absolute;inset:0;background:radial-gradient(120% 120% at 35% 28%,#F9CFAE,#F5B895 70%);border-radius:48% 52% 50% 50%/54% 50% 50% 46%;"></div>
+            <span style="position:absolute;top:18px;left:14px;width:6px;height:6px;background:#3E3A36;border-radius:50%;"></span>
+            <span style="position:absolute;top:18px;right:14px;width:6px;height:6px;background:#3E3A36;border-radius:50%;"></span>
+            <span style="position:absolute;top:27px;left:50%;transform:translateX(-50%);width:12px;height:7px;border:2px solid #3E3A36;border-top:none;border-radius:0 0 12px 12px;"></span>
+          </div>
+          <div style="flex:1;">
+            <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15.5px;color:#F3EDE4;">O Nino está feliz 🌱</div>
+            <div style="font-size:12.5px;color:#9DAA93;margin-top:2px;line-height:1.35;">4 dias cuidando do Thor. Continua assim que ele cresce com você!</div>
+          </div>
+          <span style="flex:none;font-family:monospace;font-size:9px;color:#7E8A77;align-self:flex-start;">Nino · feliz</span>
+        </div>
+
+        <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:16px;margin:20px 2px 12px;color:#F3EDE4;">Hoje, o essencial</div>
+
+        <div style="display:flex;align-items:center;gap:14px;background:#2C2723;border:1.5px solid rgba(242,165,123,.45);border-radius:22px;padding:15px 16px;box-shadow:0 12px 26px -16px rgba(0,0,0,.5);">
+          <div style="flex:none;width:46px;height:46px;border-radius:14px;background:rgba(242,165,123,.16);display:flex;align-items:center;justify-content:center;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F2A57B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(45 12 12)"/><path d="M8.8 8.8l6.4 6.4"/></svg></div>
+          <div style="flex:1;">
+            <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15.5px;color:#F3EDE4;">Hora do remédio do Thor</div>
+            <div style="font-size:12.5px;color:#A89E94;margin-top:2px;">Apoquel · 1 comprimido · 18:00</div>
+          </div>
+          <span style="flex:none;background:#F2A57B;color:#211D1A;font-family:'Quicksand',sans-serif;font-weight:700;font-size:12px;padding:7px 13px;border-radius:99px;">Confirmar</span>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:14px;background:#2C2723;border:1px solid rgba(255,255,255,.05);border-radius:22px;padding:15px 16px;margin-top:11px;">
+          <div style="flex:none;width:46px;height:46px;border-radius:14px;background:rgba(168,195,160,.16);display:flex;align-items:center;justify-content:center;"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#A8C3A0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-5 3 9 2-6 2 2h5"/></svg></div>
+          <div style="flex:1;">
+            <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15.5px;color:#9C938A;text-decoration:line-through;">Passeio da tarde</div>
+            <div style="font-size:12.5px;color:#7FC8B8;margin-top:2px;">feito às 16:20 💚</div>
+          </div>
+          <div style="flex:none;width:44px;height:44px;border-radius:50%;background:#7FC8B8;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 16px -6px rgba(127,200,184,.6);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#211D1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4 10-11"/></svg></div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:14px;background:#2C2723;border:1px solid rgba(255,255,255,.05);border-radius:22px;padding:15px 16px;margin-top:11px;">
+          <div style="flex:none;width:46px;height:46px;border-radius:14px;background:rgba(127,200,184,.14);display:flex;align-items:center;justify-content:center;"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#7FC8B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M7 7v12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V7M10 11h4"/></svg></div>
+          <div style="flex:1;">
+            <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15.5px;color:#F3EDE4;">Pesar o Thor</div>
+            <div style="font-size:12.5px;color:#A89E94;margin-top:2px;">Toque rápido pra registrar</div>
+          </div>
+          <div style="flex:none;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.18);background:transparent;"></div>
+        </div>
+
+        <div style="text-align:center;font-size:11.5px;color:#7E756C;margin-top:18px;line-height:1.4;">Esqueceu algo ontem? Tudo bem 💛 O Nino<br>nunca pune — a gente recomeça com carinho.</div>
+      </div>
+
+      <div style="flex:none;display:flex;justify-content:space-around;align-items:center;padding:10px 14px 24px;background:#1A1714;border-top:1px solid rgba(255,255,255,.06);">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F2A57B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span style="font-size:10.5px;font-weight:700;color:#F2A57B;font-family:'Quicksand',sans-serif;">Hoje</span></div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6E665E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.3-9.2-8.6C1.3 8 3 4.5 6.2 4.5c2 0 3.2 1.3 3.8 2.4.6-1.1 1.8-2.4 3.8-2.4 3.2 0 4.9 3.5 3.4 6.9C19 15.7 12 20 12 20z"/></svg><span style="font-size:10.5px;font-weight:600;color:#6E665E;font-family:'Quicksand',sans-serif;">Saúde</span></div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6E665E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-11.9 7.6L3 21l1.9-6A8.4 8.4 0 1 1 21 11.5z"/></svg><span style="font-size:10.5px;font-weight:600;color:#6E665E;font-family:'Quicksand',sans-serif;">Dr. Pet</span></div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6E665E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6.2 8-6.2s8 2.2 8 6.2"/></svg><span style="font-size:10.5px;font-weight:600;color:#6E665E;font-family:'Quicksand',sans-serif;">Perfil</span></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+  </section>
+
+  <section style="max-width:1200px;margin:84px auto 0;">
+    <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;">
+      <h2 style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:21px;margin:0;color:#3E3A36;">Design System</h2>
+      <span style="font-size:14px;color:#8A8178;">"Aconchego Morno" · tokens, tipografia, componentes e o mascote Nino</span>
+    </div>
+    <div style="margin-top:30px;display:flex;flex-direction:column;gap:24px;">
+
+  <div style="background:#fff;border-radius:26px;padding:28px;box-shadow:0 20px 44px -26px rgba(62,58,54,.34);border:1px solid rgba(62,58,54,.04);">
+    <div style="font-family:monospace;font-size:11px;letter-spacing:2px;color:#B3AAA0;text-transform:uppercase;">Tokens de cor</div>
+    <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:18px;margin:4px 0 22px;">Paleta — "Aconchego Morno"</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;">
+      <div style="display:flex;flex-direction:column;gap:9px;"><div style="height:74px;border-radius:16px;background:#FBF7F2;box-shadow:inset 0 0 0 1px rgba(62,58,54,.08);"></div><div><div style="font-weight:800;font-size:13px;">Papel</div><div style="font-family:monospace;font-size:10.5px;color:#8A8178;">#FBF7F2 · fundo</div></div></div>
+      <div style="display:flex;flex-direction:column;gap:9px;"><div style="height:74px;border-radius:16px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(62,58,54,.1);"></div><div><div style="font-weight:800;font-size:13px;">Branco</div><div style="font-family:monospace;font-size:10.5px;color:#8A8178;">#FFFFFF · cards</div></div></div>
+      <div style="display:flex;flex-direction:column;gap:9px;"><div style="height:74px;border-radius:16px;background:#F5B895;"></div><div><div style="font-weight:800;font-size:13px;">Pêssego</div><div style="font-family:monospace;font-size:10.5px;color:#8A8178;">#F5B895 · marca/CTA</div></div></div>
+      <div style="display:flex;flex-direction:column;gap:9px;"><div style="height:74px;border-radius:16px;background:#A8C3A0;"></div><div><div style="font-weight:800;font-size:13px;">Sálvia</div><div style="font-family:monospace;font-size:10.5px;color:#8A8178;">#A8C3A0 · calma</div></div></div>
+      <div style="display:flex;flex-direction:column;gap:9px;"><div style="height:74px;border-radius:16px;background:#7FC8B8;"></div><div><div style="font-weight:800;font-size:13px;">Menta</div><div style="font-family:monospace;font-size:10.5px;color:#8A8178;">#7FC8B8 · em dia</div></div></div>
+      <div style="display:flex;flex-direction:column;gap:9px;"><div style="height:74px;border-radius:16px;background:#3E3A36;"></div><div><div style="font-weight:800;font-size:13px;">Grafite</div><div style="font-family:monospace;font-size:10.5px;color:#8A8178;">#3E3A36 · texto</div></div></div>
+      <div style="display:flex;flex-direction:column;gap:9px;"><div style="height:74px;border-radius:16px;background:#8A8178;"></div><div><div style="font-weight:800;font-size:13px;">Fumaça</div><div style="font-family:monospace;font-size:10.5px;color:#8A8178;">#8A8178 · suave</div></div></div>
+      <div style="display:flex;flex-direction:column;gap:9px;"><div style="height:74px;border-radius:16px;background:#211D1A;"></div><div><div style="font-weight:800;font-size:13px;">Noite</div><div style="font-family:monospace;font-size:10.5px;color:#8A8178;">#211D1A · dark</div></div></div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:24px;">
+    <div style="background:#fff;border-radius:26px;padding:28px;box-shadow:0 20px 44px -26px rgba(62,58,54,.34);border:1px solid rgba(62,58,54,.04);">
+      <div style="font-family:monospace;font-size:11px;letter-spacing:2px;color:#B3AAA0;text-transform:uppercase;">Tipografia</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:18px;">
+        <div>
+          <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:56px;line-height:1;">Aa</div>
+          <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:17px;margin-top:10px;">Quicksand</div>
+          <div style="font-size:12.5px;color:#8A8178;margin-top:2px;">Títulos · arredondada e amiga</div>
+          <div style="font-family:'Quicksand',sans-serif;font-size:18px;margin-top:14px;line-height:1.5;"><span style="font-weight:500;">Oi, </span><span style="font-weight:600;">eu sou </span><span style="font-weight:700;">o Nino</span></div>
+          <div style="font-family:monospace;font-size:10.5px;color:#B3AAA0;margin-top:6px;">500 · 600 · 700</div>
+        </div>
+        <div>
+          <div style="font-family:'Nunito Sans',sans-serif;font-weight:800;font-size:56px;line-height:1;">Aa</div>
+          <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:17px;margin-top:10px;">Nunito Sans</div>
+          <div style="font-size:12.5px;color:#8A8178;margin-top:2px;">Corpo · limpa e legível</div>
+          <p style="font-size:13.5px;color:#5E5851;line-height:1.55;margin:14px 0 0;">Cuidar do seu pet com carinho, um toque de cada vez. Tom afetivo, nunca clínico.</p>
+          <div style="font-family:monospace;font-size:10.5px;color:#B3AAA0;margin-top:6px;">400 · 600 · 700</div>
+        </div>
+      </div>
+    </div>
+    <div style="background:#fff;border-radius:26px;padding:28px;box-shadow:0 20px 44px -26px rgba(62,58,54,.34);border:1px solid rgba(62,58,54,.04);">
+      <div style="font-family:monospace;font-size:11px;letter-spacing:2px;color:#B3AAA0;text-transform:uppercase;">Formas & sombra</div>
+      <div style="display:flex;gap:14px;margin-top:18px;">
+        <div style="flex:1;height:64px;background:#FBF4EC;border-radius:24px;border:1px solid rgba(62,58,54,.06);display:flex;align-items:center;justify-content:center;font-family:monospace;font-size:11px;color:#8A8178;">24px</div>
+        <div style="flex:1;height:64px;background:#FBF4EC;border-radius:99px;border:1px solid rgba(62,58,54,.06);display:flex;align-items:center;justify-content:center;font-family:monospace;font-size:11px;color:#8A8178;">pill</div>
+      </div>
+      <div style="display:flex;gap:14px;margin-top:18px;">
+        <div style="flex:1;height:64px;background:#fff;border-radius:20px;box-shadow:0 14px 30px -16px rgba(62,58,54,.45);display:flex;align-items:center;justify-content:center;font-family:monospace;font-size:10.5px;color:#8A8178;">sombra suave</div>
+        <div style="flex:1;height:64px;border-radius:20px;background:linear-gradient(135deg,#F8C2A0,#F2A57B);display:flex;align-items:center;justify-content:center;font-family:monospace;font-size:10.5px;color:#fff;">blob</div>
+      </div>
+      <div style="font-size:11.5px;color:#8A8178;line-height:1.5;margin-top:16px;">Cantos 20–24px nos cards, botões em pill. Sombras longas e baixa opacidade. Formas orgânicas atrás do herói.</div>
+    </div>
+  </div>
+
+  <div style="background:#fff;border-radius:26px;padding:28px;box-shadow:0 20px 44px -26px rgba(62,58,54,.34);border:1px solid rgba(62,58,54,.04);">
+    <div style="font-family:monospace;font-size:11px;letter-spacing:2px;color:#B3AAA0;text-transform:uppercase;">Botões, chips & toggles</div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:20px;">
+      <button style="padding:15px 28px;border:none;border-radius:99px;background:linear-gradient(135deg,#F8C2A0,#F2A57B);color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 12px 24px -12px rgba(242,165,123,.95);">Primário</button>
+      <button style="padding:15px 28px;border:none;border-radius:99px;background:linear-gradient(135deg,#86CFBD,#6BBBA7);color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 12px 24px -12px rgba(127,200,184,.9);">Confirmar</button>
+      <button style="padding:15px 28px;border:1px solid rgba(62,58,54,.14);border-radius:99px;background:#fff;color:#3E3A36;font-family:'Quicksand',sans-serif;font-weight:700;font-size:15px;cursor:pointer;">Secundário</button>
+      <button style="padding:15px 18px;border:none;border-radius:99px;background:transparent;color:#8A8178;font-family:'Quicksand',sans-serif;font-weight:700;font-size:15px;cursor:pointer;">Texto</button>
+      <button style="width:50px;height:50px;border-radius:50%;border:none;background:linear-gradient(135deg,#86CFBD,#6BBBA7);cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 20px -8px rgba(127,200,184,.9);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px;">
+      <span style="padding:11px 18px;border-radius:99px;background:#3E3A36;color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:13px;">Pixar</span>
+      <span style="padding:11px 18px;border-radius:99px;background:#fff;border:1px solid rgba(62,58,54,.12);color:#7A716A;font-family:'Quicksand',sans-serif;font-weight:700;font-size:13px;">Aquarela</span>
+      <span style="padding:9px 14px;border-radius:99px;background:#fff;border:1px solid rgba(62,58,54,.1);color:#5E5851;font-family:'Quicksand',sans-serif;font-weight:700;font-size:12.5px;">🍌 sugestão rápida</span>
+      <div style="display:flex;align-items:center;gap:10px;padding-left:6px;">
+        <div style="width:44px;height:44px;border-radius:50%;background:#7FC8B8;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 16px -6px rgba(127,200,184,.75);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4 10-11"/></svg></div>
+        <div style="width:44px;height:44px;border-radius:50%;border:2px solid rgba(62,58,54,.16);background:#fff;"></div>
+        <span style="font-family:monospace;font-size:10.5px;color:#B3AAA0;">toggle de tarefa · 1 toque</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="background:#fff;border-radius:26px;padding:28px;box-shadow:0 20px 44px -26px rgba(62,58,54,.34);border:1px solid rgba(62,58,54,.04);">
+    <div style="font-family:monospace;font-size:11px;letter-spacing:2px;color:#B3AAA0;text-transform:uppercase;">Componentes</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:20px;">
+      <div>
+        <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:14px;margin-bottom:12px;color:#6F665D;">Card de tarefa (Hoje)</div>
+        <div style="display:flex;align-items:center;gap:14px;background:#FBF7F2;border:1px solid rgba(62,58,54,.06);border-radius:22px;padding:15px 16px;">
+          <div style="flex:none;width:46px;height:46px;border-radius:14px;background:#FBEADF;display:flex;align-items:center;justify-content:center;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E08A5B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(45 12 12)"/><path d="M8.8 8.8l6.4 6.4"/></svg></div>
+          <div style="flex:1;"><div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:15px;">Remédio do Thor</div><div style="font-size:12px;color:#8A8178;margin-top:2px;">Apoquel · 18:00</div></div>
+          <span style="flex:none;background:#F2A57B;color:#fff;font-family:'Quicksand',sans-serif;font-weight:700;font-size:11.5px;padding:7px 12px;border-radius:99px;">Confirmar</span>
+        </div>
+        <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:14px;margin:20px 0 12px;color:#6F665D;">Bolhas do Dr. Pet</div>
+        <div style="display:flex;margin-bottom:10px;"><div style="max-width:82%;background:#fff;border:1px solid rgba(168,195,160,.4);border-radius:18px 18px 18px 6px;padding:11px 14px;font-size:13px;line-height:1.4;box-shadow:0 8px 18px -14px rgba(62,58,54,.4);">Tô de olho na saúde do Thor 🐾</div></div>
+        <div style="display:flex;justify-content:flex-end;"><div style="max-width:82%;background:linear-gradient(135deg,#F8C2A0,#F2A57B);color:#fff;border-radius:18px 18px 6px 18px;padding:11px 14px;font-size:13px;line-height:1.4;">E a vacina, tá em dia?</div></div>
+      </div>
+      <div>
+        <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:14px;margin-bottom:12px;color:#6F665D;">Disclaimer CFMV (fixo)</div>
+        <div style="display:flex;align-items:flex-start;gap:8px;padding:11px 14px;background:#EAF2E6;border-radius:16px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6E9061" stroke-width="2.2" style="flex:none;margin-top:1px;"><circle cx="12" cy="12" r="9"/><path d="M12 8v5" stroke-linecap="round"/><circle cx="12" cy="16.5" r="0.6" fill="#6E9061" stroke="none"/></svg>
+          <span style="font-size:11.5px;color:#5E7A57;line-height:1.4;">Sou <b>orientação, não diagnóstico</b>. Em casos graves, procure um veterinário.</span>
+        </div>
+        <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:14px;margin:20px 0 12px;color:#6F665D;">Navegação inferior</div>
+        <div style="display:flex;justify-content:space-around;align-items:center;padding:12px 10px;background:#fff;border:1px solid rgba(62,58,54,.07);border-radius:20px;box-shadow:0 12px 26px -20px rgba(62,58,54,.4);">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2A57B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span style="font-size:10px;font-weight:700;color:#F2A57B;font-family:'Quicksand',sans-serif;">Hoje</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B5ABA1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.3-9.2-8.6C1.3 8 3 4.5 6.2 4.5c2 0 3.2 1.3 3.8 2.4.6-1.1 1.8-2.4 3.8-2.4 3.2 0 4.9 3.5 3.4 6.9C19 15.7 12 20 12 20z"/></svg><span style="font-size:10px;font-weight:600;color:#B5ABA1;font-family:'Quicksand',sans-serif;">Saúde</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B5ABA1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-11.9 7.6L3 21l1.9-6A8.4 8.4 0 1 1 21 11.5z"/></svg><span style="font-size:10px;font-weight:600;color:#B5ABA1;font-family:'Quicksand',sans-serif;">Dr. Pet</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B5ABA1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6.2 8-6.2s8 2.2 8 6.2"/></svg><span style="font-size:10px;font-weight:600;color:#B5ABA1;font-family:'Quicksand',sans-serif;">Perfil</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="background:#fff;border-radius:26px;padding:28px;box-shadow:0 20px 44px -26px rgba(62,58,54,.34);border:1px solid rgba(62,58,54,.04);">
+    <div style="font-family:monospace;font-size:11px;letter-spacing:2px;color:#B3AAA0;text-transform:uppercase;">O mascote Nino · estados</div>
+    <div style="font-size:12.5px;color:#8A8178;margin:6px 0 22px;">Evolui com o cuidado real. Placeholders — substituir pela arte final do mascote.</div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:18px;">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+        <div style="position:relative;width:84px;height:84px;"><div style="position:absolute;inset:0;background:radial-gradient(120% 120% at 35% 28%,#F9CFAE,#F5B895 70%);border-radius:48% 52% 50% 50%/54% 50% 50% 46%;box-shadow:0 12px 24px -12px rgba(245,184,149,.8);"></div><span style="position:absolute;top:34px;left:25px;width:8px;height:8px;background:#3E3A36;border-radius:50%;"></span><span style="position:absolute;top:34px;right:25px;width:8px;height:8px;background:#3E3A36;border-radius:50%;"></span><span style="position:absolute;top:50px;left:50%;transform:translateX(-50%);width:16px;height:3px;background:#3E3A36;border-radius:2px;"></span></div>
+        <span style="font-family:monospace;font-size:10px;color:#8A8178;">idle</span>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+        <div style="position:relative;width:84px;height:84px;"><div style="position:absolute;inset:0;background:radial-gradient(120% 120% at 35% 28%,#F9CFAE,#F5B895 70%);border-radius:48% 52% 50% 50%/54% 50% 50% 46%;box-shadow:0 12px 24px -12px rgba(245,184,149,.8);"></div><span style="position:absolute;top:33px;left:25px;width:8px;height:8px;background:#3E3A36;border-radius:50%;"></span><span style="position:absolute;top:33px;right:25px;width:8px;height:8px;background:#3E3A36;border-radius:50%;"></span><span style="position:absolute;top:45px;left:50%;transform:translateX(-50%);width:18px;height:9px;border:2.5px solid #3E3A36;border-top:none;border-radius:0 0 18px 18px;"></span></div>
+        <span style="font-family:monospace;font-size:10px;color:#8A8178;">feliz</span>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+        <div style="position:relative;width:84px;height:84px;animation:ninoBob 2.6s ease-in-out infinite;"><div style="position:absolute;inset:0;background:radial-gradient(120% 120% at 35% 28%,#F9CFAE,#F5B895 70%);border-radius:48% 52% 50% 50%/54% 50% 50% 46%;box-shadow:0 12px 24px -12px rgba(245,184,149,.8);"></div><span style="position:absolute;top:31px;left:24px;width:10px;height:7px;border:2.5px solid #3E3A36;border-bottom:none;border-radius:10px 10px 0 0;"></span><span style="position:absolute;top:31px;right:24px;width:10px;height:7px;border:2.5px solid #3E3A36;border-bottom:none;border-radius:10px 10px 0 0;"></span><span style="position:absolute;top:44px;left:50%;transform:translateX(-50%);width:18px;height:13px;background:#3E3A36;border-radius:0 0 16px 16px;"></span><span style="position:absolute;top:44px;left:18px;width:11px;height:7px;background:rgba(237,138,108,.55);border-radius:50%;"></span><span style="position:absolute;top:44px;right:18px;width:11px;height:7px;background:rgba(237,138,108,.55);border-radius:50%;"></span></div>
+        <span style="font-family:monospace;font-size:10px;color:#8A8178;">comemorando</span>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+        <div style="position:relative;width:84px;height:84px;"><div style="position:absolute;inset:0;background:radial-gradient(120% 120% at 35% 28%,#F9CFAE,#F5B895 70%);border-radius:48% 52% 50% 50%/54% 50% 50% 46%;box-shadow:0 12px 24px -12px rgba(245,184,149,.8);"></div><span style="position:absolute;top:34px;left:25px;width:8px;height:8px;background:#3E3A36;border-radius:50%;"></span><span style="position:absolute;top:34px;right:25px;width:8px;height:8px;background:#3E3A36;border-radius:50%;"></span><span style="position:absolute;top:49px;left:50%;transform:translateX(-50%);width:13px;height:13px;border:2.5px solid #3E3A36;border-radius:50%;"></span><span style="position:absolute;top:-4px;right:-2px;width:24px;height:24px;border-radius:50%;background:#F2A57B;color:#fff;font-family:'Quicksand',sans-serif;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px -4px rgba(242,165,123,.9);">!</span></div>
+        <span style="font-family:monospace;font-size:10px;color:#8A8178;">lembrete</span>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+        <div style="position:relative;width:84px;height:84px;"><div style="position:absolute;inset:0;background:radial-gradient(120% 120% at 35% 28%,#EAD9C9,#D8C3B0 70%);border-radius:48% 52% 50% 50%/54% 50% 50% 46%;box-shadow:0 12px 24px -12px rgba(62,58,54,.3);"></div><span style="position:absolute;top:38px;left:24px;width:10px;height:3px;background:#3E3A36;border-radius:2px;"></span><span style="position:absolute;top:38px;right:24px;width:10px;height:3px;background:#3E3A36;border-radius:2px;"></span><span style="position:absolute;top:48px;left:50%;transform:translateX(-50%);width:8px;height:8px;border:2px solid #3E3A36;border-radius:50%;"></span><span style="position:absolute;top:6px;right:8px;font-family:'Quicksand',sans-serif;font-weight:700;font-size:13px;color:#8A8178;">z</span><span style="position:absolute;top:0px;right:0px;font-family:'Quicksand',sans-serif;font-weight:700;font-size:16px;color:#8A8178;">z</span></div>
+        <span style="font-family:monospace;font-size:10px;color:#8A8178;">dormindo</span>
+      </div>
+    </div>
+    <div style="height:1px;background:rgba(62,58,54,.07);margin:26px 0;"></div>
+    <div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:14px;margin-bottom:4px;color:#6F665D;">Avatares — cão e gato (tratados igual)</div>
+    <div style="font-size:12px;color:#8A8178;margin-bottom:18px;">O mesmo sistema de avatar funciona para as duas espécies.</div>
+    <div style="display:flex;gap:30px;align-items:center;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="position:relative;width:80px;height:80px;border-radius:50%;background:radial-gradient(120% 120% at 35% 28%,#FFE7D5,#F5B895 72%);box-shadow:0 12px 24px -12px rgba(245,184,149,.8);display:flex;align-items:center;justify-content:center;"><div style="position:relative;width:42px;height:36px;opacity:.92;"><span style="position:absolute;bottom:0;left:11px;width:20px;height:17px;background:#fff;border-radius:50% 50% 46% 46%;"></span><span style="position:absolute;top:2px;left:2px;width:8px;height:10px;background:#fff;border-radius:50%;"></span><span style="position:absolute;top:0;left:14px;width:8px;height:11px;background:#fff;border-radius:50%;"></span><span style="position:absolute;top:0;right:14px;width:8px;height:11px;background:#fff;border-radius:50%;"></span><span style="position:absolute;top:2px;right:2px;width:8px;height:10px;background:#fff;border-radius:50%;"></span></div></div>
+        <div><div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:14px;">🐶 Thor</div><div style="font-family:monospace;font-size:10.5px;color:#8A8178;">avatar · cão</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="position:relative;width:80px;height:80px;">
+          <span style="position:absolute;top:-2px;left:14px;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:20px solid #A8C3A0;transform:rotate(-16deg);"></span>
+          <span style="position:absolute;top:-2px;right:14px;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:20px solid #A8C3A0;transform:rotate(16deg);"></span>
+          <div style="position:absolute;inset:0;border-radius:50%;background:radial-gradient(120% 120% at 35% 28%,#E2EFDC,#A8C3A0 72%);box-shadow:0 12px 24px -12px rgba(168,195,160,.85);display:flex;align-items:center;justify-content:center;"><div style="position:relative;width:42px;height:36px;opacity:.92;"><span style="position:absolute;bottom:0;left:11px;width:20px;height:17px;background:#fff;border-radius:50% 50% 46% 46%;"></span><span style="position:absolute;top:2px;left:2px;width:8px;height:10px;background:#fff;border-radius:50%;"></span><span style="position:absolute;top:0;left:14px;width:8px;height:11px;background:#fff;border-radius:50%;"></span><span style="position:absolute;top:0;right:14px;width:8px;height:11px;background:#fff;border-radius:50%;"></span><span style="position:absolute;top:2px;right:2px;width:8px;height:10px;background:#fff;border-radius:50%;"></span></div></div>
+        </div>
+        <div><div style="font-family:'Quicksand',sans-serif;font-weight:700;font-size:14px;">🐱 Mel</div><div style="font-family:monospace;font-size:10.5px;color:#8A8178;">avatar · gato</div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+  </section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1380,&quot;height&quot;:900}}">
+class Component extends DCLogic {
+  state = {
+    avatarStyle: 'pixar',
+    doseConfirmed: false,
+    voice: 'tutor',
+    taskWalk: false,
+    taskWeigh: false,
+    chat: [
+      { from: 'pet', text: 'Oi, tutor! Sou o Dr. Pet 🩺 — o Thor de jaleco. Tô de olho na saúde dele. Como posso ajudar hoje?' }
+    ]
+  };
+
+  styleLabels = { pixar: 'estilo Pixar 3D', aquarela: 'aquarela', heroi: 'super-herói', anime: 'anime' };
+  styleBg = {
+    pixar: 'radial-gradient(120% 120% at 32% 26%, #FFE7D5, #F5B895 72%)',
+    aquarela: 'radial-gradient(120% 120% at 32% 26%, #E2EFDC, #A8C3A0 72%)',
+    heroi: 'radial-gradient(120% 120% at 32% 26%, #FBCBA8, #ED9A6C 72%)',
+    anime: 'radial-gradient(120% 120% at 32% 26%, #D3EEE6, #7FC8B8 72%)'
+  };
+
+  answers = {
+    'O Thor pode comer banana?': 'Pode sim, em pedacinhos e sem casca 🍌 Como o Thor está com 28 kg (peso saudável pra raça dele), use só como petisco ocasional. Lembrando: sou orientação, não diagnóstico.',
+    'Está na hora do vermífugo?': 'A última dose do Thor foi há 84 dias e o protocolo dele costuma ser a cada 90 — então falta pouquinho! 🗓️ Quer que eu já deixe um lembrete carinhoso?',
+    'Qual o peso ideal do Thor?': 'Pra um Golden de 3 anos, a faixa saudável fica entre ~27 e 32 kg. No último registro o Thor estava com 28 kg — tá certinho! 🌱'
+  };
+
+  goto(arg) {
+    const id = typeof arg === 'string' ? arg : (arg && arg.currentTarget && arg.currentTarget.dataset.goto);
+    const el = document.getElementById(id);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    window.scrollTo({ top: window.scrollY + r.top - 64, behavior: 'smooth' });
+    el.style.transition = 'box-shadow .35s ease, transform .35s ease';
+    const prev = el.style.boxShadow;
+    el.style.boxShadow = '0 0 0 4px #F5B895, 0 34px 70px -22px rgba(62,58,54,.5)';
+    el.style.transform = 'translateY(-6px)';
+    setTimeout(() => { el.style.boxShadow = prev; el.style.transform = ''; }, 1500);
+  }
+
+  renderVals() {
+    const st = this.state.avatarStyle;
+    const v = this.state.voice;
+    const chip = (on) => on
+      ? 'flex:1;padding:11px 0;border-radius:99px;border:none;cursor:pointer;font-family:Quicksand,sans-serif;font-weight:700;font-size:13px;background:#3E3A36;color:#fff;box-shadow:0 8px 18px -8px rgba(62,58,54,.5);transition:all .2s;'
+      : 'flex:1;padding:11px 0;border-radius:99px;border:1px solid rgba(62,58,54,.12);cursor:pointer;font-family:Quicksand,sans-serif;font-weight:700;font-size:13px;background:#fff;color:#7A716A;transition:all .2s;';
+    return {
+      chipPixar: chip(st === 'pixar'), chipAquarela: chip(st === 'aquarela'), chipHeroi: chip(st === 'heroi'), chipAnime: chip(st === 'anime'),
+      walkCircle: this.state.taskWalk ? 'flex:none;width:44px;height:44px;border-radius:50%;border:none;background:#7FC8B8;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 16px -6px rgba(127,200,184,.75);transition:all .2s;' : 'flex:none;width:44px;height:44px;border-radius:50%;border:2px solid rgba(62,58,54,.16);background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;',
+      weighCircle: this.state.taskWeigh ? 'flex:none;width:44px;height:44px;border-radius:50%;border:none;background:#7FC8B8;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 16px -6px rgba(127,200,184,.75);transition:all .2s;' : 'flex:none;width:44px;height:44px;border-radius:50%;border:2px solid rgba(62,58,54,.16);background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;',
+      voiceTutorStyle: v === 'tutor' ? 'flex:1;padding:7px 0;border-radius:99px;border:none;background:#fff;color:#3E3A36;font-family:Quicksand,sans-serif;font-weight:700;font-size:12.5px;cursor:pointer;box-shadow:0 3px 8px -3px rgba(62,58,54,.25);' : 'flex:1;padding:7px 0;border-radius:99px;border:none;background:transparent;color:#9A9189;font-family:Quicksand,sans-serif;font-weight:700;font-size:12.5px;cursor:pointer;',
+      voicePetStyle: v === 'pet' ? 'flex:1;padding:7px 0;border-radius:99px;border:none;background:#fff;color:#3E3A36;font-family:Quicksand,sans-serif;font-weight:700;font-size:12.5px;cursor:pointer;box-shadow:0 3px 8px -3px rgba(62,58,54,.25);' : 'flex:1;padding:7px 0;border-radius:99px;border:none;background:transparent;color:#9A9189;font-family:Quicksand,sans-serif;font-weight:700;font-size:12.5px;cursor:pointer;',
+      avatarStyle: st,
+      avatarStyleLabel: this.styleLabels[st],
+      avatarBg: this.styleBg[st],
+      isPixar: st === 'pixar', isAquarela: st === 'aquarela', isHeroi: st === 'heroi', isAnime: st === 'anime',
+      doseConfirmed: this.state.doseConfirmed,
+      doseOpen: !this.state.doseConfirmed,
+      voiceTutor: v === 'tutor',
+      voicePet: v === 'pet',
+      greeting: v === 'pet' ? 'Oi, tutor! Tô prontinho pro dia 🐾' : 'Bom dia, Carol',
+      greetingSub: v === 'pet' ? 'Bora cuidar de mim hoje?' : 'Vamos cuidar do Thor hoje',
+      doseReminder: v === 'pet' ? 'Não esquece meu remédio? 🐾' : 'Hora do remédio do Thor',
+      taskWalk: this.state.taskWalk,
+      taskWeigh: this.state.taskWeigh,
+      chat: this.state.chat,
+      chatMsgs: this.state.chat.map(m => ({
+        text: m.text,
+        isPet: m.from === 'pet',
+        rowStyle: m.from === 'pet' ? 'display:flex;justify-content:flex-start;margin-bottom:12px;' : 'display:flex;justify-content:flex-end;margin-bottom:12px;',
+        bubbleStyle: m.from === 'pet'
+          ? 'max-width:82%;background:#fff;border:1px solid rgba(168,195,160,.4);color:#3E3A36;border-radius:22px 22px 22px 7px;padding:13px 16px;font-size:14px;line-height:1.45;box-shadow:0 8px 20px -14px rgba(62,58,54,.4);'
+          : 'max-width:82%;background:linear-gradient(135deg,#F8C2A0,#F2A57B);color:#fff;border-radius:22px 22px 7px 22px;padding:13px 16px;font-size:14px;line-height:1.45;box-shadow:0 10px 22px -14px rgba(242,165,123,.8);'
+      })),
+      goto: (e) => this.goto(e),
+      setStyle: (e) => this.setState({ avatarStyle: e.currentTarget.dataset.style }),
+      confirmDose: () => this.setState({ doseConfirmed: true }),
+      resetDose: () => this.setState({ doseConfirmed: false }),
+      setVoice: (e) => this.setState({ voice: e.currentTarget.dataset.voice }),
+      toggleWalk: () => this.setState(s => ({ taskWalk: !s.taskWalk })),
+      toggleWeigh: () => this.setState(s => ({ taskWeigh: !s.taskWeigh })),
+      ask: (e) => { const q = e.currentTarget.dataset.q; this.setState(s => ({ chat: [...s.chat, { from: 'tutor', text: q }, { from: 'pet', text: this.answers[q] || 'Boa pergunta! Vou puxar o histórico do Thor pra te responder com calma. 🐾' }] })); }
+    };
+  }
+}
+</script>
+</body>
+</html>
