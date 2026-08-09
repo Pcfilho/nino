@@ -10,10 +10,6 @@ const RABIES: CoreVaccineDefault = {
   antigens: ['rabies'],
 };
 
-/**
- * Checklist inicial aprovado no #301, extraido de care-defaults-especie-fase.md.
- * E orientacao geral, sem produto, dose ou calendario sugeridos.
- */
 const CORE_VACCINES_BY_SPECIES: Record<Species, CoreVaccineDefault[]> = {
   dog: [
     { key: 'dog_polyvalent', antigens: ['cdv', 'cav', 'cpv_2'] },

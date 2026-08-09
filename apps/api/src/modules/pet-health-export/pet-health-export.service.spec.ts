@@ -10,11 +10,6 @@ import { PetHealthExportService } from './pet-health-export.service';
 const PET_ID = '018f47e2-7d9a-7f21-a506-4b6be6f27abe';
 const NOW = new Date('2026-07-20T12:00:00.000Z');
 
-/**
- * Storage REAL: são `owns` e `deliveryUrl` de verdade que decidem o que é referência durável e o
- * que vira URL assinada. Desde a #522 o avatar do pet é `gs://…`, e entregar isso cru no cartão
- * público seria publicar link para imagem que não carrega.
- */
 function storageFake() {
   return new GcsStorage('nino-assets', 3600, {
     save: jest.fn(),

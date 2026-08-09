@@ -1,7 +1,5 @@
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'pt' }] }));
 
-// #234 (B2 residual): useSafeAreaInsets exige <SafeAreaProvider>, que este teste não monta —
-// só o hook precisa de mock, SafeAreaView segue real (já funcionava sem provider nos testes).
 jest.mock('react-native-safe-area-context', () => ({
   ...jest.requireActual('react-native-safe-area-context'),
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
@@ -35,12 +33,6 @@ jest.mock('@/hooks/queries/usePetProfile', () => ({
   usePetProfile: () => mockPetQuery,
 }));
 
-// `TypingShimmer` roda um `withRepeat(..., -1)` do Reanimated (animação INFINITA) + um
-// `setInterval` de 2.2s. O teste da mensagem órfã avança 45s de tempo falso, o que dirige as
-// duas coisas — e uma animação infinita nunca assenta, então a rajada de frames estoura o
-// timeout sob carga e ainda deixa o worker do Jest pendurado. Mesmo mecanismo do #207
-// (spring do NinoMascot), e mesma solução: o shimmer não é objeto deste teste, só a presença
-// dele. Mantém o testID pra as asserções continuarem válidas.
 jest.mock('./components/TypingShimmer', () => ({
   TypingShimmer: () =>
     require('react').createElement(require('react-native').View, { testID: 'dr-pet-typing' }),
@@ -69,9 +61,6 @@ import { ApiRequestError } from '@/lib/api';
 
 import { DrPetChatScreen } from './index';
 
-// Acha o primeiro nó de um tipo na árvore de `toJSON()` — mesmo helper usado em
-// PetProfile/PetHealthExport/MedicationCalendar/DietPlan pra inspecionar props de componentes
-// nativos (ex.: ScrollView) sem depender de UNSAFE_getByType (removido no RNTL v14).
 function findNode(tree: unknown, type: string): { props: Record<string, unknown> } | null {
   const nodes = Array.isArray(tree) ? tree : [tree];
   for (const node of nodes) {
@@ -91,8 +80,6 @@ function scrollViewNode(tree: unknown) {
 }
 
 const CONVERSATION_ID = 'conv-1';
-// Data ANTIGA por padrão: mensagem de outro dia não consome a cota de hoje, então os testes que
-// não são sobre cota não precisam saber que ela existe.
 const OUTRO_DIA = '2026-07-20T00:00:00.000Z';
 
 function conversationFixture(
@@ -117,7 +104,6 @@ function conversationFixture(
   };
 }
 
-/** N mensagens do tutor enviadas HOJE — é isso que a cota diária conta (spec-07 §6). */
 function enviadasHoje(total: number) {
   const hoje = new Date().toISOString();
   return Array.from({ length: total }, (_, index) => ({
@@ -173,23 +159,11 @@ describe('DrPetChatScreen (#203)', () => {
     expect(() => getByText('Dr. Pet')).toThrow();
   });
 
-  // Esta cerca já cobrou o CONTRÁRIO, e a troca é o achado do gate de 2026-07-29 no device.
-  //
-  // O débito de `check-header-shown-layout.js` foi pago tirando a decisão de header de DENTRO da
-  // tela — não ligando o header nativo. A versão anterior ligou, e mandar `setOptions({title})` para
-  // um header ligado produziu dois "Dr. {nome}" empilhados (y=73 e y=74) e empurrou o disclaimer
-  // CFMV, que é o item sticky 0 do scroll (#195), para y=10: atrás da status bar. Sumiu da tela um
-  // texto REGULATÓRIO que a spec-07 exige sempre visível.
-  //
-  // Agora o `_layout` declara `headerShown: false` (exceção §4.3 do `navegacao.md`, a mesma do
-  // `/daily-digest`: a tela desenha o próprio cabeçalho) e a persona vive só no `DrPetHeader`.
-  // Chamar `setOptions` de novo é regressão, então a cerca cobra a AUSÊNCIA.
   it('não manda título para header nativo — o cabeçalho é desenhado pela tela', async () => {
     mockConversationState.data = conversationFixture([]);
     const { getByTestId } = await render(<DrPetChatScreen />);
 
     expect(mockSetOptions).not.toHaveBeenCalled();
-    // E a persona não sumiu junto: ela continua na tela, no cabeçalho próprio.
     expect(getByTestId('dr-pet-persona')).toBeTruthy();
   });
 
@@ -230,17 +204,12 @@ describe('DrPetChatScreen (#203)', () => {
     const { getByTestId, queryByTestId } = await render(<DrPetChatScreen />);
 
     expect(getByTestId('dr-pet-typing')).toBeTruthy();
-    // A mensagem do assistente ainda vazia (queued/processing) não vira bolha própria.
     expect(queryByTestId('dr-pet-message-msg-1')).toBeNull();
   });
 
   it(
     'mensagem órfã (Sherlock, review #208): depois de MAX_POLL_WAIT_MS sem resposta, troca o shimmer eterno por um estado recuperável',
     async () => {
-      // Timeout maior que o default de 5s: avançar 45s de tempo falso faz o intervalo de
-      // rotação do TypingShimmer (2.2s) disparar ~20 vezes numa rajada só, e processar esse
-      // volume de re-renders sob carga (suíte inteira rodando em paralelo) pode passar de 5s
-      // reais mesmo sendo tempo FALSO pro componente.
       jest.useFakeTimers();
       try {
         mockConversationState.data = conversationFixture([
@@ -376,10 +345,7 @@ describe('DrPetChatScreen (#203)', () => {
 
       expect(getByTestId('dr-pet-quota-card')).toBeTruthy();
       expect(queryByTestId('dr-pet-input')).toBeNull();
-      // O histórico continua na tela: o card substitui o INPUT, não a conversa.
       expect(getByText('Resposta antiga')).toBeTruthy();
-      // O convite fica na copy enquanto o paywall não tem porta no shell (`navegacao.md` §5.3).
-      // A forma do botão é cercada em `components/DrPetQuotaCard.test.tsx`.
       expect(
         getByText(
           'Suas conversas de hoje acabaram. Elas voltam amanhã, ou o plano completo libera o Dr. Rex sempre.',
@@ -436,13 +402,9 @@ describe('DrPetChatScreen (#203)', () => {
 
       expect(getByTestId('dr-pet-error-banner')).toBeTruthy();
       expect(getByText('Espere 8s e mande de novo.')).toBeTruthy();
-      // Devolve o texto pro tutor não perder o que escreveu.
       expect(getByTestId('dr-pet-input').props.value).toBe('Oi');
     });
 
-    // Mudou de destino no rework do espaço de confiança: a cota do dia é o único erro que tem uma
-    // SUPERFÍCIE própria (o card no lugar do input), então repetir a mesma notícia num banner
-    // acima dele seria o aviso duplicado que a ADR 0007 chama de drama.
     it('drpet_daily_message_quota_exhausted fecha o dia no card, sem banner duplicado', async () => {
       mockConversationState.data = conversationFixture([]);
       mockMutateAsync.mockRejectedValueOnce(
@@ -533,16 +495,11 @@ describe('DrPetChatScreen (#203)', () => {
       expect(input.props.placeholder).toBe('Sem conexão. Suas perguntas esperam aqui.');
       expect(getByText('Sem conexão')).toBeTruthy();
       expect(queryByTestId('dr-pet-status-dot')).toBeNull();
-      // Uma falha, um aviso: o estado offline JÁ diz o que houve, o banner genérico não acrescenta.
       expect(queryByTestId('dr-pet-error-banner')).toBeNull();
     });
   });
 
   describe('#195 (Lupa): header nativo headerLargeTitle não pode sobrepor o disclaimer', () => {
-    // insets.top só cobre a status bar, não a altura real do headerLargeTitle expandido — por
-    // isso o fix não é padding manual, é o disclaimer virar item 0 sticky de um ScrollView com
-    // contentInsetAdjustmentBehavior="automatic" (mesmo mecanismo nativo do #186/#191), em TODOS
-    // os estados da tela (loading/erro/carregado), não só no feliz.
     it('estado de loading: disclaimer é sticky num ScrollView com inset automático', async () => {
       mockConversationState.isLoading = true;
       const { toJSON } = await render(<DrPetChatScreen />);

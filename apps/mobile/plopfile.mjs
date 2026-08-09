@@ -1,23 +1,6 @@
-/**
- * Gerador de arquivos do boilerplate (`pnpm gen`).
- *
- * Ferramenta de DEV: vive em TODO app gerado (sobrevive ao self-destruct do wizard).
- * Cada gerador segue as convenções do projeto: alias `@/`, NativeWind (`className` + `cn`),
- * `testID` kebab-case, strings em pt-BR e barrels `export {}` vazios.
- *
- * Uso:
- *   pnpm gen screen      -> src/screens/<Name>/{index,components/index,hooks/index}
- *   pnpm gen component   -> src/components/ui/<Name>.tsx (+ barrel)
- *   pnpm gen store       -> src/stores/use<Name>Store.ts
- *   pnpm gen query       -> src/hooks/queries/use<Name>.ts
- *   pnpm gen schema      -> src/schemas/<name>.ts
- *   pnpm gen api         -> src/app/api/<name>+api.ts (+ server/modules/<name>/*)
- *   pnpm gen feature     -> schema + query + screen para o mesmo nome
- */
 
 const T = 'scripts/generators';
 
-/** Prompt padrão de `name`, reutilizado por todos os geradores. */
 const namePrompt = {
   type: 'input',
   name: 'name',
@@ -25,7 +8,6 @@ const namePrompt = {
   validate: (value) => (String(value).trim().length > 0 ? true : 'Informe um nome.'),
 };
 
-/** Ações que criam a tela `src/screens/<Name>/{index,components,hooks}`. */
 function screenActions() {
   return [
     {
@@ -46,7 +28,6 @@ function screenActions() {
   ];
 }
 
-/** Ações que criam o componente de UI e atualizam o barrel. */
 function componentActions() {
   return [
     {
@@ -57,13 +38,11 @@ function componentActions() {
     {
       type: 'append',
       path: 'src/components/ui/index.ts',
-      // Sem `pattern`: o plop anexa ao final do arquivo (após a última linha).
       template: "export { {{pascalCase name}}, type {{pascalCase name}}Props } from './{{pascalCase name}}';",
     },
   ];
 }
 
-/** Ação da store Zustand. */
 function storeActions() {
   return [
     {
@@ -74,7 +53,6 @@ function storeActions() {
   ];
 }
 
-/** Ação do hook de React Query. */
 function queryActions() {
   return [
     {
@@ -85,7 +63,6 @@ function queryActions() {
   ];
 }
 
-/** Ação do schema Zod. */
 function schemaActions() {
   return [
     {
@@ -96,7 +73,6 @@ function schemaActions() {
   ];
 }
 
-/** Ações da API route + camada de servidor (schema/service/routes). */
 function apiActions() {
   return [
     {

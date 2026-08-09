@@ -45,10 +45,6 @@ const blank = (): CreateDietPlanInput => ({
   active: true,
 });
 
-// #404 (regra 3/8): valor inicial de uma linha NOVA — começa em '08:00' e sobe de hora em hora
-// até achar um horário ainda não usado. `times` exige valores únicos (schema `diet.ts`), então
-// repetir o último horário criaria um erro que o tutor só veria depois de tocar em "salvar" —
-// evitável de graça aqui, sem precisar reimplementar a checagem de unicidade do schema.
 function nextDefaultTime(existing: string[]): string {
   for (let hour = 8; hour < 8 + 24; hour++) {
     const candidate = `${String(hour % 24).padStart(2, '0')}:00`;
@@ -59,28 +55,8 @@ function nextDefaultTime(existing: string[]): string {
 
 type FieldErrors = Partial<Record<'foodName' | 'portionAmount' | 'times' | 'notes', string>>;
 
-// #404 (regra 8): `times` e `mealsPerDay` só são a mesma informação vista de dois jeitos —
-// `mealsPerDay` NUNCA é um campo próprio na UI, é sempre `times.length`. `EditableKey` exclui as
-// duas chaves do setter genérico de PROPÓSITO: isso não é convenção de código, é o TypeScript
-// recusando compilar um `set('mealsPerDay', ...)` ou `set('times', ...)` que pudesse dessincronizar
-// os dois — a única porta pra mudar `times` é `setTimes`, que sempre escreve as duas juntas.
 type EditableKey = Exclude<keyof CreateDietPlanInput, 'times' | 'mealsPerDay'>;
 
-// #404 (regra 1, decisão do Paulo de 26/07/2026 — PUSH, e o canon foi emendado junto):
-// o formulário do plano de alimentação é ROTA PRÓPRIA, empurrada dentro do stack da tab Saúde. A
-// lista (`/diets`) volta a ser só lista, e o gesto de sair daqui é o "voltar" nativo.
-//
-// Como o dado atravessa: só `petId` e `id` viajam por params, e o plano sai do MESMO cache do React
-// Query que a lista já preencheu (`useDiets`). Não há caminho de VOLTA a construir: as mutações
-// invalidam a lista (`useDiets.ts`, `onSuccess`), então ela já está atualizada no "voltar".
-//
-// A RUGA desta tela: metade da semente não é o plano. O interruptor de lembretes vem de uma leitura
-// de DISCO (`hasDietReminders`), e era o `edit()` da lista que fazia esse `await` antes de mostrar o
-// formulário. Ela composta com a regra 4 assim: a leitura virou query (`useDietReminderFlag`), e o
-// portão abaixo espera as DUAS metades — plano e interruptor — antes de montar o formulário. Semear
-// o interruptor por `useEffect` depois de montar seria pior aqui do que num campo de texto: o tutor
-// que liga o lembrete e é sobrescrito não vê nada errado na tela, e descobre pela dose que não foi
-// lembrada.
 export function DietPlanFormScreen() {
   const { t } = useTranslation();
   const { petId = '', id } = useLocalSearchParams<{ petId?: string; id?: string }>();
@@ -98,8 +74,6 @@ export function DietPlanFormScreen() {
       <DietPlanForm
         petId={petId}
         plan={plan ?? null}
-        // Leitura de disco que falha devolve `false` (`hasDietReminders` engole a exceção), e um
-        // `undefined` que escape da query cai no mesmo lugar: "sem lembrete" é o padrão seguro.
         remindersEnabled={reminderFlag.data ?? false}
       />
     </FormSeedGate>
@@ -132,9 +106,6 @@ function DietPlanForm({
     setForm((current) => ({ ...current, [key]: value }));
     setFieldErrors((prev) => ({ ...prev, [key]: undefined }));
   };
-  // Único ponto de mutação de `times` — escreve `mealsPerDay` JUNTO, sempre. Nenhum outro lugar
-  // no arquivo toca em `times` ou `mealsPerDay` fora daqui (a exclusão de tipo em `EditableKey`
-  // barra isso em `set`).
   const setTimes = (nextTimes: string[]) => {
     setForm((current) => ({ ...current, times: nextTimes, mealsPerDay: nextTimes.length }));
     setFieldErrors((prev) => ({ ...prev, times: undefined }));
@@ -156,10 +127,6 @@ function DietPlanForm({
       ...form,
       portionAmount: Number(portion.replace(',', '.')),
     };
-    // #404 (regra 8, mesmo espírito do piloto): valida contra o MESMO schema Zod que a API usa.
-    // `times.length !== mealsPerDay` nunca é o issue reportado aqui — a UI já torna esse estado
-    // impossível (setTimes escreve as duas chaves juntas); o que sobra pra `times` reportar é
-    // unicidade (dois horários iguais).
     const parsed = createDietPlanSchema.safeParse(input);
     if (!parsed.success) {
       const next: FieldErrors = {};
@@ -238,10 +205,6 @@ function DietPlanForm({
         ))}
       </View>
 
-      {/* #404 (regra 3/8): a lista de linhas É o número de refeições — não existe um campo
-          separado de "quantas refeições por dia". Adicionar/remover linha muda `mealsPerDay`
-          (via `setTimes`), então os dois nunca divergem: não há como o tutor produzir um
-          estado que o schema rejeitaria por `times.length !== mealsPerDay`. */}
       <FormField label={t('diets.times')} testID="diet-times-section">
         {form.times.map((time, index) => (
           <View key={index} className="flex-row items-center gap-2">

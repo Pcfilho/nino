@@ -16,9 +16,6 @@ describe('FormField', () => {
     expect(screen.getByTestId('widget')).toBeTruthy();
   });
 
-  // A razão de o componente existir: o rótulo de um `DateField` tem que ter a MESMA grafia do
-  // rótulo de um `TextField` ao lado dele (papel `label` do §4, 15 medium). Foram cinco grafias
-  // de "isto é um rótulo" que motivaram o §1 do doc — se este par divergir, ele volta.
   it('usa o papel `label` — a mesma grafia do rótulo do TextField', async () => {
     const screen = await render(
       <FormField label="Porte">

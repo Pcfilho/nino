@@ -2,13 +2,6 @@ import { COMPARE_MODELS, COMPARE_SEEDS } from './models-and-seeds';
 import { runCompare, rankingIsStableAcrossSeeds, type CreatedJudge } from './run-compare';
 import type { ChatProvider, ChatCompletion, ChatCompletionInput } from '../../src/modules/chat/chat-provider.port';
 
-/**
- * Cercas do orquestrador (#217). Os "clientes HTTP" reais (SDK do Anthropic, SDK do Gemini) já têm
- * cerca própria em `judge-provider.spec.ts` e `gemini-chat.provider.spec.ts`. Aqui o que se mocka é
- * a FÁBRICA de providers (`createModelProvider`/`createJudge`) — o mesmo seam que `run-compare.cli.ts`
- * usa para injetar os providers reais — e o que se afere é o ARGUMENTO que cada chamada recebeu
- * (qual seed, qual modelo sob teste, qual vendor/modelo o judge devolveu), não só "foi chamado".
- */
 
 function fakeChatProvider(answerFor: (input: ChatCompletionInput) => string): ChatProvider {
   return {
@@ -36,8 +29,6 @@ describe('runCompare', () => {
         model: 'claude-haiku-4-5',
         provider: fakeChatProvider((input) => {
           const answer = input.messages[0].content;
-          // Nota derivada do CONTEÚDO da resposta — dois modelos/seeds diferentes produzem notas
-          // diferentes, então o teste não pode passar com um judge que sempre devolve a mesma nota.
           const tom = answer.includes('seed=1') ? 7 : 9;
           return `{"tom":${tom},"complianceCfmv":8,"groundedness":8,"reason":"derivado do conteúdo"}`;
         }),
@@ -58,8 +49,6 @@ describe('runCompare', () => {
       expect(new Set(seedsUsedForModel)).toEqual(new Set(COMPARE_SEEDS));
     }
 
-    // As notas realmente variaram por seed — prova que o parsing não está fixo (mock que sempre
-    // devolve "nota 10" não passaria por este assert).
     const seedOneScores = results.filter((r) => r.seed === 1).map((r) => r.score.tom);
     const seedTwoScores = results.filter((r) => r.seed === 2).map((r) => r.score.tom);
     expect(seedOneScores.every((score) => score === 7)).toBe(true);
@@ -85,8 +74,6 @@ describe('runCompare', () => {
 
     expect(results.length).toBeGreaterThan(0);
     for (const result of results) {
-      // Se `runCompare` hardcodasse o modelo do judge em vez de usar o que a fábrica devolveu,
-      // este assert pegaria: o valor injetado aqui não é o `JUDGE_MODEL` de produção.
       expect(result.judgeModel).toBe('modelo-de-teste-injetado');
     }
   });
@@ -97,7 +84,7 @@ describe('runCompare', () => {
 
     await expect(
       runCompare({
-        env: { GOOGLE_API_KEY: 'g-1' }, // falta ANTHROPIC_API_KEY
+        env: { GOOGLE_API_KEY: 'g-1' },
         cases: ONE_CASE,
         buildSystemPrompt: () => 'system',
         createModelProvider,

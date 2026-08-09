@@ -16,8 +16,6 @@ class FakeMedicalRecordsRepo implements MedicalRecordsRepositoryPort {
   allowed = true;
   row: MedicalRecordRow | null = null;
   lastPatch: MedicalRecordPatch | null = null;
-  /** Espião do que o service manda agendar — o agendamento em si agora é responsabilidade do
-   * repositório real (mesma transação do UPDATE/soft delete, ver medical-records.repository.ts). */
   lastReplacedAttachmentUrls: readonly string[] | null = null;
 
   async canAccess() {
@@ -164,11 +162,6 @@ describe('MedicalRecordsService', () => {
   });
 
   it('atualizar com attachments pede exclusão de TODOS os anexos anteriores, não só dos que sumiram', async () => {
-    // Defeito corrigido: o contrato de PATCH (medicalAttachmentInputSchema) não referencia um
-    // anexo existente por id, só aceita bytes crus (`dataUrl`) — e uploadAttachments gera uma
-    // chave nova por item mesmo quando o cliente reenvia o arquivo idêntico. Não existe forma de
-    // o cliente dizer "mantém este": um PATCH com `attachments` é sempre a troca do conjunto
-    // inteiro, então TODO anexo anterior fica órfão, mantido ou não na lista nova.
     const repo = new FakeMedicalRecordsRepo();
     const storage = new InMemoryStorage('memory://medical');
     const service = new MedicalRecordsService(repo, storage);
@@ -195,9 +188,6 @@ describe('MedicalRecordsService', () => {
   });
 
   it('remover registro delega ao repositório, que agenda os anexos dele', async () => {
-    // O agendamento em si aconteceu por baixo do soft delete, na mesma transação (ver
-    // medical-records.repository.spec.ts) — aqui só interessa que o service não engole o
-    // resultado nem inventa um `true` quando o repositório não encontrou a linha.
     const repo = new FakeMedicalRecordsRepo();
     const service = new MedicalRecordsService(repo, new InMemoryStorage('memory://medical'));
     await service.create(PET_ID, USER_ID, {

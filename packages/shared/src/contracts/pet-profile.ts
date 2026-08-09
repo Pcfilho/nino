@@ -10,9 +10,6 @@ export type PetSex = z.infer<typeof petSexSchema>;
 const uriValueSchema = z.string().trim().min(1).nullable();
 const nullableUriSchema = uriValueSchema.default(null);
 
-// #404 (regra 6/8): amarração schema↔UI, mesmo padrão de `IMMUNIZATION_NAME_MAX_LENGTH` /
-// `MEDICATION_NAME_MAX_LENGTH` — a tela de perfil do pet importa estas constantes pro `maxLength`
-// dos `TextInput`, em vez de repetir os números soltos num segundo lugar.
 export const PET_NAME_MAX_LENGTH = 80;
 export const PET_BREED_MAX_LENGTH = 120;
 export const PET_BASE_COLOR_MAX_LENGTH = 80;
@@ -58,7 +55,6 @@ export const petProfileSchema = createPetProfileSchema.extend({
 });
 export type PetProfile = z.infer<typeof petProfileSchema>;
 
-/** Ponte explícita da visão do M3 para a identidade persistida do M5. */
 export function petIdentityFromVision(
   vision: Pick<PetSchema, 'species' | 'breedGuess' | 'baseColor'>
 ): Pick<CreatePetProfile, 'species' | 'breed' | 'baseColor'> | null {

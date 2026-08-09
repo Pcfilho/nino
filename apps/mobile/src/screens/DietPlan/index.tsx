@@ -16,10 +16,6 @@ import {
 import { useDeleteDiet, useDiets } from '@/hooks/queries/useDiets';
 import { usePetProfileById } from '@/hooks/queries/usePetProfile';
 
-// #404 (regra 1): a lista NÃO hospeda mais o formulário — ele é a rota `/diet-plan`, empurrada no
-// stack da tab Saúde. `id` ausente = novo plano; presente = editar aquele. A segunda metade da
-// semente do formulário (o interruptor de lembretes, que vem do disco) também NÃO viaja por param:
-// a rota a lê pela query `useDietReminderFlag`, como lê o plano pelo cache da lista.
 const openForm = (petId: string, id?: string) =>
   router.push({ pathname: '/diet-plan', params: id ? { petId, id } : { petId } });
 
@@ -33,8 +29,6 @@ export function DietPlanScreen() {
 
   return (
     <Screen variant="list" testID="diet-plan-screen" scrollTestID="diet-plan-scroll">
-      {/* #373: header saiu daqui — agora é declarado em `(tabs)/(health)/_layout.tsx` (regra
-          derivada 3, docs/design/navegacao.md §2.1: headerShown é do _layout, nunca da tela). */}
       <Text className="text-muted-foreground">{t('diets.subtitle')}</Text>
       {diets.isLoading ? <Loading testID="diet-plan-loading" /> : null}
       {error ? <Banner tone="error" testID="diet-plan-error" message={t('diets.error')} /> : null}

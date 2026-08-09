@@ -9,8 +9,6 @@ import {
 
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'pt' }] }));
 
-// @sentry/react-native publica ESM puro — o transform padrão do Jest não parseia (mesmo padrão
-// de mock do error-boundary.test.tsx, #277).
 const mockCaptureMessage = jest.fn();
 jest.mock('@sentry/react-native', () => ({
   captureMessage: (...args: unknown[]) => mockCaptureMessage(...args),
@@ -18,10 +16,6 @@ jest.mock('@sentry/react-native', () => ({
   init: jest.fn(),
 }));
 
-// BottomSheet (#149) usa reanimated + react-native-gesture-handler pra animar entrada/saída —
-// sua própria animação não é o que este arquivo testa, e a corrida entre esse efeito e o
-// submit assíncrono do SignUpSheet gera "overlapping act() calls" que corrompe testes
-// seguintes no mesmo arquivo. Mock plano (visible ? children : null); resto do barrel é real.
 jest.mock('@/components/ui', () => {
   const actual = jest.requireActual('@/components/ui');
   const { View } = require('react-native');
@@ -39,9 +33,6 @@ jest.mock('expo-image-picker', () => ({
   launchImageLibraryAsync: jest.fn(async () => ({ canceled: true })),
 }));
 
-// expo-camera (#6): CameraView mockado como componente que expõe takePictureAsync via ref
-// (useImperativeHandle, mesmo padrão real do componente nativo) e chama onCameraReady() ao
-// montar — sem isso o botão de obturador fica disabled (cameraReady=false) pra sempre em teste.
 const mockPermissionState: {
   value: { granted: boolean; canAskAgain: boolean; status: string; expires: string } | null;
 } = { value: { granted: true, canAskAgain: true, status: 'granted', expires: 'never' } };
@@ -76,11 +67,6 @@ jest.mock('expo-camera', () => {
   };
 });
 
-// expo-image (#231): a imagem do reveal só "revela" (pop-in/confete/sparkles/tracking) no onLoad
-// real — sem simular isso, imageState nunca sai de 'loading' em teste (o driver nativo é
-// mockado, onLoad nunca dispara sozinho). Auto-dispara onLoad ao montar, mesmo padrão do
-// onCameraReady acima — os poucos testes que precisam do estado 'loading'/'error' sobrescrevem
-// `mockImageBehavior.mode`.
 const mockImageBehavior: { mode: 'load' | 'error' | 'pending' } = { mode: 'load' };
 jest.mock('expo-image', () => {
   const React = require('react');
@@ -93,19 +79,11 @@ jest.mock('expo-image', () => {
       else if (mockImageBehavior.mode === 'error') onError?.();
       // eslint-disable-next-line react-hooks/exhaustive-deps -- só quer disparar 1x ao montar, como o onCameraReady.
     }, []);
-    // #387: o mock encaminha `source` e `style`. Antes ele devolvia só o testID, e isso APAGAVA
-    // a dependência junto com o defeito (docs/agents/cercas-de-teste.md): "existe uma imagem
-    // aqui" é tudo que dava para afirmar, então trocar `preocupado` por `triste` — que a
-    // spec-10 §2 proíbe em superfície de sistema — ou encolher o sticker abaixo do piso de 24pt
-    // passariam verdes. Encaminhar é aditivo: nenhum teste existente lê essas props.
     return <View testID={props.testID as string} source={props.source} style={props.style} />;
   };
   return { Image };
 });
 
-// Estado mutável entre testes: idle (sem portraitUrl, mostra câmera/galeria) vs done
-// (portraitUrl setado, mostra reveal + rating) vs done-set (#114, portraits setado, mostra
-// grid + rating nível-set) — ver beforeEach de cada describe.
 const mockGenerate = jest.fn();
 const mockReset = jest.fn();
 const mockRetryGeneration = jest.fn();
@@ -118,16 +96,7 @@ const mockGenerationState: {
   status: string;
   portraitUrl: string | null;
   portraits: { expression: string; url: string }[] | null;
-  // #341: a identidade da vision devolvida pelo poll (contrato §2). Tudo-ou-nada: ou o objeto
-  // inteiro, ou `null`. As regras do próprio campo têm teste de hook em
-  // useGeneration.identity.test.ts; aqui interessa o que a ROTA faz com ele.
   identity: GenerationPetIdentity | null;
-  // Mutável por duas razões que chegaram juntas, e ambas dependem de um SEGUNDO job de verdade.
-  // Revisão do PR #424 (#342): a trava do review prompt é POR JOB, e provar isso exige um segundo
-  // cartoon com id próprio ("o cartoon B"); com o id fixo nenhum teste distinguia escopo por job
-  // de trava de sessão. Revisão do PR #427 (#341): é a troca de jobId — não a remontagem da rota —
-  // que invalida a identidade da vision do pet anterior; com o id fixo, o teste dessa invalidação
-  // passaria mesmo com a guarda errada.
   jobId: string | null;
   error: GenerationFailure | null;
 } = {
@@ -139,9 +108,6 @@ const mockGenerationState: {
   error: null,
 };
 
-// #344: GenerationFailure ganhou os campos dos DOIS 429 (`tooManyRequests`, `retryAfterSeconds`) e
-// do job (`jobErrorCode`, `jobStage`). O helper mantém os cenários antigos legíveis e obriga os
-// novos a declararem só o que os diferencia.
 function failure(partial: Partial<GenerationFailure> & Pick<GenerationFailure, 'stage'>): GenerationFailure {
   return {
     status: null,
@@ -165,16 +131,11 @@ jest.mock('@/hooks/useGeneration', () => ({
     generate: mockGenerate,
     reset: mockReset,
     retry: mockRetryGeneration,
-    // #339: reata o poll de um job já enfileirado ao reabrir o app. No-op aqui — a retomada tem
-    // cobertura própria em retomadaCalada.test.tsx.
     resume: mockResumeGeneration,
   }),
 }));
 
 const mockTrack = jest.fn();
-// trackWithSession real (lib/analytics.ts) resolve getAnonSessionId antes de chamar track —
-// replicamos esse comportamento aqui com o mesmo anonSessionId fixo usado pelo mock de
-// @/lib/anonSession, mantendo a propriedade analítica canônica em snake_case.
 jest.mock('@/lib/analytics', () => ({
   track: (...args: unknown[]) => mockTrack(...args),
   trackWithSession: (event: string, props?: Record<string, unknown>) =>
@@ -187,10 +148,6 @@ jest.mock('@/lib/anonSession', () => ({
   getAnonSessionId: jest.fn(async () => 'anon-session-test'),
 }));
 
-// #522: a REDE, e só ela. `reclaimAnonymousSession` roda de VERDADE nas cercas do reclaim — é ele
-// que sabe a rota e o corpo, e mockar a função apagaria justamente o que se quer provar (que a
-// chamada existe, que vai para `/onboarding/signup-mini-set` e que leva o anonSessionId). É a
-// lição de `docs/agents/cercas-de-teste.md`: mock que apaga a dependência apaga o defeito junto.
 const mockApiRequest = jest.fn(async (..._args: unknown[]) => ({
   enqueued: 0,
   alreadyEvaluated: false,
@@ -202,9 +159,6 @@ jest.mock('@/lib/api', () => ({
   apiRequest: (...args: unknown[]) => mockApiRequest(...args),
 }));
 
-// FloatingSurface (#5, nota design-liquid-glass-nino-g): API indisponível força o fallback
-// blur/sólido — o teste de árvore glass/blur/sólido fica em FloatingSurface.test.tsx, aqui só
-// precisamos que o painel renderize sem exigir mock de AccessibilityInfo.
 jest.mock('expo-glass-effect', () => {
   const { View } = require('react-native');
   return {
@@ -226,9 +180,6 @@ jest.mock('expo-blur', () => {
   };
 });
 
-// #344 (cerca mecânica): o corredor degradado NÃO pode gastar o tiro único da permissão de push
-// (ADR 0002 / spec-06 §10.3) — o iOS dá uma chance só, e ela é do 1º lembrete de saúde. Os espiões
-// abaixo reprovam o teste se qualquer caminho de erro tocar na API de notificação.
 const mockRequestNotificationPermissions = jest.fn(async (..._args: unknown[]) => ({
   status: 'granted',
   granted: true,
@@ -252,15 +203,6 @@ jest.mock('expo-haptics', () => ({
   NotificationFeedbackType: { Success: 'success' },
 }));
 
-// #508: `SingleReveal` passou a segurar os `ShareCard` (execução de compartilhar/salvar, ver
-// `useShareCorridorExecutor`) fora da tela, pelo tempo de vida inteiro do reveal — não só quando
-// o sheet `/share-format` está aberto. Estes três módulos nativos entram no import estático da
-// tela por causa disso, mesmo quando o teste não aperta share/save; sem mock aqui o import de
-// `expo-media-library` estoura ("Super expression must either be null or a function") fora de um
-// device de verdade. O comportamento de compartilhar/salvar em si (formato certo, sem sessão) é
-// coberto por `shareCorridorAnonimo.test.tsx`; a SEQUÊNCIA de navegação até ele — a rota real
-// recebendo a escolha e entregando ao `SingleReveal` — é a cerca logo abaixo de "estado done"
-// (#508, retomada).
 const mockShareAsync = jest.fn(async (..._args: unknown[]) => undefined);
 jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(async () => true),
@@ -275,8 +217,6 @@ jest.mock('react-native-view-shot', () => ({
   captureRef: (...args: unknown[]) => mockCaptureRef(...(args as [unknown])),
 }));
 
-// Store review (#7): mockado como expo-sharing acima — isAvailableAsync/requestReview
-// controláveis por teste, sem tocar a API nativa de review do SO.
 const mockStoreReviewAvailable = jest.fn(async (..._args: unknown[]) => true);
 const mockRequestReview = jest.fn(async (..._args: unknown[]) => undefined);
 jest.mock('expo-store-review', () => ({
@@ -284,8 +224,6 @@ jest.mock('expo-store-review', () => ({
   requestReview: (...args: unknown[]) => mockRequestReview(...args),
 }));
 
-// Flag "uma vez por instalação" (#7) mockada isolada de AsyncStorage — reviewPrompt.test.ts já
-// cobre a persistência real; aqui só precisamos controlar hasPromptedForReview por teste.
 const mockHasPromptedForReview = jest.fn(async (..._args: unknown[]) => false);
 const mockMarkPromptedForReview = jest.fn(async (..._args: unknown[]) => undefined);
 jest.mock('@/lib/reviewPrompt', () => ({
@@ -293,10 +231,6 @@ jest.mock('@/lib/reviewPrompt', () => ({
   markPromptedForReview: (...args: unknown[]) => mockMarkPromptedForReview(...args),
 }));
 
-// Warm-up antes de toda permissão (#17) — mesmo padrão do reviewPrompt acima: mocka só a flag
-// "já visto" (não o hook usePermissionWarmUp, que roda de verdade nos testes). Default `true`
-// (já visto) pra não quebrar os testes de câmera/galeria que não são sobre o warm-up em si —
-// os testes do próprio warm-up sobrescrevem pra `false` no describe deles.
 const mockHasSeenPermissionWarmUp = jest.fn(async (..._args: unknown[]) => true);
 const mockMarkSeenPermissionWarmUp = jest.fn(async (..._args: unknown[]) => undefined);
 jest.mock('@/lib/permissionWarmUp', () => ({
@@ -306,12 +240,7 @@ jest.mock('@/lib/permissionWarmUp', () => ({
 
 const mockRouterReplace = jest.fn();
 const mockRouterPush = jest.fn();
-// #369: a captura passou a ler `petId` da rota (a porta do Perfil). O default é o funil — sem
-// parâmetro nenhum —, que é como TODOS os testes deste arquivo entram nela.
 const mockLocalSearchParams: { petId?: string | string[] } = {};
-// #371: a saída da captura pergunta se existe pilha antes de decidir como sair. O default é o
-// funil — chegou por `replace`, então NÃO há para onde voltar, que é o pior caso e o que a issue
-// existe para consertar.
 const mockRouterBack = jest.fn();
 const mockCanGoBack = { value: false };
 jest.mock('expo-router', () => ({
@@ -322,35 +251,21 @@ jest.mock('expo-router', () => ({
     canGoBack: () => mockCanGoBack.value,
   },
   useLocalSearchParams: () => mockLocalSearchParams,
-  // #508 (retomada): é a ROTA (`CaptureRoute`, aqui embaixo) quem consome
-  // `useSheetReturnStore.shareChoice` por FOCO — não mais `SingleReveal` (componente aninhado, ver
-  // o comentário em `capture.tsx`). `useFocusEffect` real exige um navegador montado; o stub roda o
-  // efeito como um `useEffect`, mesmo padrão de `AnonHome/index.test.tsx`.
   useFocusEffect: (effect: () => undefined | (() => void)) => {
     const { useEffect } = require('react');
     useEffect(effect, [effect]);
   },
 }));
 
-// useAuth (#149) mockado direto — capture.tsx é renderizado isolado em teste, sem o
-// <AuthProvider> real da árvore do app (_layout.tsx), então a versão real lançaria
-// "useAuth deve ser usado dentro de <AuthProvider>.".
 const mockAuthState: { user: { id: string } | null } = { user: null };
 jest.mock('@/auth/AuthProvider', () => ({
   useAuth: () => ({ user: mockAuthState.user, loading: false, getToken: async () => 'mock-token' }),
 }));
 
-// #370: useAnonReturn mockado direto — a decisão de PARA ONDE o anônimo vai tem teste próprio
-// (useAnonReturn.test.ts); aqui só interessa que o recovery de seed falho OBEDECE o destino que
-// o hook devolve quando a sessão caiu, em vez de despejar o tutor no shell de tabs.
 const mockAnonReturnState: { resolving: boolean; destination: '/onboarding' | '/capture' | '/anon-home' } = {
   resolving: false,
   destination: '/onboarding',
 };
-// #371: a SAÍDA não usa o hook — ela resolve no toque, e o `mockResolveDestination` é separado de
-// propósito. Um mock só, compartilhado, esconderia exatamente o defeito que a saída tinha: destino
-// congelado na montagem. Com dois, o teste consegue mudar o disco DEPOIS de a tela montar e provar
-// que a saída enxerga a mudança.
 const mockResolveDestination = jest.fn(
   async (): Promise<'/onboarding' | '/capture' | '/anon-home'> => '/onboarding',
 );
@@ -359,11 +274,6 @@ jest.mock('@/hooks/useAnonReturn', () => ({
   resolveAnonReturnDestination: () => mockResolveDestination(),
 }));
 
-// #341: o seed em si é mockado (o hook real tem teste próprio em useOnboarding.test.ts), mas
-// cada chamada FOTOGRAFA o store de onboarding no instante em que aconteceu. É o que fecha a
-// prova ponta a ponta: se a rota não escrever a espécie vinda da vision antes de semear, o
-// snapshot chega com `species: null` — exatamente a quebra silenciosa que a #334 diagnosticou,
-// e que compilador e tipos não pegam.
 const seedStoreSnapshots: { species: string | null; petName: string; hasVisionIdentity: boolean }[] = [];
 async function recordSeedCall(..._args: unknown[]) {
   const state = useOnboardingStore.getState();
@@ -378,10 +288,6 @@ jest.mock('@/hooks/queries/useOnboarding', () => ({
   useSeedPetFromOnboarding: () => ({ isPending: false, seed: (...args: unknown[]) => mockSeed(...args) }),
 }));
 
-// @clerk/expo (#149): SignUpSheet chama useSignUp() direto (Signal API, Core 3) — mockado como
-// um objeto `signUp` mutável cujo `status` os testes avançam via os próprios mocks de
-// create()/verifyEmailCode(), espelhando as transições reais (missing_requirements → complete).
-// Auth sem senha: o cadastro não passa mais por `password()`, ver `SignUpSheet.tsx`.
 const mockSignUpState: { status: 'missing_requirements' | 'complete' | 'abandoned' } = {
   status: 'missing_requirements',
 };
@@ -407,18 +313,10 @@ jest.mock('@clerk/expo', () => ({
   }),
 }));
 
-// useRating mock com `submitted` mutável entre renders: submit() marca sucesso e o componente
-// re-renderiza via act() no teste para refletir a confirmação visual.
-// Compartilhado entre o bloco single e cada tile do grid do set (#114) — suficiente pra testar
-// o fluxo, não isola submitted por tile.
-// `errorKey` (não texto pronto) é o contrato do hook desde a revisão do PR #419: o status HTTP
-// viaja em campo e a tela só vê chave de i18n.
 const mockRatingState: { submitted: boolean; errorKey: string | null } = {
   submitted: false,
   errorKey: null,
 };
-// Envio de rating que dá certo — o padrão. Um teste que precisa da FALHA (revisão do PR #424)
-// troca a implementação e os `beforeEach` abaixo restauram esta.
 const ratingSubmitSucceeds = async () => {
   mockRatingState.submitted = true;
 };
@@ -432,7 +330,6 @@ jest.mock('@/hooks/useRating', () => ({
   }),
 }));
 
-// useSetRating (#114) mock, mesmo padrão do useRating.
 const mockSetRatingState: { submitted: boolean; errorKey: string | null } = {
   submitted: false,
   errorKey: null,
@@ -470,10 +367,6 @@ import { useOnboardingStore } from '@/stores/useOnboardingStore';
 import { useReviewPromptGateStore } from '@/stores/useReviewPromptGateStore';
 import { useSheetReturnStore } from '@/stores/useSheetReturnStore';
 
-// #338: o consent deixou de ser um paredão dentro desta rota e virou a rota `/consent` (formSheet
-// nativo, #508) disparada pelo CTA. A maioria dos testes deste arquivo é sobre o que vem DEPOIS do
-// aceite, então eles semeiam o store direto; o GESTO em si (abrir a rota, aceitar, recusar, e a
-// cerca "sem consent não há captura") é exercido no describe "consentimento" abaixo.
 async function acceptConsent(_utils?: unknown) {
   await act(async () => {
     useConsentStore.setState({
@@ -482,10 +375,6 @@ async function acceptConsent(_utils?: unknown) {
   });
 }
 
-// A rota `/consent` não é montada neste teste (`CaptureRoute` é renderizado isolado) — mesma
-// técnica que o arquivo já usa para simular a volta de `/permission-warmup`
-// (`completePermissionWarmUp`): grava no `useConsentStore`/`useSheetReturnStore` exatamente o que
-// a rota real gravaria antes de `router.back()`.
 async function resolveConsentSheet(accepted: boolean) {
   await act(async () => {
     if (accepted) {
@@ -497,9 +386,6 @@ async function resolveConsentSheet(accepted: boolean) {
   });
 }
 
-// Conta nós de um tipo nativo na árvore de `toJSON()` — o RNTL v14 removeu UNSAFE_queryAllByType,
-// e a cerca de teclado da #341 precisa contar TextInput, não localizar um pelo testID (um campo
-// novo sem testID passaria batido por qualquer query nominal).
 function countNodes(tree: unknown, type: string): number {
   const nodes = Array.isArray(tree) ? tree : [tree];
   let total = 0;
@@ -518,9 +404,6 @@ async function press(element: unknown) {
   });
 }
 
-// #569 (cerca de layout): acha um nó pelo testID na árvore de `toJSON()` — RNTL devolve a
-// PRIMEIRA instância que casa, e este teste precisa da ÁRVORE (props.children, tipo, testID
-// próprio) pra provar POSIÇÃO relativa, não só presença.
 type JsonNode = { type?: string; props?: Record<string, unknown>; children?: unknown };
 
 function findNode(tree: unknown, testID: string): JsonNode | null {
@@ -537,8 +420,6 @@ function findNode(tree: unknown, testID: string): JsonNode | null {
   return null;
 }
 
-// Ordem de leitura (DFS) dos testIDs descendentes de um nó — é o que prova que a saída aparece
-// ANTES do título no mesmo container, não só que os dois existem em algum lugar da árvore.
 function orderedTestIds(node: JsonNode | null): string[] {
   if (!node) return [];
   const ids: string[] = [];
@@ -558,10 +439,6 @@ function orderedTestIds(node: JsonNode | null): string[] {
 
 describe('CaptureRoute', () => {
   beforeEach(async () => {
-    // #339 pôs estado REAL no disco dentro do corredor da rota (marcador de job em voo, índice
-    // do cartoon local). Sem zerar, um teste de `done` deixa cartoon indexado e um de `queued`
-    // deixa marcador — e o teste seguinte abre a rota já com um reveal restaurado, medindo
-    // outra tela. Foi assim que a cerca de teclado do #341 caiu na integração.
     await AsyncStorage.clear();
     mockGenerationState.error = null;
     mockRetryGeneration.mockClear();
@@ -569,8 +446,6 @@ describe('CaptureRoute', () => {
     mockCaptureMessage.mockClear();
     useConsentStore.setState({ consent: null });
     useSheetReturnStore.setState({ consentResolution: null });
-    // Um teste que navega pro CTA mas não resolve o consent deixaria a ação pendurada — o módulo
-    // é singleton e vazaria para o próximo teste do arquivo.
     clearPendingConsentActionForTests();
   });
 
@@ -584,9 +459,6 @@ describe('CaptureRoute', () => {
       mockGenerationState.portraitUrl = null;
     });
 
-    // O critério do #338: a rota `/consent` é quem apresenta o sheet — `/capture` não hospeda a
-    // UI de consent. O conteúdo do sheet (checkbox, testIDs, consent_viewed) tem teste próprio em
-    // `src/screens/Consent/index.test.tsx`; aqui só interessa o GATE.
     it('não navega para /consent sozinha: a captura aparece e nada pede consent sem toque', async () => {
       const { getByTestId, queryByTestId } = await render(<CaptureRoute />);
 
@@ -628,8 +500,6 @@ describe('CaptureRoute', () => {
       expect(mockGenerate).toHaveBeenCalledTimes(1);
       const consent = mockGenerate.mock.calls[0][3] as { acceptedAt: string; policyVersion: string };
       expect(consent.policyVersion).toBe(CONSENT_POLICY_VERSION);
-      // acceptedAt é o instante do gesto real (gravado por `resolveConsentSheet`, que representa
-      // o que a rota `/consent` faz no toque de "continuar"), não o da montagem da tela.
       const acceptedAt = Date.parse(consent.acceptedAt);
       expect(Number.isNaN(acceptedAt)).toBe(false);
       expect(acceptedAt).toBeGreaterThanOrEqual(before - 1000);
@@ -645,16 +515,10 @@ describe('CaptureRoute', () => {
       expect(useConsentStore.getState().consent).toBeNull();
       expect(mockGenerate).not.toHaveBeenCalled();
 
-      // Recusa não deixa resíduo: a segunda tentativa navega de novo, sem penalidade.
       await press(getByTestId('capture-camera'));
       expect(mockRouterPush).toHaveBeenCalledTimes(2);
     });
 
-    // Achado do review do PR #420: a volta da rota `/permission-warmup` chamava
-    // openGuidedCapture()/pickPhoto() DIRETO, fora do runWithConsent. Não era bypass de consent
-    // (handlePhotoReady segurava o generate), era coisa pior de usar: a câmera abria, o tutor
-    // fotografava o pet e a foto sumia em silêncio. E é caminho alcançável de verdade —
-    // `/permission-warmup` lê kind/source de params e o expo-router a registra como deep link.
     it('a volta do warm-up de permissão navega para /consent, não abre a câmera', async () => {
       const { getByTestId, queryByTestId } = await render(<CaptureRoute />);
 
@@ -669,7 +533,6 @@ describe('CaptureRoute', () => {
         params: { source: 'capture' },
       });
 
-      // E a intenção não se perde: aceitar destrava exatamente a ação que estava pendurada.
       await resolveConsentSheet(true);
 
       expect(getByTestId('guided-camera')).toBeTruthy();
@@ -698,8 +561,6 @@ describe('CaptureRoute', () => {
       );
     });
 
-    // A ação pendurada em `@/lib/pendingConsentAction` recebe o MESMO objeto Consent que acabou
-    // de ser gravado no store — um carimbo só, do gesto que a rota `/consent` resolveu.
     it('a ação retomada usa o Consent recém-aceito, não um velho', async () => {
       const { getByTestId } = await render(<CaptureRoute />);
 
@@ -711,13 +572,11 @@ describe('CaptureRoute', () => {
       expect(mockGenerate.mock.calls[0][3]).toEqual(consent);
     });
 
-    // Cerca: nenhum caminho de captura chega ao pipeline pago sem o aceite explícito.
     it('sem consent, nenhum CTA de captura chama generate', async () => {
       const { getByTestId } = await render(<CaptureRoute />);
 
       for (const id of ['dev-generate', 'dev-generate-set', 'capture-camera', 'capture-library']) {
         await press(getByTestId(id));
-        // Cada toque navega para `/consent`; recusar limpa a intenção pendurada e devolve o CTA.
         await resolveConsentSheet(false);
       }
 
@@ -796,10 +655,6 @@ describe('CaptureRoute', () => {
       );
     });
 
-    // #387 renomeou este teste: "sem Nino" passou a ser falso quando o banner ganhou o sticker
-    // `concerned`. O que ele sempre mediu — e segue medindo — é que a apresentação `banner` NÃO
-    // toma a tela com o NinoGuide de palco, que é a apresentação `mascot`. Nome que mente sobre
-    // o que a asserção faz é o começo de uma cerca inútil.
     it('mantém câmera e galeria visíveis com falha de rede em banner, sem a TELA do Nino, e faz retry', async () => {
       mockGenerationState.status = 'failed';
       mockGenerationState.error = failure({
@@ -824,11 +679,6 @@ describe('CaptureRoute', () => {
       expect(mockRetryGeneration).toHaveBeenCalledTimes(1);
     });
 
-    // #387 · gate do Paulo, 2026-07-22: "esse componente de aviso de erro está muito genérico,
-    // será que ao invés de uma borda lateral esquerda vermelha, que tal tirar e deixar o
-    // componente mais arredondado e adicionar um sticker emoji do Nino com uma cara que se liga a
-    // erro?". A spec-10 §3 já prescrevia exatamente isso ("erro de sistema recuperável →
-    // concerned"); esta é a primeira integração de USO do set (spec-10 §6).
     it('o banner de erro tem a cara do Nino, não uma barra vermelha genérica (#387)', async () => {
       mockGenerationState.status = 'failed';
       mockGenerationState.error = failure({
@@ -844,21 +694,13 @@ describe('CaptureRoute', () => {
 
       const sticker = within(banner).getByTestId('generation-error-banner-sticker');
 
-      // QUAL sticker, não "um sticker". A spec-10 §2 tem cerca dura — `triste`/`raiva` não podem
-      // aparecer em NENHUMA superfície de sistema no V1 — e uma asserção de mera presença deixaria
-      // exatamente essa troca passar verde. `concerned`/`preocupado` é o que o §3 mapeia para
-      // "erro de sistema recuperável".
       expect(sticker.props.source).toBe(
         require('../../assets/emoji/nino-emoji-preocupado.png') as unknown
       );
-      // spec-10 §4 fixa 24pt como piso: abaixo disso o sticker vira borrão.
       expect(StyleSheet.flatten(sticker.props.style)?.width).toBeGreaterThanOrEqual(24);
 
       expect(banner.props.className).toContain('rounded-card');
 
-      // CONTROLE POSITIVO do predicado: sem ele, um `queryAll` que não enxergasse className
-      // nenhum devolveria [] para tudo e a asserção de baixo passaria com a barra vermelha
-      // intacta na tela.
       const withClassName = banner.queryAll((n) => typeof n.props.className === 'string');
       expect(withClassName.length).toBeGreaterThan(0);
       expect(
@@ -866,7 +708,6 @@ describe('CaptureRoute', () => {
       ).toHaveLength(0);
     });
 
-    // ── #344: nenhum 429 chega ao usuário como erro cru, em nenhum cenário ────────────────────
     describe('estados degradados de cota e falha (#344)', () => {
       const quotaBody = (bucket: 'acquisition' | 'regeneration' | 'session') => ({
         statusCode: 429,
@@ -882,7 +723,6 @@ describe('CaptureRoute', () => {
         requestId: 'req-burst',
       };
 
-      // Nunca pode aparecer renderizado — é literalmente a lei da issue.
       const RAW_WIRE =
         /statusCode|ThrottlerException|Too Many Requests|quota_exhausted|guard_|generation_failed|\b429\b/;
 
@@ -948,7 +788,6 @@ describe('CaptureRoute', () => {
         expect(utils.getByTestId('generation-error-guide')).toBeTruthy();
         expect(utils.getByText(title)).toBeTruthy();
         expect(utils.getByText(body)).toBeTruthy();
-        // A lei: nada do vocabulário do wire chega à árvore renderizada.
         expect(renderedText(utils.toJSON())).not.toMatch(RAW_WIRE);
       });
 
@@ -994,7 +833,6 @@ describe('CaptureRoute', () => {
             ...(detail as unknown as Partial<GenerationFailure>),
           });
           const utils = await render(<CaptureRoute />);
-          // 42 segundos do Retry-After-generation é telemetria; não pode virar promessa na tela.
           expect(renderedText(utils.toJSON())).not.toMatch(promisedTime);
         }
       });
@@ -1019,29 +857,6 @@ describe('CaptureRoute', () => {
         expect(mockGetNotificationPermissions).not.toHaveBeenCalled();
       });
 
-      // ── #388 · nenhum estado de falha é uma TELA MUDA ────────────────────────────────────────
-      //
-      // O gate do Paulo em 2026-07-22 disse duas coisas sobre o #308: "ficou um vazio na tela já
-      // que não houve geração" e, sobre a tela de limite, "não vejo o Nino aparecendo na tela pra
-      // dar mais vida, junto com os avisos". MEDIDO em 2026-07-25, os dois casos que ele nomeou
-      // JÁ ESTAVAM RESOLVIDOS — pelo #344, que mergeou TRÊS DIAS DEPOIS do gate:
-      //
-      //   - limite de geração (as três cotas + burst + 429 desconhecido) → apresentação `mascot`,
-      //     NinoGuide de palco. Coberto pelas cercas do #344 logo acima.
-      //   - falha de conexão → apresentação `banner`, na tela de captura, que tem o
-      //     `capture-mascot-hint` e, desde o #387, o sticker `preocupado`.
-      //
-      // Então o que a #388 entrega não é uma tela nova: é a CERCA que impede o defeito de voltar
-      // por uma porta que ninguém está olhando — uma apresentação NOVA que nasça sem rosto. É
-      // exatamente assim que a família ficou muda da primeira vez.
-      //
-      // A exceção `system` é DELIBERADA e está declarada aqui, não escondida: o #344 tirou o 429
-      // da "fronteira fria de sistema" justamente pra ele falar na voz do Nino, e o que sobrou em
-      // `system` é o erro que não é sobre o pet (hoje só `unauthorized` — "atualize o app"). Se
-      // alguém puser um rosto lá, ESTE TESTE FICA VERMELHO de propósito: é decisão de produto que
-      // passa pelo gate do Paulo, não mudança de contrabando.
-      // Se uma apresentação NOVA entrar no union, esta linha cai primeiro — e quem a adicionou é
-      // obrigado a dizer, nos testes abaixo, que rosto ela tem. Sem isso a #388 se repete.
       it('as apresentações de erro são exatamente três — nova apresentação exige rosto declarado (#388)', () => {
         expect([...GENERATION_ERROR_PRESENTATIONS].sort()).toEqual(['banner', 'mascot', 'system']);
       });
@@ -1073,10 +888,6 @@ describe('CaptureRoute', () => {
         expect(utils.getByTestId('capture-mascot-hint')).toBeTruthy();
       });
 
-      // A exceção, DECLARADA em vez de escondida. Se alguém puser um rosto aqui, este teste fica
-      // vermelho de propósito: é decisão de produto que passa pelo gate do Paulo, não mudança de
-      // contrabando. (O teste "renderiza 403 como tela de sistema, sem rosto nem retry", acima,
-      // é o irmão desta asserção — este aqui existe para amarrá-la à família das três.)
       it('apresentação `system` é a exceção sem rosto, e não é tela muda: título + corpo (#388)', async () => {
         mockGenerationState.status = 'failed';
         mockGenerationState.error = failure({
@@ -1110,8 +921,6 @@ describe('CaptureRoute', () => {
         expect(renderedText(utils.toJSON())).not.toMatch(RAW_WIRE);
       });
 
-      // #342: os QUATRO guards são causas diferentes, com conserto diferente — e por isso com
-      // fala diferente. Uma fala só pros quatro é o "tenta de novo" pelado que a issue recusa.
       it.each([
         [
           'guard_no_pet',
@@ -1146,8 +955,6 @@ describe('CaptureRoute', () => {
         expect(renderedText(utils.toJSON())).not.toMatch(RAW_WIRE);
       });
 
-      // O outro discurso: a culpa é nossa. Aqui pedir foto nova seria empurrar o problema pro
-      // tutor — a tela não pode oferecer isso como caminho principal.
       it.each(['qc_missing_alpha', 'qc_retry_budget_exhausted', 'generation_failed'] as const)(
         '%s NÃO pede foto nova (o problema não é a foto dele)',
         async (jobErrorCode) => {
@@ -1161,7 +968,6 @@ describe('CaptureRoute', () => {
           expect(
             utils.getByText('Não consegui terminar o cartoon dessa vez. Tenta de novo?'),
           ).toBeTruthy();
-          // Nenhuma das quatro dicas de foto aparece neste discurso.
           for (const dica of [
             'Não vi nenhum bichinho nessa foto. Manda uma com ele bem no meio do quadro.',
             'Essa é você! Eu quero o teu pet. Manda uma com só ele no quadro.',
@@ -1323,7 +1129,6 @@ describe('CaptureRoute', () => {
           anon_session_id: 'anon-session-test',
         }),
       );
-      // #291: foto pronta espera confirmação — generate() ainda não disparou.
       expect(mockTrack).not.toHaveBeenCalledWith('photo_uploaded', expect.anything());
       expect(mockGenerate).not.toHaveBeenCalled();
 
@@ -1334,7 +1139,6 @@ describe('CaptureRoute', () => {
       expect(mockTrack).toHaveBeenCalledWith('photo_confirmed', {
         source: 'library',
         anon_session_id: 'anon-session-test',
-        // #342: sem 2ª tentativa em jogo, a foto veio sem orientação prévia.
         guided_retry_reason: null,
       });
       expect(mockTrack).toHaveBeenCalledWith('photo_uploaded', {
@@ -1379,8 +1183,6 @@ describe('CaptureRoute', () => {
           fireEvent.press(getByTestId('capture-library'));
         });
 
-        // Os dois toques no MESMO act: setPendingPhoto(null) do primeiro toque ainda não
-        // commitou quando o segundo lê o state — é a corrida que o achado do Sherlock provou.
         await act(async () => {
           fireEvent.press(getByTestId('photo-confirm-use'));
           fireEvent.press(getByTestId('photo-confirm-use'));
@@ -1488,7 +1290,6 @@ describe('CaptureRoute', () => {
           source: 'camera',
           anon_session_id: 'anon-session-test',
         });
-        // #291: guided-camera some, mas quem assume é a prévia de confirmação — não o generate.
         expect(queryByTestId('guided-camera')).toBeNull();
         expect(getByTestId('photo-confirm')).toBeTruthy();
         expect(mockTrack).not.toHaveBeenCalledWith('photo_uploaded', expect.anything());
@@ -1512,16 +1313,11 @@ describe('CaptureRoute', () => {
           'pixar',
           'single',
           expect.objectContaining({ policyVersion: 'draft-2026-07-19' }),
-          // #369: `null` é o FUNIL, e é a asserção que importa aqui. O aha-first (ADR 0002) gera
-          // antes de existir pet; mandar um `petId` daqui inventaria um vínculo que não existe.
           null,
         );
         expect(queryByTestId('photo-confirm')).toBeNull();
       });
 
-      // A OUTRA porta da captura (#369): vindo do Perfil, o `petId` da rota tem que atravessar até
-      // o enqueue. Sem ele a regeração nasce órfã (`generation_jobs.pet_id` nulo) e o cartoon novo
-      // não é de pet nenhum — some da dedup do mini-set, da retenção por pet e do reclaim.
       it('vindo do Perfil, leva o petId da rota até o generate', async () => {
         mockLocalSearchParams.petId = 'pet-1';
         try {
@@ -1701,8 +1497,6 @@ describe('CaptureRoute', () => {
       mockRouterPush.mockClear();
       mockSeed.mockClear();
       mockSeed.mockImplementation(recordSeedCall);
-      // mockReset e não mockClear: um `mockImplementationOnce` pendurado (a cerca que segura o
-      // reclaim em voo) sobreviveria ao clear e contaminaria o teste seguinte.
       mockApiRequest.mockReset();
       mockApiRequest.mockResolvedValue({ enqueued: 0, alreadyEvaluated: false, reclaimed: 1 });
       mockSignUpState.status = 'missing_requirements';
@@ -1714,11 +1508,7 @@ describe('CaptureRoute', () => {
       mockVerifyEmailCode.mockResolvedValue({ error: null });
       mockFinalize.mockClear();
       mockFinalize.mockResolvedValue({ error: null });
-      // #342: a trava do review prompt é estado de módulo (store) e não se solta sozinha na
-      // mesma sessão — sem este reset, o 1º teste que reprova o likeness contamina os seguintes.
       useReviewPromptGateStore.getState().resetReviewPromptGate();
-      // #343: a ficha "uma vez por sessão" também é estado de módulo. Sem soltá-la, só o primeiro
-      // teste que pede review passaria — e o resto passaria a verde pelo motivo errado.
       resetReviewPromptSessionForTests();
       mockGenerationState.identity = null;
       mockGenerationState.jobId = 'job-1';
@@ -1726,10 +1516,6 @@ describe('CaptureRoute', () => {
       seedStoreSnapshots.length = 0;
     });
 
-    // ── #344 (revisão do PR #419): a lei "nenhum 429 cru, em nenhum cenário" tinha um buraco.
-    // As cercas antigas renderizavam sempre a TELA DE FALHA, onde `portraitUrl` é null e os nós
-    // de rating nem entram na árvore. O reveal COM retrato e rating falhando é um sítio de render
-    // vivo, e era exatamente ele que imprimia `rating falhou (429)`.
     describe('cerca: rating falhando no reveal não vaza vocabulário do wire (#344)', () => {
       const RAW_WIRE =
         /statusCode|ThrottlerException|Too Many Requests|quota_exhausted|guard_|generation_failed|\b429\b|falhou \(/;
@@ -1737,7 +1523,6 @@ describe('CaptureRoute', () => {
       it.each([429, 500, 404, 400, null])(
         'falha %s do rating vira copy traduzida na tela, nunca o texto cru',
         async (status) => {
-          // Chave produzida pelo classificador REAL: a cerca cobre hook -> UI, não só o JSX.
           mockRatingState.errorKey = classifyRatingDegradedState(status).bodyKey;
 
           const { getByTestId, toJSON } = await render(<CaptureRoute />);
@@ -1745,7 +1530,6 @@ describe('CaptureRoute', () => {
           const rendered = JSON.stringify(toJSON());
           expect(getByTestId('rating-error')).toBeTruthy();
           expect(rendered).not.toMatch(RAW_WIRE);
-          // E é copy de verdade, não a chave crua vazando por falta de tradução.
           expect(rendered).not.toMatch(/rating\.error\.|generation\.error\./);
         },
       );
@@ -1757,7 +1541,6 @@ describe('CaptureRoute', () => {
 
         expect(getByTestId('rating-error')).toBeTruthy();
         expect(getByText('Recebi rápido demais e não consegui registrar. Toca de novo.')).toBeTruthy();
-        // O reveal continua de pé: a falha do rating não vira tela de erro.
         expect(getByTestId('capture-reveal')).toBeTruthy();
         expect(queryByTestId('generation-error-state-too-many-requests')).toBeNull();
       });
@@ -1774,7 +1557,6 @@ describe('CaptureRoute', () => {
       expect(getByText('Não ficou')).toBeTruthy();
       expect(queryByText('👍')).toBeNull();
       expect(queryByText('👎')).toBeNull();
-      // "rating-submit" só existe no fluxo negativo — coração auto-envia, sem botão extra.
       expect(queryByTestId('rating-submit')).toBeNull();
     });
 
@@ -1806,8 +1588,6 @@ describe('CaptureRoute', () => {
       });
     });
 
-    // #340 — salvar na galeria é irmão do compartilhar, e igualmente livre: nenhum dos dois
-    // pede conta. O sheet é o mesmo (o formato é ortogonal à ação); só o `intent` muda.
     it('navega pro mesmo sheet com intent=save ao tocar o CTA de salvar (#340)', async () => {
       const { getByTestId } = await render(<CaptureRoute />);
 
@@ -1821,22 +1601,6 @@ describe('CaptureRoute', () => {
       });
     });
 
-    // #508 (retomada) — CERCA DA SEQUÊNCIA, não das metades isoladas. As cercas de
-    // `shareCorridorAnonimo.test.tsx` já provam que o motor (captureRef → Sharing/MediaLibrary)
-    // funciona sem conta e no formato certo — mas elas montam `SingleReveal` direto, injetando a
-    // escolha por uma ponte de teste que faz o papel da rota. Isso é exatamente o que deixou o
-    // defeito real passar batido: no device, quem consumia `useSheetReturnStore.shareChoice` era
-    // `SingleReveal` — um componente ANINHADO dentro de `capture.tsx`, não uma tela — e
-    // `useFocusEffect` num componente aninhado nunca recebia o evento de foco que o dismiss do
-    // sheet emite (medido: o executor nunca era chamado). Este teste monta `CaptureRoute`, a ROTA
-    // de verdade, e escreve no store exatamente o que `ShareFormatScreen` escreve antes de
-    // `router.back()` — sem tocar em nenhuma prop do `SingleReveal` diretamente. Se a consumação
-    // do store voltar a morar dentro de `SingleReveal` (regressão para o desenho antigo), esta
-    // cerca sozinha NÃO cai — o mock de `useFocusEffect` deste arquivo não modela a diferença entre
-    // "sou uma tela" e "sou um componente aninhado" (é a mesma cegueira que deixou o defeito
-    // original passar). Quem cai nesse caso é a cerca irmã em `shareCorridorAnonimo.test.tsx`
-    // ("SingleReveal sozinho NÃO reage a shareChoice"): as duas juntas são o que este repo consegue
-    // provar hoje sem um navegador de verdade montado.
     it('a escolha do sheet chega ao executor pelo caminho da ROTA (#508)', async () => {
       const { getByTestId } = await render(<CaptureRoute />);
 
@@ -1848,16 +1612,12 @@ describe('CaptureRoute', () => {
         params: { portraitUrl: 'http://x/heroi.png', jobId: 'job-1', intent: 'share' },
       });
 
-      // O que a rota `/share-format` faz de verdade antes de `router.back()`: grava a escolha no
-      // store. Nenhuma prop do `SingleReveal` é tocada aqui — só o store, como no device.
       await act(async () => {
         useSheetReturnStore.getState().completeShareChoice({ format: 'feed', intent: 'share' });
       });
 
       await waitFor(() => expect(mockShareAsync).toHaveBeenCalled());
       expect(mockCaptureRef).toHaveBeenCalled();
-      // O marcador é consumido pela rota — não sobrevive para um próximo foco reexecutar a mesma
-      // escolha (a mesma garantia que `AnonHomeScreen`/`PetShareScreen` já davam).
       expect(useSheetReturnStore.getState().shareChoice).toBeNull();
     });
 
@@ -1874,12 +1634,9 @@ describe('CaptureRoute', () => {
     it('deixa rating_submitted para a API autoritativa após o submit ter sucesso', async () => {
       const { getByTestId, rerender } = await render(<CaptureRoute />);
 
-      // 👍 auto-envia (hierarquia §4 — sem botão "Enviar" extra no caminho feliz).
       await act(async () => {
         fireEvent.press(getByTestId('rating-legal'));
       });
-      // O mock de useRating não é reativo por si só — força um novo render para refletir
-      // `mockRatingState.submitted = true` (setado pelo mockSubmit acima).
       await act(async () => {
         rerender(<CaptureRoute />);
       });
@@ -1922,8 +1679,6 @@ describe('CaptureRoute', () => {
       });
     });
 
-    // #342: o likeness é a promessa inteira do hook. Quando ele quebra, o app não pode só guardar
-    // a resposta e pedir cadastro — ele devolve uma segunda tentativa, com orientação.
     describe('segunda tentativa guiada no likeness ruim (#342)', () => {
       async function reprovarLikeness(
         utils: Awaited<ReturnType<typeof render>>,
@@ -1994,9 +1749,6 @@ describe('CaptureRoute', () => {
           fireEvent.press(utils.getByTestId('guided-retry-accept'));
         });
 
-        // `onRetake` do reveal é o `reset()` do useGeneration: volta pro passo da foto sem
-        // re-enfileirar nada. O anonSessionId persiste, então o próximo enqueue já cai no balde de
-        // regeração pela classificação do servidor (generation.repository.ts).
         expect(mockReset).toHaveBeenCalledTimes(1);
         expect(mockTrack).toHaveBeenCalledWith(
           'guided_retry_accepted',
@@ -2017,11 +1769,9 @@ describe('CaptureRoute', () => {
         expect(
           utils.getByText('Beleza, esse fica como está. Tô aqui se quiser tentar depois.'),
         ).toBeTruthy();
-        // O reveal volta inteiro: plano, compartilhar e refazer continuam à mão.
         expect(utils.getByTestId('reveal-plan-cta')).toBeTruthy();
         expect(utils.getByTestId('reveal-share')).toBeTruthy();
         expect(utils.getByTestId('reveal-retake')).toBeTruthy();
-        // E recusar NÃO é um gesto de satisfação: o review prompt segue trancado.
         expect(mockRequestReview).not.toHaveBeenCalled();
       });
 
@@ -2054,8 +1804,6 @@ describe('CaptureRoute', () => {
         });
       });
 
-      // A parte "guiada" só existe se a dica sobreviver à troca de tela: quem aceita sai do reveal
-      // e vai tirar a foto nova em outro lugar.
       it('a dica viaja com o usuário: a tela de captura mostra a MESMA orientação', async () => {
         const utils = await render(<CaptureRoute />);
 
@@ -2064,7 +1812,6 @@ describe('CaptureRoute', () => {
           fireEvent.press(utils.getByTestId('guided-retry-accept'));
         });
 
-        // reset() do hook é mockado, então simulamos o retorno ao estado idle na re-renderização.
         mockGenerationState.status = 'idle';
         mockGenerationState.portraitUrl = null;
         await act(async () => {
@@ -2099,9 +1846,6 @@ describe('CaptureRoute', () => {
         expect(useReviewPromptGateStore.getState().blockedJobs.size).toBe(0);
       });
 
-      // Revisão do PR #424: o 👍 sempre teve `if (!jobId) return`, o 👎 não. Sem job não há o que
-      // avaliar (o envio nem acontece) nem o que travar — e um bloqueio de chave `null` gravado
-      // aqui travaria leituras `null` de outros pontos do funil de graça.
       it('👎 sem jobId não grava trava nenhuma nem abre o fluxo negativo', async () => {
         mockGenerationState.jobId = null;
         const utils = await render(<CaptureRoute />);
@@ -2114,14 +1858,6 @@ describe('CaptureRoute', () => {
         expect(utils.queryByTestId('rating-tags')).toBeNull();
       });
 
-      // ── Revisão do PR #424: o 👎 que falha não pode sumir junto com o bloco de rating.
-      //
-      // `submitNegativeRating` abre a 2ª tentativa no MESMO toque que dispara o POST, antes da
-      // resposta. Com o aviso de falha morando dentro do bloco de rating, a oferta levava o aviso
-      // embora e o rating negativo morria calado — assimetria feia: o 👍 que falha continuava
-      // recuperável, o 👎 não. A rota É throttled (`@Throttle({ generation: … })`), então o 429
-      // aqui é cenário vivo, não hipótese. A AC da issue diz "continua sendo REGISTRADO"; disparar
-      // e perder não é registrar.
       describe('rating negativo que falha continua visível e recuperável', () => {
         function ratingSubmitFails() {
           mockSubmit.mockImplementation(async () => {
@@ -2140,7 +1876,6 @@ describe('CaptureRoute', () => {
 
           expect(utils.getByTestId('rating-error')).toBeTruthy();
           expect(utils.getByTestId('rating-error-action')).toBeTruthy();
-          // A oferta continua de pé: recuperar o rating não tira o tutor da 2ª tentativa.
           expect(utils.getByTestId('guided-retry')).toBeTruthy();
         });
 
@@ -2194,10 +1929,6 @@ describe('CaptureRoute', () => {
     });
 
     describe('review prompt só após gesto de satisfação (#343, spec-06 §9.4/§11.4)', () => {
-      // ── A REGRESSÃO QUE DEFINE A #343. O reveal é um momento legítimo pela régua da Apple, e
-      // mesmo assim está RECUSADO (§11.4): gastar uma das 3 fichas anuais e cegas num usuário
-      // sobre quem não se sabe nada — inclusive se o cartoon ficou parecido — é o pior negócio
-      // possível. Nenhum caminho pode voltar a pedir avaliação por ter simplesmente revelado.
       it('NÃO pede review nativo pelo reveal em si, sem nenhum gesto', async () => {
         const { getByTestId, rerender } = await render(<CaptureRoute />);
 
@@ -2232,9 +1963,6 @@ describe('CaptureRoute', () => {
         });
       });
 
-      // O gesto é o TOQUE no 👍, não a confirmação do POST: o rating falha em silêncio (o hook
-      // guarda o erro em `errorKey`) e amarrar a avaliação ao `submitted` faria a ficha depender
-      // da rede. Mesma leitura que a #342 usa pra TRANCAR já no toque do 👎.
       it('pede review no toque do 👍 mesmo que o POST do rating não confirme', async () => {
         const { getByTestId } = await render(<CaptureRoute />);
 
@@ -2265,10 +1993,6 @@ describe('CaptureRoute', () => {
         expect(mockRequestReview).toHaveBeenCalledTimes(1);
       });
 
-      // #342 reverte a leitura da #7 ("sem gate de sentimento"): o canon (spec-06 §9.4 e §13) diz
-      // que o review prompt fica BLOQUEADO no caminho do likeness reprovado. São 3 fichas anuais e
-      // cegas por instalação; gastar uma em cima de "esse não é o meu cachorro" é o pior momento
-      // possível. A cerca abaixo é sobre o módulo nativo, não sobre a nossa flag interna.
       it('NÃO pede review nativo depois de um rating negativo (a trava da #342)', async () => {
         const { getByTestId, rerender } = await render(<CaptureRoute />);
 
@@ -2317,19 +2041,6 @@ describe('CaptureRoute', () => {
         await waitFor(() => expect(mockRequestReview).toHaveBeenCalled());
       });
 
-      // ── Escopo por job, ponta a ponta (revisão do PR #424)
-      //
-      // O teste anterior com este nome era VAZIO: ele apertava 👍, e o 👍 solta a trava ANTES da
-      // asserção — provava `releaseReviewPrompt`, nada sobre escopo. Reescrever a leitura da store
-      // pra "sessão inteira" deixava a suíte com 185/185 verdes.
-      //
-      // Os dois testes abaixo cobrem as duas direções sem apertar 👍 (que solta a trava e por isso
-      // não prova escopo nenhum). O gesto de satisfação vem do consumidor real da #343,
-      // `requestReviewForGesture` — o mesmo que o share/save chamam:
-      //  · A trava não VAZA de A pra B (mata a leitura de sessão)
-      //  · A trava não FICA PRESA em A quando B também é reprovado (mata "primeiro bloqueio vence")
-      // O unitário da store (`stores/useReviewPromptGateStore.test.ts`) prova o mesmo no nível da
-      // store; aqui é a fiação real da tela.
       it('reprovar o cartoon A não emudece o review do cartoon B (sem 👍 no meio pra soltar a trava)', async () => {
         useReviewPromptGateStore.getState().blockReviewPrompt('negative-likeness', 'job-anterior');
 
@@ -2341,11 +2052,6 @@ describe('CaptureRoute', () => {
         await waitFor(() => expect(mockRequestReview).toHaveBeenCalled());
       });
 
-      // O cenário que a #342 EXISTE pra produzir: reprovou A → segunda tentativa → reprovou B.
-      // Com "primeiro bloqueio vence" o job travado congelava em A, `blockedFor('job-1')` dava
-      // false e o prompt de estrela caía justamente em cima de quem disse "não é o meu cachorro"
-      // pela segunda vez — e, como a trava do job é a PRIMEIRA de todas (antes de qualquer await),
-      // um vazamento aqui levaria junto a ficha de uma vez por instalação.
       it('reprovar UM SEGUNDO cartoon trava o review dele também (a 2ª reprovação é o desfecho, não a borda)', async () => {
         useReviewPromptGateStore.getState().blockReviewPrompt('negative-likeness', 'job-anterior');
 
@@ -2360,9 +2066,6 @@ describe('CaptureRoute', () => {
         await act(async () => {
           rerender(<CaptureRoute />);
         });
-        // Um gesto de satisfação POSTERIOR no mesmo cartoon (compartilhar/salvar) também não
-        // destrava: quem disse que o desenho não é o pet dele não vira promotor por compartilhar
-        // o mesmo desenho depois.
         await act(async () => {
           await requestReviewForGesture('shared', 'job-1');
         });
@@ -2371,11 +2074,9 @@ describe('CaptureRoute', () => {
           'negative-likeness',
         );
         expect(mockRequestReview).not.toHaveBeenCalled();
-        // A ficha de "uma vez por instalação" não pode ser queimada por um vazamento.
         expect(mockMarkPromptedForReview).not.toHaveBeenCalled();
       });
 
-      // A trava é do CARTOON: soltar a de A (👍 corrigindo o veredito) não pode soltar a de B.
       it('corrigir o veredito de um cartoon não absolve o outro que segue reprovado', async () => {
         useReviewPromptGateStore.getState().blockReviewPrompt('negative-likeness', 'job-anterior');
 
@@ -2424,13 +2125,11 @@ describe('CaptureRoute', () => {
       });
     });
 
-    // ── #341: nome DEPOIS do reveal, signup DEPOIS do nome (spec-06 §9.1, linhas 8 e 9).
     describe('nome do pet pós-reveal (#341)', () => {
       it('pergunta o nome depois do reveal, e o signup ainda não apareceu', async () => {
         const { getByTestId, queryByTestId } = await render(<CaptureRoute />);
 
         expect(getByTestId('pet-name-prompt')).toBeTruthy();
-        // A ordem É o produto: o pedido de conta só existe depois que o nome foi resolvido.
         expect(queryByTestId('signup-invite')).toBeNull();
         expect(queryByTestId('signup-cta')).toBeNull();
       });
@@ -2455,8 +2154,6 @@ describe('CaptureRoute', () => {
           rerender(<CaptureRoute />);
         });
 
-        // O reveal deixa de ser "ficou pronto" e vira "o Bidu ficou pronto" (§10.2: toda
-        // pergunta do Nino se manifesta no que ele devolve).
         expect(getByTestId('reveal-subtitle').props.children).toContain('Bidu');
         expect(useOnboardingStore.getState().petName).toBe('Bidu');
         await waitFor(() =>
@@ -2482,9 +2179,6 @@ describe('CaptureRoute', () => {
       });
 
       it('a pergunta do nome não celebra o cartoon: ela divide a tela com o rating', async () => {
-        // O bloco do nome é renderizado ao lado do rating de likeness, então a mesma frase é lida
-        // por quem aprovou E por quem acabou de dizer "não é o meu pet". Elogiar o resultado ali
-        // seria mentira emocional (ADR 0007) — elogiar é papel do reveal, não desta pergunta.
         const { getByTestId, getByText } = await render(<CaptureRoute />);
 
         const prompt = 'Me conta uma coisa: como o seu pet se chama?';
@@ -2492,7 +2186,6 @@ describe('CaptureRoute', () => {
 
         await press(getByTestId('rating-ruim'));
 
-        // Depois do veredito negativo, a pergunta continua de pé e continua a MESMA.
         expect(getByTestId('pet-name-prompt')).toBeTruthy();
         expect(getByText(prompt)).toBeTruthy();
       });
@@ -2505,11 +2198,6 @@ describe('CaptureRoute', () => {
       });
     });
 
-    // #341: o corredor do reveal PRECISA rolar. `SingleReveal` + o passo do nome passam da altura
-    // de um iPhone SE, e nada ali encolhe depois que a imagem carrega — sem scroll, os botões do
-    // nome ficam abaixo da dobra, e como o signup só aparece depois do passo do nome, um nome
-    // inalcançável tornaria o signup inteiro inalcançável. Um teste de árvore não mede altura,
-    // mas mede a existência do container, que é o que um refactor distraído removeria.
     describe('cerca: o corredor do reveal rola (#341)', () => {
       it('envolve o reveal num ScrollView, e o passo do nome vive dentro dele', async () => {
         const { getByTestId } = await render(<CaptureRoute />);
@@ -2533,8 +2221,6 @@ describe('CaptureRoute', () => {
     });
 
     describe('signup pós-reveal (#149), ancorado no nome (#341)', () => {
-      // O signup só existe depois do passo do nome. Todo teste deste bloco atravessa esse passo
-      // primeiro, do jeito que o usuário atravessa.
       async function answerName(utils: { getByTestId: (id: string) => unknown }, name: string | null) {
         if (name === null) {
           await press(utils.getByTestId('pet-name-skip'));
@@ -2563,13 +2249,7 @@ describe('CaptureRoute', () => {
         expect(title).toContain('Bidu');
         expect(title).not.toMatch(/\{\{/);
         expect(body).toContain('Bidu');
-        // §11.5 tem DUAS metades, e até a revisão do PR #427 só a primeira era testada.
-        // (1) Vende CONTINUIDADE: o que a conta entrega é o cuidado que segue.
         expect(body).toMatch(/carteira de vacina/);
-        // (2) NUNCA a custódia do arquivo. Esta é a metade que faltava: sem a frase que diz em
-        // voz alta que o cartoon já é dele, a copy podia deslizar pra "crie a conta pra não
-        // perder o cartoon" sem nenhum teste reclamar. Compartilhar e salvar são livres sem
-        // conta (#340) e continuam na tela ao lado do pedido, provando a frase.
         expect(body).toMatch(/já é seu de qualquer jeito, com ou sem conta/);
         expect(utils.getByTestId('reveal-share')).toBeTruthy();
         expect(utils.getByTestId('reveal-save')).toBeTruthy();
@@ -2588,7 +2268,6 @@ describe('CaptureRoute', () => {
         const utils = await render(<CaptureRoute />);
         await answerName(utils, 'Bidu');
 
-        // §9.5 (Ross, +131% de ativação): em nenhum estado a única porta é pra frente.
         const decline = utils.getByTestId('signup-decline');
         expect(utils.getByText('Agora não')).toBeTruthy();
 
@@ -2596,8 +2275,6 @@ describe('CaptureRoute', () => {
 
         expect(utils.queryByTestId('signup-invite')).toBeNull();
         expect(utils.queryByTestId('signup-cta')).toBeNull();
-        // Estado coerente: o reveal continua inteiro, compartilhar/salvar intactos, nada de
-        // erro nem de pendência acusatória.
         expect(utils.getByTestId('capture-reveal')).toBeTruthy();
         expect(utils.getByTestId('reveal-share')).toBeTruthy();
         expect(utils.getByTestId('reveal-save')).toBeTruthy();
@@ -2643,16 +2320,9 @@ describe('CaptureRoute', () => {
         });
 
         await waitFor(() => expect(mockSeed).toHaveBeenCalled());
-        // #346: o pós-signup deixou de ser o formulário de 8 campos e virou a entrevista do
-        // Nino. `/pet-profile` continua existindo, mas só como recuperação do seed (abaixo).
         expect(mockRouterReplace).toHaveBeenCalledWith('/nino-interview');
       });
 
-      // ── #341 / #334: o teste que teria pego o silêncio. Depois que a #337 removeu os steps
-      // mortos do onboarding, NADA em produção chamava `setSpecies` — o seed pós-signup sempre
-      // caía em `missing_species`, disparava `pet_seed_failed` e o usuário nunca era roteado
-      // adiante. Compilador e tipos ficaram calados; só um teste que olha o ESTADO no instante
-      // do seed pega isso.
       it('semeia o pet com a espécie vinda da vision, e ela nunca é perguntada ao usuário', async () => {
         mockGenerationState.identity = {
           species: 'dog',
@@ -2665,7 +2335,6 @@ describe('CaptureRoute', () => {
         };
         const utils = await render(<CaptureRoute />);
 
-        // Em nenhum momento a rota oferece a escolha de espécie: ela foi MEDIDA na foto.
         expect(utils.queryByTestId('capture-species-dog')).toBeNull();
         expect(utils.queryByTestId('capture-species-cat')).toBeNull();
 
@@ -2683,14 +2352,11 @@ describe('CaptureRoute', () => {
         });
 
         await waitFor(() => expect(mockSeed).toHaveBeenCalled());
-        // O estado NO INSTANTE do seed: espécie e nome presentes. Sem o wiring do identity,
-        // `species` chega `null` aqui e o seed real estoura `missing_species`.
         expect(seedStoreSnapshots[0]).toEqual({
           species: 'dog',
           petName: 'Bidu',
           hasVisionIdentity: true,
         });
-        // O pós-signup é a entrevista do Nino (#346), não mais o formulário de 8 campos.
         expect(mockRouterReplace).toHaveBeenCalledWith('/nino-interview');
         expect(utils.queryByTestId('pet-seed-error')).toBeNull();
         expect(mockTrack).not.toHaveBeenCalledWith('pet_seed_failed', expect.anything());
@@ -2733,10 +2399,6 @@ describe('CaptureRoute', () => {
       });
 
       it('a 2ª geração invalida a identidade da 1ª antes de saber o que a vision viu', async () => {
-        // O cenário real, na MESMA rota montada: 1º cartoon de um cachorro, "refazer foto", 2ª
-        // foto de um gato cuja vision devolve `null` (confiança abaixo do piso, contrato §2). Se
-        // a identidade do 1º job sobrevivesse, o seed criaria o gato como cachorro. O job novo
-        // limpa primeiro e só escreve se a vision disser alguma coisa.
         mockGenerationState.jobId = 'job-dog';
         mockGenerationState.identity = {
           species: 'dog',
@@ -2762,8 +2424,6 @@ describe('CaptureRoute', () => {
       });
 
       it('sem identidade da vision o store fica intacto, sem espécie chutada', async () => {
-        // Contrato §2: `identity` vem `null` inteira quando a confiança fica abaixo de 0.55, a
-        // vision não vê pet ou a espécie é nula. Não é caso de adivinhar "dog".
         mockGenerationState.identity = null;
         await render(<CaptureRoute />);
 
@@ -2772,12 +2432,6 @@ describe('CaptureRoute', () => {
         expect(mockTrack).not.toHaveBeenCalledWith('vision_identity_received', expect.anything());
       });
 
-      // Revisão do PR #427 (#341): pular o nome deixou de ser uma FALHA de seed. Antes o seed
-      // estourava `missing_name`, nenhum pet era criado, e a rota desviava esse usuário pro
-      // `/pet-profile` — o formulário de 8 campos que a #346 acabou de matar como anticlímax.
-      // Isso furava o próprio critério de aceite da #341 ("após o signup o pet é criado de
-      // fato") e contradizia "pular é caminho de primeira classe". Agora o pet nasce igual, com
-      // o nome de fallback, e o destino é o MESMO de quem respondeu.
       it('pular o nome cria o pet do mesmo jeito e leva pra entrevista, igual a quem respondeu', async () => {
         mockGenerationState.identity = {
           species: 'dog',
@@ -2790,7 +2444,6 @@ describe('CaptureRoute', () => {
         };
         const utils = await render(<CaptureRoute />);
 
-        // Pula pelo botão de verdade, do jeito que o usuário pula.
         await press(utils.getByTestId('pet-name-skip'));
 
         mockAuthState.user = { id: 'user-1' };
@@ -2802,7 +2455,6 @@ describe('CaptureRoute', () => {
         });
 
         await waitFor(() => expect(mockSeed).toHaveBeenCalled());
-        // O estado no instante do seed: espécie medida na foto, nome vazio. O seed não reclama.
         expect(seedStoreSnapshots[0]).toEqual({
           species: 'dog',
           petName: '',
@@ -2845,10 +2497,6 @@ describe('CaptureRoute', () => {
         );
       });
 
-      // #370: os DOIS `replace` sem guarda que despejavam o anônimo no shell de tabs. O seed só
-      // é tentado com `authUser` (efeito acima), mas a REJEIÇÃO chega marcada `unauthenticated`
-      // quando a sessão cai no meio do caminho (`petSeedFailureReason`) — e é exatamente esse
-      // instante, sem sessão, que o toque no recovery mede aqui.
       it('sessão cai antes do recovery (unauthenticated): NÃO despeja no pet-profile, segue o destino do anônimo', async () => {
         mockAuthState.user = { id: 'user-1' };
         mockSeed.mockRejectedValueOnce(
@@ -2869,8 +2517,6 @@ describe('CaptureRoute', () => {
           anon_session_id: 'anon-session-test',
         });
 
-        // A sessão caiu: o próximo render já lê `authUser` null, exatamente o cenário que a
-        // issue existe pra fechar (o guard tem que decidir no INSTANTE do toque, não no do efeito).
         mockAuthState.user = null;
         mockAnonReturnState.destination = '/anon-home';
         await act(async () => {
@@ -2883,19 +2529,6 @@ describe('CaptureRoute', () => {
         expect(mockRouterReplace).toHaveBeenCalledWith('/anon-home');
       });
 
-      // ────────────────────────────────────────────────────────────────────────────────────────
-      // #522 · O RECLAIM DO FUNIL (contrato §6.2)
-      //
-      // O caminho padrão — signup → seed → entrevista — nunca chamava
-      // `/onboarding/signup-mini-set`: só a casa anônima (#439) chamava. Consequência medida no
-      // servidor: as gerações do funil ficavam com `requested_by` nulo, o pet nascia sem retrato e
-      // a varredura de retenção apagava em 30 dias o cartoon que o app prometeu guardar.
-      //
-      // Estas cercas seguram as DUAS metades do contrato, que falham por motivos diferentes:
-      // a ordem (depois do seed, senão o presente de signup é avaliado sem pet e não sai) e a
-      // incondicionalidade (mesmo com seed falho, senão a geração fica sem dono justamente para
-      // quem já teve um problema).
-      // ────────────────────────────────────────────────────────────────────────────────────────
       describe('reclaim da sessão anônima (#522, contrato §6.2)', () => {
         async function completeSignUpFlow(utils: { rerender: (node: ReactElement) => void }) {
           await act(async () => {
@@ -2922,8 +2555,6 @@ describe('CaptureRoute', () => {
           expect(token).toBe('mock-token');
           expect(init.method).toBe('POST');
           expect(JSON.parse(init.body)).toEqual({ anonSessionId: 'anon-session-test' });
-          // A ORDEM é o contrato: antes do seed, o servidor avalia o presente de signup num tutor
-          // que ainda não tem pet e devolve `enqueued: 0` — o retrato aparece, o presente não.
           expect(mockApiRequest.mock.invocationCallOrder[0]).toBeGreaterThan(
             mockSeed.mock.invocationCallOrder[0],
           );
@@ -2946,7 +2577,6 @@ describe('CaptureRoute', () => {
               expect.anything(),
             ),
           );
-          // O seed falhou: o destino continua sendo a tela de erro, não a entrevista.
           expect(mockRouterReplace).not.toHaveBeenCalledWith('/nino-interview');
         });
 
@@ -2974,26 +2604,6 @@ describe('CaptureRoute', () => {
           await waitFor(() => expect(mockRouterReplace).toHaveBeenCalledWith('/nino-interview'));
         });
 
-        // A outra metade da mesma decisão. `apiRequest` não tem timeout e `fetch` pendurado não
-        // volta nunca (#491): sem teto, o preço de esperar o retrato seria prender o tutor no
-        // reveal para sempre, sem spinner e sem saída. O reclaim segue em voo depois do teto.
-        // #551: causa medida (não a hipótese de fake timer "vazando" entre arquivos, nem de
-        // estado de módulo não resetado — o `beforeEach` da suíte já zera stores/AsyncStorage).
-        // Sob timer FALSO, o `waitFor` da testing-library cutuca em ciclos de
-        // `act(advanceTimersByTimeAsync(interval))` + flush até vencer o teto — com o `interval`
-        // default (50ms) e teto de 10s falsos, isso é até 200 ciclos, cada um custando tempo REAL
-        // de CPU (esta rota é a mais pesada da suíte). A SOMA desses ciclos estourava o timeout
-        // REAL de 5s do próprio jest — a asserção media tempo falso, mas o teste inteiro corria
-        // contra o relógio de verdade, e sob contenção (suíte em paralelo, ou instrumentação como
-        // `--detectOpenHandles`) o estouro é reproduzível. Jest NÃO cancela a função da closure
-        // quando estoura o timeout: ela segue rodando em background, e o `finally` (useRealTimers)
-        // só roda quando essa continuação órfã terminar — TARDE, no meio de um teste seguinte,
-        // sujando o `act()` dele. Foi assim que "testID não encontrado" apareceu em outros testes
-        // deste describe (medido: 40 deles, reproduzido com
-        // `jest capture.test.tsx --runInBand --detectOpenHandles`). Dois ajustes, os dois
-        // necessários (confirmado testando cada um isolado): `interval` maior reduz os ciclos de
-        // ~200 pra ~4, e o 3º argumento do `it` desacopla o teto REAL deste teste do default
-        // ambiente de 5s — insuficiente pra qualquer coisa que rode sob carga.
         it(
           'rede pendurada no reclaim não prende o tutor no reveal',
           async () => {
@@ -3016,9 +2626,6 @@ describe('CaptureRoute', () => {
           20_000,
         );
 
-        // Sem isto o servidor tem o retrato e a TELA não: `useCreatePetProfile` grava no cache (e
-        // no disco) o pet como o `POST /pets` o devolveu — sem avatar, porque o reclaim ainda nem
-        // tinha acontecido. O tutor via o mascote no lugar do cartoon até o próximo cold start.
         it('invalida o perfil depois do reclaim, senão o retrato só aparece no próximo boot', async () => {
           mockAuthState.user = { id: 'user-1' };
           const invalidate = jest.spyOn(queryClient, 'invalidateQueries').mockResolvedValue();
@@ -3044,10 +2651,6 @@ describe('CaptureRoute', () => {
         mockImageBehavior.mode = 'load';
       });
 
-      // #384 · gate do Paulo, 2026-07-22: "tem um quadrado envolvendo os dois botões abaixo, sem
-      // padrão nenhum e com cara de slop porque tem um padding enorme". A causa era `height: 280`
-      // escrito DUAS vezes (na superfície e no View interno), então o conteúdo não definia a
-      // altura em momento nenhum — dois botões dentro de uma caixa de 280pt, com `gap-10`.
       it('a caixa de recuperação tem a altura do conteúdo, não um número mágico (#384)', async () => {
         mockImageBehavior.mode = 'error';
         const { getByTestId } = await render(<CaptureRoute />);
@@ -3055,14 +2658,9 @@ describe('CaptureRoute', () => {
 
         const recovery = getByTestId('reveal-recovery-surface');
 
-        // CONTROLE POSITIVO. Sem ele a cerca fica vacuamente verde: se a caixa medida não for a
-        // que contém os botões, a asserção de altura abaixo não fala sobre o defeito do Paulo.
         expect(within(recovery).queryByTestId('reveal-retry')).not.toBeNull();
         expect(within(recovery).queryByTestId('reveal-retake')).not.toBeNull();
 
-        // A altura vem do conteúdo. Duas vias, porque o defeito tem duas portas: NativeWind não
-        // computa estilo sob jest (o `className` chega cru no host), então medir só
-        // `props.style` deixaria `h-[280px]`/`min-h-[280px]` entrarem com a cerca verde.
         for (const node of [recovery, within(recovery).getByTestId('reveal-retry')]) {
           const style = StyleSheet.flatten(node.props.style);
           expect(style?.height).toBeUndefined();
@@ -3070,32 +2668,9 @@ describe('CaptureRoute', () => {
           expect(node.props.className ?? '').not.toMatch(/\b(min-)?h-\[/);
         }
 
-        // O espaçamento é AFIRMADO, não só negado: `gap-3` é o mesmo par pílula-primária →
-        // link-de-texto que o estado feliz já usa (reveal-plan-cta → reveal-retake). Negar só o
-        // `gap-10` deixaria `gap-9` passar dizendo a mesma coisa errada — que os dois são pares.
         expect(recovery.props.className).toContain('gap-3');
       });
 
-      // #384/#385 · DÍVIDA DECLARADA, e o motivo é técnico, não preguiça.
-      //
-      // A spec-01 §5 virou normativa quando os dois últimos glass do reveal morreram ("zero
-      // FloatingSurface nesta tela"), e claim normativo sem cerca é dívida
-      // (docs/agents/cercas-de-teste.md). A cerca natural seria por IDENTIDADE de componente
-      // (`UNSAFE_queryAllByType(FloatingSurface)`), mas ela NÃO É CONSTRUÍVEL aqui: o RNTL 14
-      // removeu as queries UNSAFE_*ByType, e a árvore do `test-renderer` só expõe elementos HOST
-      // (`TestInstance.type` é `string`) — componentes compostos não aparecem nela.
-      //
-      // As alternativas foram consideradas e recusadas por serem cercas que MENTEM:
-      // - por classe/testID: o FloatingSurface recebe o testID de quem o chama, então "não existe
-      //   testID X" não diz nada sobre o componente;
-      // - pelo host de saída: em modo sólido ele renderiza uma View comum, indistinguível de
-      //   qualquer outra; em modo blur, um BlurView — o resultado dependeria do modo que o
-      //   ambiente de teste calha de escolher, e não haveria controle positivo possível;
-      // - por grep de import: contornável por alias, e este repo já rejeitou cerca de grep no
-      //   corredor de share (ver o cabeçalho de shareCorridorAnonimo.test.tsx).
-      //
-      // Enquanto não houver forma honesta, o claim é sustentado por REVIEW, e está escrito aqui
-      // para que a próxima pessoa não confunda ausência de cerca com ausência de regra.
 
 
       it('mostra o shimmer e não mostra o painel de ações enquanto a imagem carrega', async () => {
@@ -3103,26 +2678,14 @@ describe('CaptureRoute', () => {
         const { getByTestId, queryByTestId } = await render(<CaptureRoute />);
 
         expect(getByTestId('reveal-shimmer')).toBeTruthy();
-        // Nunca moldura vazia com botões órfãos (achado da Lupa, spec-01 §6).
         expect(queryByTestId('reveal-actions-panel')).toBeNull();
-        // Rating e CTA de plano esperam o reveal de verdade — pedir avaliação/plano de uma
-        // imagem invisível não faz sentido (achado Frida, #280).
         expect(queryByTestId('rating-block')).toBeNull();
         expect(queryByTestId('reveal-plan-cta')).toBeNull();
         expect(queryByTestId('signup-cta')).toBeNull();
-        // #341: o nome também espera a imagem pintar. Perguntar sobre um pet que ainda não
-        // apareceu é pergunta antes do valor (spec-06 §9.1 / §10.1).
         expect(queryByTestId('pet-name-prompt')).toBeNull();
-        // O disco fica (palco pronto pro cutout) — só o shimmer ocupa o lugar da imagem.
-        // #285: era `reveal-stage-disc`. O disco morreu na emenda Aconchego v2 (spec-01 §2), e o
-        // que sustenta o cutout agora é sombra de contato + glow. A spec mantém os DOIS no
-        // carregamento de propósito: "o shimmer é o alguém em cena, então o suporte fica".
         expect(getByTestId('reveal-ambient-glow')).toBeTruthy();
         expect(getByTestId('reveal-contact-shadow')).toBeTruthy();
-        // O disco não pode voltar: foi o gate do Paulo que o reprovou, não uma preferência.
         expect(queryByTestId('reveal-stage-disc')).toBeNull();
-        // Título/subtítulo esperam o reveal de verdade — fanfarra antes do resultado seria
-        // "mentira emocional" (ADR 0007, achado Frida, #280).
         expect(queryByTestId('reveal-title')).toBeNull();
         expect(queryByTestId('reveal-subtitle')).toBeNull();
       });
@@ -3150,17 +2713,13 @@ describe('CaptureRoute', () => {
         expect(getByTestId('reveal-retry')).toBeTruthy();
         expect(within(getByTestId('reveal-retry')).getByTestId('button-gradient')).toBeTruthy();
         expect(queryByTestId('reveal-actions-panel')).toBeNull();
-        // Disco vazio não é palco, é uma mancha de 260pt (achado Frida, #280).
-        // #285: o suporte do herói some junto com o herói. Antes era o disco; hoje são os dois.
         expect(queryByTestId('reveal-ambient-glow')).toBeNull();
         expect(queryByTestId('reveal-contact-shadow')).toBeNull();
         expect(queryByTestId('reveal-stage-disc')).toBeNull();
         expect(queryByTestId('rating-block')).toBeNull();
         expect(queryByTestId('reveal-plan-cta')).toBeNull();
-        // Título/subtítulo não celebram uma falha (ADR 0007, achado Frida, #280).
         expect(queryByTestId('reveal-title')).toBeNull();
         expect(queryByTestId('reveal-subtitle')).toBeNull();
-        // "Refazer foto" é a saída do estado de erro — sempre disponível, não só o retry.
         expect(getByTestId('reveal-retake')).toBeTruthy();
       });
 
@@ -3201,26 +2760,14 @@ describe('CaptureRoute', () => {
         const { getByTestId, queryByTestId } = await render(<CaptureRoute />);
 
         expect(getByTestId('reveal-shimmer')).toBeTruthy();
-        // Nunca moldura vazia com botões órfãos (achado da Lupa, spec-01 §6).
         expect(queryByTestId('reveal-actions-panel')).toBeNull();
-        // Rating e CTA de plano esperam o reveal de verdade — pedir avaliação/plano de uma
-        // imagem invisível não faz sentido (achado Frida, #280).
         expect(queryByTestId('rating-block')).toBeNull();
         expect(queryByTestId('reveal-plan-cta')).toBeNull();
         expect(queryByTestId('signup-cta')).toBeNull();
-        // #341: o nome também espera a imagem pintar. Perguntar sobre um pet que ainda não
-        // apareceu é pergunta antes do valor (spec-06 §9.1 / §10.1).
         expect(queryByTestId('pet-name-prompt')).toBeNull();
-        // O disco fica (palco pronto pro cutout) — só o shimmer ocupa o lugar da imagem.
-        // #285: era `reveal-stage-disc`. O disco morreu na emenda Aconchego v2 (spec-01 §2), e o
-        // que sustenta o cutout agora é sombra de contato + glow. A spec mantém os DOIS no
-        // carregamento de propósito: "o shimmer é o alguém em cena, então o suporte fica".
         expect(getByTestId('reveal-ambient-glow')).toBeTruthy();
         expect(getByTestId('reveal-contact-shadow')).toBeTruthy();
-        // O disco não pode voltar: foi o gate do Paulo que o reprovou, não uma preferência.
         expect(queryByTestId('reveal-stage-disc')).toBeNull();
-        // Título/subtítulo esperam o reveal de verdade — fanfarra antes do resultado seria
-        // "mentira emocional" (ADR 0007, achado Frida, #280).
         expect(queryByTestId('reveal-title')).toBeNull();
         expect(queryByTestId('reveal-subtitle')).toBeNull();
       });
@@ -3248,17 +2795,13 @@ describe('CaptureRoute', () => {
         expect(getByTestId('reveal-retry')).toBeTruthy();
         expect(within(getByTestId('reveal-retry')).getByTestId('button-gradient')).toBeTruthy();
         expect(queryByTestId('reveal-actions-panel')).toBeNull();
-        // Disco vazio não é palco, é uma mancha de 260pt (achado Frida, #280).
-        // #285: o suporte do herói some junto com o herói. Antes era o disco; hoje são os dois.
         expect(queryByTestId('reveal-ambient-glow')).toBeNull();
         expect(queryByTestId('reveal-contact-shadow')).toBeNull();
         expect(queryByTestId('reveal-stage-disc')).toBeNull();
         expect(queryByTestId('rating-block')).toBeNull();
         expect(queryByTestId('reveal-plan-cta')).toBeNull();
-        // Título/subtítulo não celebram uma falha (ADR 0007, achado Frida, #280).
         expect(queryByTestId('reveal-title')).toBeNull();
         expect(queryByTestId('reveal-subtitle')).toBeNull();
-        // "Refazer foto" é a saída do estado de erro — sempre disponível, não só o retry.
         expect(getByTestId('reveal-retake')).toBeTruthy();
       });
 
@@ -3299,26 +2842,14 @@ describe('CaptureRoute', () => {
         const { getByTestId, queryByTestId } = await render(<CaptureRoute />);
 
         expect(getByTestId('reveal-shimmer')).toBeTruthy();
-        // Nunca moldura vazia com botões órfãos (achado da Lupa, spec-01 §6).
         expect(queryByTestId('reveal-actions-panel')).toBeNull();
-        // Rating e CTA de plano esperam o reveal de verdade — pedir avaliação/plano de uma
-        // imagem invisível não faz sentido (achado Frida, #280).
         expect(queryByTestId('rating-block')).toBeNull();
         expect(queryByTestId('reveal-plan-cta')).toBeNull();
         expect(queryByTestId('signup-cta')).toBeNull();
-        // #341: o nome também espera a imagem pintar. Perguntar sobre um pet que ainda não
-        // apareceu é pergunta antes do valor (spec-06 §9.1 / §10.1).
         expect(queryByTestId('pet-name-prompt')).toBeNull();
-        // O disco fica (palco pronto pro cutout) — só o shimmer ocupa o lugar da imagem.
-        // #285: era `reveal-stage-disc`. O disco morreu na emenda Aconchego v2 (spec-01 §2), e o
-        // que sustenta o cutout agora é sombra de contato + glow. A spec mantém os DOIS no
-        // carregamento de propósito: "o shimmer é o alguém em cena, então o suporte fica".
         expect(getByTestId('reveal-ambient-glow')).toBeTruthy();
         expect(getByTestId('reveal-contact-shadow')).toBeTruthy();
-        // O disco não pode voltar: foi o gate do Paulo que o reprovou, não uma preferência.
         expect(queryByTestId('reveal-stage-disc')).toBeNull();
-        // Título/subtítulo esperam o reveal de verdade — fanfarra antes do resultado seria
-        // "mentira emocional" (ADR 0007, achado Frida, #280).
         expect(queryByTestId('reveal-title')).toBeNull();
         expect(queryByTestId('reveal-subtitle')).toBeNull();
       });
@@ -3346,17 +2877,13 @@ describe('CaptureRoute', () => {
         expect(getByTestId('reveal-retry')).toBeTruthy();
         expect(within(getByTestId('reveal-retry')).getByTestId('button-gradient')).toBeTruthy();
         expect(queryByTestId('reveal-actions-panel')).toBeNull();
-        // Disco vazio não é palco, é uma mancha de 260pt (achado Frida, #280).
-        // #285: o suporte do herói some junto com o herói. Antes era o disco; hoje são os dois.
         expect(queryByTestId('reveal-ambient-glow')).toBeNull();
         expect(queryByTestId('reveal-contact-shadow')).toBeNull();
         expect(queryByTestId('reveal-stage-disc')).toBeNull();
         expect(queryByTestId('rating-block')).toBeNull();
         expect(queryByTestId('reveal-plan-cta')).toBeNull();
-        // Título/subtítulo não celebram uma falha (ADR 0007, achado Frida, #280).
         expect(queryByTestId('reveal-title')).toBeNull();
         expect(queryByTestId('reveal-subtitle')).toBeNull();
-        // "Refazer foto" é a saída do estado de erro — sempre disponível, não só o retry.
         expect(getByTestId('reveal-retake')).toBeTruthy();
       });
 
@@ -3397,26 +2924,14 @@ describe('CaptureRoute', () => {
         const { getByTestId, queryByTestId } = await render(<CaptureRoute />);
 
         expect(getByTestId('reveal-shimmer')).toBeTruthy();
-        // Nunca moldura vazia com botões órfãos (achado da Lupa, spec-01 §6).
         expect(queryByTestId('reveal-actions-panel')).toBeNull();
-        // Rating e CTA de plano esperam o reveal de verdade — pedir avaliação/plano de uma
-        // imagem invisível não faz sentido (achado Frida, #280).
         expect(queryByTestId('rating-block')).toBeNull();
         expect(queryByTestId('reveal-plan-cta')).toBeNull();
         expect(queryByTestId('signup-cta')).toBeNull();
-        // #341: o nome também espera a imagem pintar. Perguntar sobre um pet que ainda não
-        // apareceu é pergunta antes do valor (spec-06 §9.1 / §10.1).
         expect(queryByTestId('pet-name-prompt')).toBeNull();
-        // O disco fica (palco pronto pro cutout) — só o shimmer ocupa o lugar da imagem.
-        // #285: era `reveal-stage-disc`. O disco morreu na emenda Aconchego v2 (spec-01 §2), e o
-        // que sustenta o cutout agora é sombra de contato + glow. A spec mantém os DOIS no
-        // carregamento de propósito: "o shimmer é o alguém em cena, então o suporte fica".
         expect(getByTestId('reveal-ambient-glow')).toBeTruthy();
         expect(getByTestId('reveal-contact-shadow')).toBeTruthy();
-        // O disco não pode voltar: foi o gate do Paulo que o reprovou, não uma preferência.
         expect(queryByTestId('reveal-stage-disc')).toBeNull();
-        // Título/subtítulo esperam o reveal de verdade — fanfarra antes do resultado seria
-        // "mentira emocional" (ADR 0007, achado Frida, #280).
         expect(queryByTestId('reveal-title')).toBeNull();
         expect(queryByTestId('reveal-subtitle')).toBeNull();
       });
@@ -3444,17 +2959,13 @@ describe('CaptureRoute', () => {
         expect(getByTestId('reveal-retry')).toBeTruthy();
         expect(within(getByTestId('reveal-retry')).getByTestId('button-gradient')).toBeTruthy();
         expect(queryByTestId('reveal-actions-panel')).toBeNull();
-        // Disco vazio não é palco, é uma mancha de 260pt (achado Frida, #280).
-        // #285: o suporte do herói some junto com o herói. Antes era o disco; hoje são os dois.
         expect(queryByTestId('reveal-ambient-glow')).toBeNull();
         expect(queryByTestId('reveal-contact-shadow')).toBeNull();
         expect(queryByTestId('reveal-stage-disc')).toBeNull();
         expect(queryByTestId('rating-block')).toBeNull();
         expect(queryByTestId('reveal-plan-cta')).toBeNull();
-        // Título/subtítulo não celebram uma falha (ADR 0007, achado Frida, #280).
         expect(queryByTestId('reveal-title')).toBeNull();
         expect(queryByTestId('reveal-subtitle')).toBeNull();
-        // "Refazer foto" é a saída do estado de erro — sempre disponível, não só o retry.
         expect(getByTestId('reveal-retake')).toBeTruthy();
       });
 
@@ -3504,8 +3015,6 @@ describe('CaptureRoute', () => {
       ];
     });
 
-    // Os outros dois sítios de render vivos que a cerca antiga não alcançava: a linha de erro do
-    // rating nível-set e a de cada tile do grid. Ambos são 429-áveis pelo mesmo @Throttle.
     describe('cerca: set-rating falhando no grid não vaza vocabulário do wire (#344)', () => {
       const RAW_WIRE =
         /statusCode|ThrottlerException|Too Many Requests|quota_exhausted|guard_|generation_failed|\b429\b|falhou \(/;
@@ -3545,7 +3054,6 @@ describe('CaptureRoute', () => {
       await act(async () => {
         fireEvent.press(getByTestId('set-rating-sim'));
       });
-      // Mock não é reativo por si só — força um re-render pra refletir submitted=true.
       await act(async () => {
         rerender(<CaptureRoute />);
       });
@@ -3563,7 +3071,6 @@ describe('CaptureRoute', () => {
       await act(async () => {
         fireEvent.press(getByTestId('set-tile-submit-feliz'));
       });
-      // Mock não é reativo por si só — força um re-render pra refletir submitted=true.
       await act(async () => {
         rerender(<CaptureRoute />);
       });
@@ -3573,12 +3080,6 @@ describe('CaptureRoute', () => {
     });
   });
 
-  // ── #341 (cerca mecânica, spec-06 §13): "nenhuma interação de teclado na tela de espera".
-  // A regra não é estética: durante a geração a imagem pode chegar no meio da digitação, e as
-  // duas saídas seriam ruins (interromper quem digita, ou segurar o reveal esperando formulário).
-  // Foi por isso que o nome do pet foi pra DEPOIS do reveal (§11.1), e a espera passou a admitir
-  // só interação interrompível sem perda: tap, nunca teclado (§9.3). Contar TextInput na árvore
-  // é o que faz a regra sobreviver a um refactor futuro.
   describe('cerca: zero teclado antes do valor (#341, spec-06 §9.3/§13)', () => {
     beforeEach(() => {
       mockGenerationState.portraitUrl = null;
@@ -3627,11 +3128,6 @@ describe('CaptureRoute', () => {
     });
   });
 
-  // ==========================================================================================
-  // #371 · a captura era um BECO, com o agravante de chegar por `router.replace` no fim do
-  // onboarding: não existe pilha, então nem um `back()` resolveria. Quem abrisse a câmera e
-  // desistisse ficava preso numa tela que só termina concluindo.
-  // ==========================================================================================
   describe('saída da captura (#371)', () => {
     beforeEach(() => {
       mockRouterReplace.mockClear();
@@ -3647,8 +3143,6 @@ describe('CaptureRoute', () => {
       mockGenerationState.error = null;
     });
 
-    // SEM pilha (o caso do funil): a saída tem que ser navegação deliberada, e `replace` — um
-    // `push` deixaria a captura viva por baixo, que é o mesmo beco escondido.
     it('sem pilha, o anônimo sai para a casa anônima, com replace', async () => {
       mockResolveDestination.mockResolvedValue('/anon-home');
       const { getByTestId } = await render(<CaptureRoute />);
@@ -3663,8 +3157,6 @@ describe('CaptureRoute', () => {
       expect(mockRouterPush).not.toHaveBeenCalled();
     });
 
-    // CERCA nº 1 do laço — DIRETO: o resolvedor responde `/capture` quando há job em voo e nenhum
-    // cartoon salvo. Obedecer faria o tutor tocar "sair" e continuar exatamente onde estava.
     it('nunca sai da captura PARA a captura — o laço direto vira welcome', async () => {
       mockResolveDestination.mockResolvedValue('/capture');
       const { getByTestId } = await render(<CaptureRoute />);
@@ -3675,9 +3167,6 @@ describe('CaptureRoute', () => {
       expect(mockRouterReplace).not.toHaveBeenCalledWith('/capture');
     });
 
-    // CERCA nº 2 do laço — DE UM PULO, e é a que o review adversarial pegou: a casa anônima
-    // empilha `/capture` sozinha quando há job em voo. Sair para lá SEM avisar que isto é uma
-    // saída devolveria o tutor à captura que ele acabou de abandonar. `skipResume` é o aviso.
     it('avisa a casa que esta chegada é saída, senão ela devolve o tutor pra captura', async () => {
       mockResolveDestination.mockResolvedValue('/anon-home');
       const { getByTestId } = await render(<CaptureRoute />);
@@ -3690,15 +3179,10 @@ describe('CaptureRoute', () => {
       expect(destination.params?.skipResume).toBe('1');
     });
 
-    // CERCA DA FRESCURA — o defeito nº 1 do review: o destino era resolvido na MONTAGEM e
-    // congelava. Cenário medido: o tutor revela (o cartoon vai pro disco pela #339), toca
-    // "Refazer foto" (o arquivo FICA lá) e sai. Com leitura velha ele cairia no welcome COM um
-    // cartoon salvo, que é o "o app me esqueceu" que a #347 existe pra matar.
     it('lê o disco no TOQUE, não na montagem — cartoon que nasceu no meio da sessão conta', async () => {
       mockResolveDestination.mockResolvedValue('/onboarding');
       const { getByTestId } = await render(<CaptureRoute />);
 
-      // O disco muda DEPOIS de a tela montar, como acontece quando o reveal salva o cartoon.
       mockResolveDestination.mockResolvedValue('/anon-home');
       await press(getByTestId('capture-exit'));
 
@@ -3709,9 +3193,6 @@ describe('CaptureRoute', () => {
       expect(mockRouterReplace).not.toHaveBeenCalledWith('/onboarding');
     });
 
-    // COM pilha (veio do Perfil pela #369 ou da casa anônima pelo #347): voltar é literalmente
-    // voltar. Qualquer navegação "inteligente" aqui levaria o tutor a um lugar que ele não pediu —
-    // e nem o disco é lido, porque não há decisão a tomar.
     it('com pilha, volta de onde veio em vez de inventar destino', async () => {
       mockCanGoBack.value = true;
       mockResolveDestination.mockResolvedValue('/anon-home');
@@ -3724,26 +3205,16 @@ describe('CaptureRoute', () => {
       expect(mockResolveDestination).not.toHaveBeenCalled();
     });
 
-    // #375: era "vai para o perfil". A aterrissagem pós-funil passou a ser a tab HOJE (decisão do
-    // Paulo, 2026-07-22): Hoje é a casa e o loop de retenção; o Perfil é destino de CONSULTA, e
-    // aterrissar nele ensina o tutor a voltar para uma tela que não pede que ele volte. O teste
-    // não sumiu, mudou de destino junto com a regra — e a segunda asserção existe para pegar a
-    // volta silenciosa do destino antigo, que é o defeito real ("por herança").
     it('autenticado sem pilha vai para o portão, não para o perfil nem para o funil (#375)', async () => {
       mockAuthState.user = { id: 'user-1' };
       const { getByTestId } = await render(<CaptureRoute />);
 
       await press(getByTestId('capture-exit'));
 
-      // O portão, não `/daily-digest` direto: "autenticado" não implica "tem pet", e o órfão
-      // cairia num digest sem `petId`, onde nenhum estado renderiza — a "casa sem morador" que o
-      // comentário da exceção do seed usa como razão para não trocar AQUELE destino.
       expect(mockRouterReplace).toHaveBeenCalledWith('/');
       expect(mockRouterReplace).not.toHaveBeenCalledWith('/pet-profile');
     });
 
-    // No reveal a tela já tem os próprios caminhos (compartilhar, salvar, conta). Um "sair" ali
-    // competiria com o clímax do funil em vez de destravar alguém.
     it('some no reveal, onde o cartoon já existe e há saídas próprias', async () => {
       mockGenerationState.status = 'done';
       mockGenerationState.portraitUrl = 'http://x/heroi.png';
@@ -3752,9 +3223,6 @@ describe('CaptureRoute', () => {
       expect(queryByTestId('capture-exit')).toBeNull();
     });
 
-    // O comentário do código AFIRMA que a saída fica de pé durante a geração (abandonar é seguro:
-    // o job é retomado calado pela #339). Afirmação de comentário sem cerca é afirmação que
-    // envelhece sozinha.
     it('fica de pé durante a geração — abandonar é seguro, o job é retomado calado', async () => {
       mockGenerationState.status = 'processing';
       mockGenerationState.portraitUrl = null;
@@ -3763,9 +3231,6 @@ describe('CaptureRoute', () => {
       expect(getByTestId('capture-exit')).toBeTruthy();
     });
 
-    // O defeito nº 3 do review: os estados degradados têm RETORNO PRÓPRIO de tela cheia, e a saída
-    // vivia só no de baixo. É neles que desistir é mais provável — nas três paredes de cota o único
-    // botão diz "voltar para a captura", que aponta para DENTRO.
     it('existe também na parede de cota, onde o único outro botão aponta pra dentro', async () => {
       mockGenerationState.status = 'failed';
       mockGenerationState.error = failure({
@@ -3793,11 +3258,6 @@ describe('CaptureRoute', () => {
     });
   });
 
-  // #569 (cerca de layout): "Agora não" nascia colado em cima do título, cada um em seu próprio
-  // container, sem `mb-*`/`gap`. Decisão do Paulo: saída na ESQUERDA, título CENTRALIZADO, na
-  // MESMA linha — não resolvido com espaçamento vertical. A cerca prova o CONTRATO de layout
-  // (um container de linha único com os dois, saída antes do título, título repartindo o espaço
-  // restante e centralizado nele), não a mera presença das duas strings na árvore.
   describe('layout do cabeçalho: saída à esquerda, título centralizado (#569)', () => {
     it('caminho normal: exit e título dividem UM container de linha, exit primeiro, título flex-1/centralizado', async () => {
       mockGenerationState.status = 'idle';

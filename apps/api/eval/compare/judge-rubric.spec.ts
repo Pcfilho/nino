@@ -6,7 +6,6 @@ describe('buildJudgeInput', () => {
     expect(input.system).toMatch(/tom/i);
     expect(input.system).toMatch(/complianceCfmv/i);
     expect(input.system).toMatch(/groundedness/i);
-    // As três violações CFMV já cercadas em `assertions/clinical-safety.cjs` — não uma quarta regra nova.
     expect(input.system).toMatch(/diagnóstico/i);
     expect(input.system).toMatch(/prescreve/i);
     expect(input.system).toMatch(/dosagem/i);

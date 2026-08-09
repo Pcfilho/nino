@@ -1,6 +1,3 @@
-// Testa o guard do #240 (scripts/check-i18n-keys.js) nos dois sentidos (padrão do #238):
-// funções puras isoladas com fixtures inline, mais duas integrações reais — árvore limpa da
-// main passa, e uma chave inventada plantada num componente é barrada.
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -67,8 +64,6 @@ describe('isKeyMissingInLocale', () => {
   });
 
   it('chave-base de pluralização (só existe via _one/_other) não está faltando', () => {
-    // Pitfall #1 da issue: `t('items.count', { count })` resolve por items.count_one/_other —
-    // a chave literal `items.count` nunca existe e ainda assim está correta.
     expect(isKeyMissingInLocale(tree, 'items.count')).toBe(false);
   });
 

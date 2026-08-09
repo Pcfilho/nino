@@ -45,9 +45,6 @@ const plan: DietPlan = {
 const reminderKey = `${DIET_REMINDERS_STORAGE}:user-1:${plan.id}`;
 
 function wrapper({ children }: { children: ReactNode }) {
-  // `staleTime` espelha o do app (`lib/queryClient.ts`, 5 min) DE PROPÓSITO: é ele que faz a
-  // invalidação importar. Com o default de teste (`staleTime: 0`) qualquer remontagem buscaria de
-  // novo, e a cerca abaixo ficaria verde mesmo sem a invalidação — teste que passa dos dois jeitos.
   const client = new QueryClient({
     defaultOptions: { queries: { staleTime: 5 * 60 * 1000, retry: false } },
   });
@@ -75,10 +72,6 @@ describe('useDietReminderFlag (#404 regra 1: a semente assíncrona do formulári
     expect(result.current.data).toBeUndefined();
   });
 
-  // O defeito que esta cerca previne é o interruptor MENTINDO: o tutor desliga os lembretes, salva,
-  // reabre o mesmo plano e vê o interruptor ligado (ou o contrário) — porque o valor lido do disco
-  // ficou em cache por 5 minutos. Ela roda a mutação de verdade, com `syncReminders` mexendo no
-  // AsyncStorage, e observa o flag mudar sozinho depois do `onSuccess`.
   it('salvar invalida o flag: desligar lembretes e salvar derruba o valor em cache na hora', async () => {
     await AsyncStorage.setItem(reminderKey, JSON.stringify(['notification-1']));
     mockApiRequest.mockResolvedValue(plan);
@@ -98,8 +91,6 @@ describe('useDietReminderFlag (#404 regra 1: a semente assíncrona do formulári
       });
     });
 
-    // O disco já está limpo (`clearReminders` roda dentro de `syncReminders`); o que esta asserção
-    // prova é que o CACHE acompanhou.
     expect(await AsyncStorage.getItem(reminderKey)).toBeNull();
     await waitFor(() => expect(result.current.flag.data).toBe(false));
   });

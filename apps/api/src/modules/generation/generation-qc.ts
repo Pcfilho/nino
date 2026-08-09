@@ -16,7 +16,6 @@ export type GenerationQcResult =
   | { ok: true }
   | { ok: false; reason: GenerationQcFailureReason };
 
-/** QC barato e determinístico. Roda nos cutouts antes de qualquer upload/estado `done`. */
 export async function inspectGenerationResult(
   result: GenerationResult,
   minimumDimension: number,
@@ -28,8 +27,6 @@ export async function inspectGenerationResult(
 
   const urls = result.portraits?.map(({ url }) => url) ?? [result.portraitUrl];
   for (const url of urls) {
-    // O gerador stub é uma fronteira explícita sem imagem paga; seu protocolo próprio é
-    // aceito para manter dev/e2e offline. O pipeline real sempre devolve data-url.
     if (url.startsWith('stub://portrait/')) continue;
     if (!url.startsWith('data:')) return { ok: false, reason: 'qc_empty_image' };
 

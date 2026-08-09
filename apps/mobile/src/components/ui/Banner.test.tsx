@@ -48,11 +48,6 @@ describe('Banner', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  // `padroes-de-tela.md` §7: vermelho como SINAL, nunca como TEXTO. `destructive` mede 3,4:1
-  // sobre papel e reprovaria o AA de 4,5:1 — então ele entra pela borda (e pelo ícone), e a
-  // mensagem fica `foreground` sobre `muted`. As duas pontas: o vermelho existe, e não está no
-  // texto. A borda importa mais que o ícone porque `SFSymbol` é iOS-only: num Android o ícone
-  // some e o sinal precisa sobreviver.
   it('o tom error põe o vermelho na borda, nunca no texto (AA)', async () => {
     const { getByTestId } = await render(
       <Banner testID="banner" tone="error" message="Falhou aqui." />,
@@ -62,7 +57,6 @@ describe('Banner', () => {
 
     expect(container).toContain('border-destructive');
     expect(container).toContain('bg-muted');
-    // Positivo antes do negativo: um `className` ausente faria o `not.toContain` passar sozinho.
     expect(classNameOf(getByTestId('banner-message'))).toContain('text-foreground');
     expect(classNameOf(getByTestId('banner-message'))).not.toContain('destructive');
   });
@@ -78,9 +72,6 @@ describe('Banner', () => {
     }
   });
 
-  // #470: `border-border` mede 1,23:1 sobre o papel, abaixo do piso 3:1 do WCAG 1.4.11. O tom
-  // `info` herda a superfície branca do `DrPetErrorBanner`, que já tinha essa correção — se ela
-  // se perdesse na generalização, o banner mais comum do app voltaria a não ter perímetro.
   it('o tom info preserva o hairline ink-mute do DrPetErrorBanner (#470)', async () => {
     const { getByTestId } = await render(<Banner testID="banner" tone="info" message="corpo" />);
 

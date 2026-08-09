@@ -1,5 +1,3 @@
-// Boundary externo: a persistência do output de geração fica atrás de um port.
-// InMemory cobre testes, FakeGcs cobre dev/docker e Gcs usa ADC no Cloud Run.
 export interface StoredObject {
   bytes: Buffer;
   contentType: string;
@@ -11,8 +9,6 @@ export interface StoragePort {
   delete(ref: string): Promise<void>;
   deliveryUrl(ref: string): Promise<string>;
   canonicalRef(ref: string): string | null;
-  // true se `url` pertence a este storage — allowlist contra SSRF (enqueue só aceita
-  // data-url OU URL que já é deste storage; qualquer outra URL http(s) é rejeitada).
   owns(url: string): boolean;
 }
 

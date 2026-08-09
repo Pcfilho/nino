@@ -3,7 +3,6 @@ import { index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/
 
 import { pets } from './pets';
 
-/** Ledger de recompensa, separado dos fatos clínicos que podem ser corrigidos pelo tutor. */
 export const ninoBondEvents = pgTable(
   'nino_bond_events',
   {

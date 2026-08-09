@@ -91,11 +91,6 @@ describe('app.config.js executable contract', () => {
 describe('eas.json — chave do PostHog mobile chega ao device (#403)', () => {
   const easConfig = require('../../eas.json');
 
-  // #403: `initAnalytics()` (src/lib/analytics.ts) é no-op silencioso sem
-  // EXPO_PUBLIC_POSTHOG_KEY — o app roda normal e simplesmente não manda nada, sem erro visível.
-  // A ÚNICA forma barata de travar essa regressão é ler o `eas.json` de verdade: um teste que só
-  // checasse `analytics.ts` (já teria passado antes, com a chave ausente do eas.json) não prova
-  // nada sobre o que o build real embute.
   it.each(['preview', 'production', 'store'])(
     'perfil %s carrega EXPO_PUBLIC_POSTHOG_KEY e _HOST não-vazios',
     (profile) => {
@@ -106,9 +101,6 @@ describe('eas.json — chave do PostHog mobile chega ao device (#403)', () => {
     },
   );
 
-  // Chave de PROJETO (ingestão write-only, desenhada pra cliente) começa com `phc_`. A chave
-  // PESSOAL do PostHog (`phx_`) nunca pode ir num campo EXPO_PUBLIC_ — ela é lida no bundle de
-  // qualquer instalação e concede API de administração da conta, não só escrita de evento.
   it.each(['preview', 'production', 'store'])(
     'perfil %s usa chave de PROJETO (phc_), nunca a pessoal (phx_)',
     (profile) => {
@@ -121,8 +113,6 @@ describe('Expo config colors', () => {
   it('deriva adaptive icon, splash e notifications dos tokens', () => {
     const config = resolveConfig({ config: staticConfig });
 
-    // brand-peach, não colors.background — escolha intencional do ícone n3a (#168), não
-    // resíduo de scaffold (review #176).
     expect(config.android.adaptiveIcon.backgroundColor).toBe(colors['brand-peach']);
     expect(
       config.plugins.find((plugin: [string, Record<string, string>]) =>

@@ -2,9 +2,6 @@ import { fireEvent, render } from '@testing-library/react-native';
 
 import { Button } from './Button';
 
-// `button-classes.test.ts` cerca os MAPAS; esta cerca prova que eles chegam à árvore renderizada.
-// A distinção não é acadêmica: um `Button` que esquecesse de repassar `size` deixaria as duas
-// cercas de classe verdes e mesmo assim renderizaria todo `lg` com 48pt.
 describe('Button', () => {
   it('renderiza o título recebido', async () => {
     const screen = await render(<Button testID="cta" title="Salvar" onPress={jest.fn()} />);

@@ -1,13 +1,8 @@
 import { z } from 'zod';
 
-// #404 (regra 8, mesma amarração schema↔UI do `WEIGHT_NOTES_MAX_LENGTH` em weight.ts): a tela de
-// medicação valida contra este MESMO schema em vez de reimplementar limite/faixa — os valores só
-// mudam de forma (literal → constante nomeada), não de valor.
 export const MEDICATION_NAME_MAX_LENGTH = 120;
 export const MEDICATION_DOSAGE_MAX_LENGTH = 120;
 export const MEDICATION_INSTRUCTIONS_MAX_LENGTH = 500;
-// A UI usa estes dois pra desabilitar "adicionar"/"remover" horário nos limites exatos que o
-// `.min()`/`.max()` abaixo já impõem — sem isso o tutor só descobre o limite no erro do submit.
 export const MEDICATION_TIMES_MIN = 1;
 export const MEDICATION_TIMES_MAX = 8;
 

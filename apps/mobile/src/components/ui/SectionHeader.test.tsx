@@ -30,9 +30,6 @@ describe('SectionHeader — o cabeçalho de seção (§4)', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  // Nota N1 do §5 (`hierarquia-de-botoes.md`): a saída em texto laranja vira um SEGUNDO CTA laranja
-  // competindo com o botão principal da tela. O rótulo da ação é papel `label`, e a cor dele é a do
-  // texto — nunca `text-primary`.
   it('o rótulo da ação usa o papel `label` e não vira um segundo CTA laranja', async () => {
     const screen = await render(
       <SectionHeader testID="secao" title="Vacinas" action={{ label: 'Ver todas', onPress: jest.fn() }} />

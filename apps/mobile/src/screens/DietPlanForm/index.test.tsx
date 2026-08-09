@@ -1,9 +1,6 @@
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'pt' }] }));
 
 let mockParams: { petId?: string; id?: string } = { petId: 'pet-1' };
-// As `jest.fn()` nascem DENTRO da fábrica de propósito: `babel-plugin-jest-hoist` sobe o
-// `jest.mock` acima dos imports, então uma referência a um `const` do módulo de teste é lida antes
-// de existir e o mock entrega `router: undefined`. Recuperamos as mesmas funções pelo import.
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn() },
   useLocalSearchParams: () => mockParams,
@@ -13,11 +10,6 @@ jest.mock('@/lib/notifications', () => ({
   requestPermissions: jest.fn(async () => true),
 }));
 
-// Os dois estados de query são MUTÁVEIS de propósito (docs/agents/cercas-de-teste.md): o defeito que
-// a regra 4 do padrão previne é TEMPORAL — "o formulário montou antes de a semente chegar" — e nesta
-// tela a semente tem DUAS metades que chegam em tempos diferentes (o plano, do cache da lista; o
-// interruptor de lembretes, de uma leitura de disco). Um mock que devolvesse as duas prontas e
-// congeladas apagaria justamente a janela onde o defeito mora.
 const mockDietsQuery: { data: unknown[] | undefined; isLoading: boolean; error: unknown } = {
   data: [],
   isLoading: false,
@@ -107,9 +99,6 @@ describe('DietPlanFormScreen (#404 regra 1, o formulário do plano em rota próp
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
-  // A RUGA desta tela. O interruptor não é campo do plano: vem de uma leitura de disco assíncrona
-  // (`hasDietReminders`). A cerca prova que ele nasce LIGADO quando o disco diz que há lembretes —
-  // o que só é possível porque a rota espera essa metade da semente antes de montar o formulário.
   it('a semente ASSÍNCRONA chega junto: com lembretes no disco, o interruptor nasce ligado', async () => {
     mockParams = { petId: 'pet-1', id: 'diet-1' };
     mockDietsQuery.data = [plan];
@@ -120,9 +109,6 @@ describe('DietPlanFormScreen (#404 regra 1, o formulário do plano em rota próp
     expect(screen.getByTestId('diet-reminders-toggle').props.value).toBe(true);
   });
 
-  // O par da cerca acima, e é ela que proíbe o atalho tentador: semear por `useEffect` depois de
-  // montar. Enquanto a leitura de disco está em voo, NÃO existe formulário na tela — então não
-  // existe interruptor para o tutor tocar e ser sobrescrito quando o disco responder.
   it('enquanto a leitura de disco está em voo, o formulário NÃO monta (nada para sobrescrever depois)', async () => {
     mockParams = { petId: 'pet-1', id: 'diet-1' };
     mockDietsQuery.data = [plan];
@@ -169,14 +155,6 @@ describe('DietPlanFormScreen (#404 regra 1, o formulário do plano em rota próp
   });
 });
 
-// #404 (regra 8): a issue pede que a UI torne `times.length !== mealsPerDay` IMPOSSÍVEL, não só
-// rejeitado no submit. A prova aqui não é "o schema recusa" (isso sobrevive a uma tela que ainda
-// deixa o tutor produzir o estado divergente) — é que a única affordance pra mudar o número de
-// refeições é adicionar/remover uma LINHA de horário, e cada ação escreve `times` e `mealsPerDay`
-// juntos (ver `setTimes` em `index.tsx`). Reverter `setTimes` pra mexer só em `times` (regressão
-// plausível: alguém "simplificando" o helper) deixa este arquivo vermelho.
-//
-// As cinco cercas abaixo moravam em `DietPlan/index.test.tsx` e atravessaram com o formulário.
 describe('DietPlanFormScreen (#404, regra 8: times e mealsPerDay não podem divergir pela UI)', () => {
   beforeEach(reset);
 
@@ -200,9 +178,6 @@ describe('DietPlanFormScreen (#404, regra 8: times e mealsPerDay não podem dive
     await fireEvent.press(getByTestId('diet-save'));
 
     expect(mockCreate.mutateAsync).toHaveBeenCalledTimes(1);
-    // `nextDefaultTime` soma 1h ao último horário livre: 1 linha padrão ('08:00') + 1 adicionada
-    // vira '09:00' — o valor exato prova que `times` e `mealsPerDay` saem IGUAIS no payload, sem
-    // ler `.mock.calls` cru (o `jest.fn()` sem tipo de argumento explícito não infere a tupla).
     expect(mockCreate.mutateAsync).toHaveBeenCalledWith(
       expect.objectContaining({
         input: expect.objectContaining({ times: ['08:00', '09:00'], mealsPerDay: 2 }),
@@ -247,8 +222,6 @@ describe('DietPlanFormScreen (#404, regra 8: times e mealsPerDay não podem dive
 
     await fireEvent.press(getByTestId('diet-time-add'));
 
-    // diet-time-0 nasce em '08:00'; força diet-time-1 pro MESMO horário — mesmo formato de
-    // evento cru do SO usado em `TimeField.test.tsx` (nativeEvent.timestamp).
     await fireEvent(getByTestId('diet-time-1'), 'change', {
       nativeEvent: { timestamp: new Date(1970, 0, 1, 8, 0).getTime() },
     });

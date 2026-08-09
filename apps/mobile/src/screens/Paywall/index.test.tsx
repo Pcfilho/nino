@@ -18,9 +18,6 @@ jest.mock('@/lib/analytics', () => ({
   trackWithSession: (...args: unknown[]) => mockTrack(...args),
 }));
 
-// #502: `useAuth`/`useAnonReturn` SAÍRAM da tela junto com as duas aterrissagens hardcoded em
-// `/pet-profile`. Continuam mockados aqui de propósito: se alguém voltar a decidir o destino
-// dentro do paywall (em vez de delegar ao portão), o mock existe e a cerca do describe #370 cobra.
 jest.mock('@/auth/AuthProvider', () => ({
   useAuth: () => ({ user: { id: 'user-1' }, loading: false, getToken: async () => 'mock-token' }),
 }));
@@ -68,8 +65,6 @@ import { PaywallScreen } from './index';
 
 type JsonNode = { type?: string; props?: Record<string, unknown>; children?: unknown };
 
-// Acha o primeiro nó de um tipo na árvore de `toJSON()` — usado pra inspecionar a estrutura
-// nativa (ex.: ScrollView) sem depender de UNSAFE_getByType (removido no RNTL v14).
 function findNode(tree: unknown, type: string): JsonNode | null {
   const nodes = Array.isArray(tree) ? tree : [tree];
   for (const node of nodes) {
@@ -84,9 +79,6 @@ function findNode(tree: unknown, type: string): JsonNode | null {
   return null;
 }
 
-// Confirma que um testID vive DENTRO da subárvore de `tree` — não só que existe em algum
-// lugar da tela. É a diferença entre "presente" e "alcançável dentro do rodapé rolável"
-// (Sherlock, review #202: o teste antigo checava só presença do ScrollView).
 function containsTestId(tree: unknown, testID: string): boolean {
   const nodes = Array.isArray(tree) ? tree : [tree];
   for (const node of nodes) {
@@ -115,8 +107,6 @@ describe('PaywallScreen (#41/#180, soft paywall pós-reveal)', () => {
     useOnboardingStore.getState().reset();
   });
 
-  // #502: `source` é PROPRIEDADE do evento que já existia, não um evento novo ao lado dele — é o
-  // que permite dizer de qual porta veio a conversão (`docs/product/monetization.md` §7).
   it('dispara paywall_shown ao montar, com a porta de origem', async () => {
     mockSearchParams.source = 'pet_profile';
     await act(async () => {
@@ -177,7 +167,6 @@ describe('PaywallScreen (#41/#180, soft paywall pós-reveal)', () => {
     mockBillingState.offerings = MISCONFIGURED_OFFERINGS;
     const { getByTestId, getAllByText, queryByText } = await render(<PaywallScreen />);
 
-    // plano anual (selecionado por padrão) não existe no catálogo misconfigurado.
     expect(getAllByText('Indisponível').length).toBeGreaterThan(0);
     expect(queryByText('R$ 119,90/ano')).toBeNull();
     expect(getByTestId('paywall-subscribe').props.accessibilityState.disabled).toBe(true);
@@ -249,9 +238,6 @@ describe('PaywallScreen (#41/#180, soft paywall pós-reveal)', () => {
     expect(mockRouterReplace).not.toHaveBeenCalled();
   });
 
-  // #502: era `replace('/pet-profile')` hardcoded, resíduo de quando esta tela fechava o funil.
-  // Vira o mesmo `leave()` do dismiss: quem virou Pro volta para onde estava (a linha do Perfil ou
-  // a conversa do Dr. Pet), não para uma tela que ele talvez nem tenha aberto.
   it('fecha o paywall pela pilha quando o entitlement Pro fica ativo (compra ou restore, mesmo caminho)', async () => {
     const { rerender } = await render(<PaywallScreen />);
 
@@ -292,17 +278,6 @@ describe('PaywallScreen (#41/#180, soft paywall pós-reveal)', () => {
   });
 });
 
-// #370/#502 · A SAÍDA NÃO É DECIDIDA AQUI.
-//
-// A #370 consertou um `replace` sem guarda que despejava o anônimo no shell de tabs, e o fez
-// ensinando a TELA a escolher entre `/pet-profile` e o destino do `useAnonReturn`. O #502 muda a
-// forma sem perder a propriedade: o paywall virou push (balde 2), então a saída é o caminho de
-// volta; e quando não há pilha, quem escolhe é o PORTÃO (`app/index.tsx`), que já separa anônimo,
-// autenticado sem pet e autenticado com pet — a mesma delegação que `screens/Plan` e `app/capture`
-// usam, cercada em `__tests__/aterrissagem-pos-funil.test.ts`.
-//
-// A cerca que continua valendo é a mesma de antes, negativa: NENHUMA saída daqui aponta para
-// `/pet-profile`. Reintroduza o `replace('/pet-profile')` e estes testes ficam vermelhos.
 describe('PaywallScreen (#370/#502, a saída delega em vez de decidir)', () => {
   beforeEach(() => {
     mockTrack.mockClear();
@@ -339,8 +314,6 @@ describe('PaywallScreen (#370/#502, a saída delega em vez de decidir)', () => {
     expect(mockRouterBack).not.toHaveBeenCalled();
   });
 
-  // A metade "com pilha" desta cerca é o teste acima (`replace` não é chamado NENHUMA vez); esta
-  // fecha a outra: mesmo sem pilha, a única navegação possível é o portão.
   it('sem pilha, a ÚNICA navegação é o portão — nunca as duas aterrissagens antigas em /pet-profile', async () => {
     mockCanGoBack.mockReturnValue(false);
     const { getByTestId } = await render(<PaywallScreen />);
@@ -389,9 +362,6 @@ describe('PaywallScreen (#42, M26 — auditoria anti-dark-pattern)', () => {
 
     const scrollView = findNode(toJSON(), 'RCTScrollView') ?? findNode(toJSON(), 'ScrollView');
     expect(scrollView).toBeTruthy();
-    // A asserção que importa: os testIDs do rodapé precisam estar na SUBÁRVORE do ScrollView,
-    // não em algum `<View>` irmão fora dele — presença sozinha (achado anterior) não prova
-    // alcançabilidade.
     expect(containsTestId(scrollView!.children, 'paywall-subscribe')).toBe(true);
     expect(containsTestId(scrollView!.children, 'paywall-dismiss-link')).toBe(true);
     expect(containsTestId(scrollView!.children, 'paywall-restore')).toBe(true);
@@ -409,9 +379,6 @@ describe('PaywallScreen (#42, M26 — auditoria anti-dark-pattern)', () => {
   });
 });
 
-// ============================================================================================
-// #502 · spec-05 (paywall com alma). O que a spec chama de critério de aceite, cercado.
-// ============================================================================================
 describe('PaywallScreen (spec-05, preview de Arquétipos e CTA contextual)', () => {
   beforeEach(() => {
     mockTrack.mockClear();
@@ -426,9 +393,6 @@ describe('PaywallScreen (spec-05, preview de Arquétipos e CTA contextual)', () 
     useOnboardingStore.getState().reset();
   });
 
-  // spec-05 §3, e é REGRA DE CUSTO antes de ser regra visual: o preview usa Arquétipos prontos,
-  // nunca uma geração do pet do tutor. Um dia em que alguém troque isto por `pet.avatarUri` o app
-  // passa a queimar IA para vender assinatura, que é o oposto do princípio-mãe do canon.
   it('a faixa de preview tem 3 Arquétipos em estados diferentes, e nenhuma imagem do pet do tutor', async () => {
     const { getByTestId } = await render(<PaywallScreen />);
 
@@ -466,8 +430,6 @@ describe('PaywallScreen (spec-05, preview de Arquétipos e CTA contextual)', () 
     expect(queryByTestId('paywall-plan-annual-check')).toBeNull();
   });
 
-  // spec-05 §3: sem loja ativa o botão desabilitado fica mudo. A nota diz o que está havendo sem
-  // fingir loja aberta e sem prometer data (#196).
   it('sem offerings, a nota honesta acompanha o botão "Em breve"', async () => {
     const { getByTestId, getByText } = await render(<PaywallScreen />);
 

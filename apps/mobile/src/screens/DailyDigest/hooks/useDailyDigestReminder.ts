@@ -20,11 +20,6 @@ export interface DailyDigestReminder {
   toggle: (enabled: boolean) => Promise<void>;
 }
 
-/**
- * O lembrete único diário (um ping às 8h em vez de um por cuidado) e o desvio pelo warm-up de
- * permissão. Saiu da tela porque é a única parte do "Hoje" que não desenha nada: são três
- * efeitos, dois estados e um retorno de sheet.
- */
 export function useDailyDigestReminder(petId: string): DailyDigestReminder {
   const { t } = useTranslation();
   const { user } = useAuth();

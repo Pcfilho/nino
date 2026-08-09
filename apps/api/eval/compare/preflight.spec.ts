@@ -21,8 +21,6 @@ describe('preflightCompareEnv', () => {
     } catch (error) {
       thrown = error as Error;
     }
-    // A lista de faltantes ("faltando: X, Y") tem que citar SÓ a que falta — GOOGLE_API_KEY ainda
-    // aparece na frase explicativa do preflight, então o teste isola a lista, não a mensagem toda.
     const missingList = /faltando: ([^.]+)\./.exec(thrown?.message ?? '')?.[1];
     expect(missingList).toBe('ANTHROPIC_API_KEY');
   });

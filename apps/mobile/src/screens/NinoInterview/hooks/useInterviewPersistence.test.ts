@@ -26,7 +26,6 @@ function answers(patch: Partial<InterviewAnswers> = {}): InterviewAnswers {
   return { ...EMPTY_ANSWERS, ...patch };
 }
 
-/** Monta um componente-sonda só pra capturar o retorno do hook (sem depender de renderHook). */
 async function persistWith(input: InterviewAnswers): Promise<boolean> {
   let captured: ((value: InterviewAnswers) => boolean) | null = null;
   function Probe() {
@@ -53,9 +52,6 @@ describe('useInterviewPersistence (#346)', () => {
     expect(mockMutate).not.toHaveBeenCalled();
   });
 
-  // #341: o pet de quem pulou o nome no reveal foi criado como `common.petFallbackName`. Este
-  // PATCH e o unico lugar que troca esse generico pelo nome de verdade; sem ele a resposta do
-  // passo do nome morreria na tela e a conta seguiria com "seu pet" pra sempre.
   it('manda o nome respondido na entrevista, aparado', async () => {
     const ok = await persistWith(answers({ name: '  Frajola  ' }));
 
@@ -109,8 +105,6 @@ describe('useInterviewPersistence (#346)', () => {
     expect(mockCreateWeightMutate).not.toHaveBeenCalled();
   });
 
-  // #peso-digitado: ao contrario da faixa, o numero digitado E uma medicao de verdade — vira a
-  // PRIMEIRA entrada da curva de peso (`/pets/:id/weights`, a mesma mutation do `WeightCurve`).
   it('peso digitado vira entrada da curva de peso, com o valor certo e medido hoje', async () => {
     await persistWith(answers({ species: 'dog', weightKg: 8.5 }));
 
@@ -127,7 +121,7 @@ describe('useInterviewPersistence (#346)', () => {
     await persistWith(answers({ species: 'dog', weightKg: 30 }));
 
     const [{ input }] = mockMutate.mock.calls[0] as [{ input: Record<string, unknown> }];
-    expect(input.sizeCategory).toBe('large'); // 30 kg de cao: acima do corte de 25
+    expect(input.sizeCategory).toBe('large');
   });
 
   it('peso digitado NUNCA vai pro PATCH do perfil — so pro POST da curva', async () => {
@@ -180,8 +174,6 @@ describe('useInterviewPersistence (#346)', () => {
   });
 
   it('DESPACHOU-E-FALHOU deixa rastro em vez de sumir calado', async () => {
-    // O caso irmao (perfil ainda nao chegou) ja tinha `nino_interview_persist_deferred`. Este
-    // aqui — o tutor respondeu a entrevista inteira e o PATCH morreu na rede — era invisivel.
     await persistWith(answers({ species: 'dog', ageBand: 'adult' }));
 
     const [, options] = mockMutate.mock.calls[0] as [

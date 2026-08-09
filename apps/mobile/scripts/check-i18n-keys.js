@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// Guarda de regressão do #240: chave i18n ausente é invisível pro i18next (ele devolve a
-// própria chave em vez de lançar erro), então typecheck/lint/test/review de código não pegam —
-// só a QA visual pega, e isso já custou um ciclo de gate inteiro (#237, commit 629759b, chave
-// `petProfile.healthExport` inexistente). Mesmo espírito do check-route-test-files.js (#238):
-// uma classe de bug que só QA visual achava vira guarda barata no lint.
 const fs = require('node:fs');
 const path = require('node:path');
 const ts = require('typescript');
@@ -12,14 +7,8 @@ const SRC_DIR = path.join(__dirname, '..', 'src');
 const RESOURCES_PATH = path.join(SRC_DIR, 'i18n', 'resources.ts');
 const SOURCE_EXT_RE = /\.(ts|tsx)$/;
 const TEST_FILE_RE = /\.(test|spec)\.[jt]sx?$/;
-// Sufixos de pluralização do i18next (CLDR) — `t('x.y', { count })` resolve por `y_one`/`y_other`
-// (ou `_zero`/`_two`/`_few`/`_many` conforme o idioma); a chave literal `y` nunca existe nesse
-// caso e ainda assim está correta.
 const PLURAL_SUFFIXES = ['_zero', '_one', '_two', '_few', '_many', '_other'];
 
-// Transpila (só apaga tipos — `as const` etc.) e executa o resources.ts em memória. O arquivo é
-// um objeto literal sem imports, então isso é seguro e evita duplicar a árvore de chaves numa
-// segunda fonte de verdade (json) que dessincronizaria do real.
 function loadResourcesFromSource(code) {
   const transpiled = ts.transpileModule(code, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2019 },
@@ -50,14 +39,11 @@ function walkSourceFiles(dir, ignorePaths, found = []) {
 function isTCallExpression(node) {
   if (!ts.isCallExpression(node) || node.arguments.length === 0) return false;
   const callee = node.expression;
-  // `t(...)` (useTranslation) e `i18n.t(...)` (instância direta, ex.: fora de componente).
   if (ts.isIdentifier(callee) && callee.text === 't') return true;
   if (ts.isPropertyAccessExpression(callee) && callee.name.text === 't') return true;
   return false;
 }
 
-// Extrai as chamadas `t()` estaticamente analisáveis de um source já lido em memória — separado
-// de I/O de propósito, pra ser testável com strings inline em vez de arquivos de fixture.
 function extractTCallsFromSource(code, fileName) {
   const sourceFile = ts.createSourceFile(
     fileName,
@@ -75,13 +61,8 @@ function extractTCallsFromSource(code, fileName) {
       if (ts.isStringLiteral(arg) || ts.isNoSubstitutionTemplateLiteral(arg)) {
         calls.push({ key: arg.text, dynamic: false, line });
       } else if (ts.isTemplateExpression(arg)) {
-        // Chave dinâmica (`t(\`petProfile.species.${x}\`)`) — só o prefixo estático antes do
-        // primeiro `${...}` é analisável. O 2º argumento (params de interpolação) nunca é lido.
         calls.push({ key: arg.head.text, dynamic: true, line });
       }
-      // Primeiro argumento que não é string/template literal (variável, chamada de função como
-      // `petVoiceKey(...)`) não é estaticamente analisável — ignorado de propósito, não travamos
-      // o build por não conseguir provar (mesmo princípio da chave dinâmica).
     }
     ts.forEachChild(node, visit);
   }
@@ -104,8 +85,6 @@ function getAtPath(tree, keyPath) {
 
 function isKeyMissingInLocale(translationTree, key) {
   const node = getAtPath(translationTree, key);
-  // string normal OU array (uso legítimo com `{ returnObjects: true }`, ex.: mensagens
-  // rotativas do shimmer — GenerationSkeleton.tsx, TypingShimmer.tsx).
   if (typeof node === 'string' || Array.isArray(node)) return false;
   const lastDot = key.lastIndexOf('.');
   const leaf = lastDot === -1 ? key : key.slice(lastDot + 1);
@@ -117,13 +96,11 @@ function isKeyMissingInLocale(translationTree, key) {
 }
 
 function isPrefixMissingInLocale(translationTree, prefix) {
-  if (!prefix) return false; // template sem parte estática antes do `${` — nada a checar.
+  if (!prefix) return false;
   const node = getAtPath(translationTree, prefix.replace(/\.$/, ''));
   return !(node && typeof node === 'object' && Object.keys(node).length > 0);
 }
 
-// Avalia as chamadas `t()` já extraídas de um arquivo contra a árvore de recursos carregada.
-// Separado de `findMissingKeys` pra ser testável sem tocar disco.
 function findMissingInCalls(calls, resources, file) {
   const locales = Object.keys(resources);
   const missing = [];

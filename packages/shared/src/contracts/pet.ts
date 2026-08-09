@@ -1,7 +1,5 @@
 import { z } from 'zod';
 
-// Schema da visão (foto → identidade do pet). Contrato COMPARTILHADO: api (pipeline de geração) e
-// mobile (rig do mascote). Identidade nullable: o guard trava quando petDetected=false.
 export const petSchema = z.object({
   petDetected: z.boolean(),
   confidence: z.number().min(0).max(1),
@@ -21,7 +19,6 @@ export const petSchema = z.object({
 });
 export type PetSchema = z.infer<typeof petSchema>;
 
-// Threshold conservador — abaixo disso o guard trava (não inventa pet).
 export const PET_CONFIDENCE_MIN = 0.55;
 export function isPetDetected(schema: PetSchema): boolean {
   return schema.petDetected && schema.confidence >= PET_CONFIDENCE_MIN;

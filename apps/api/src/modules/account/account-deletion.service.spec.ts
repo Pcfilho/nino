@@ -55,12 +55,6 @@ describe('AccountDeletionService', () => {
     expect(repo.cleared).toEqual([]);
   });
 
-  /**
-   * A REGRESSÃO QUE ORIGINOU ESTE DESENHO. Antes, os objetos eram apagados DENTRO da transação,
-   * antes das escritas no banco: qualquer falha depois disso destruía o dado de um usuário cuja
-   * conta continuava existindo. O contrato agora é o inverso — o banco decide primeiro, e o
-   * bucket só é tocado depois. Se este teste cair, o defeito voltou.
-   */
   it('a falha no banco NÃO pode destruir objeto: nada sai do bucket sem exclusão concluída', async () => {
     const storage = new InMemoryStorage('memory://nino');
     const cartoon = await storage.put('jobs/a/heroi.png', Buffer.from('cartoon'), 'image/png');
@@ -74,7 +68,6 @@ describe('AccountDeletionService', () => {
       'deadlock detected',
     );
 
-    // O objeto tem de continuar lá: a conta não foi excluída, então o dado não podia sumir.
     await expect(storage.read(cartoon)).resolves.toBeDefined();
   });
 
@@ -94,16 +87,10 @@ describe('AccountDeletionService', () => {
 
     await expect(new AccountDeletionService(repo, failing).remove('user-1')).resolves.toBe(true);
 
-    // O que saiu é limpo do outbox; o que resistiu permanece lá, com o motivo.
     expect(repo.cleared).toEqual([ok]);
     expect(repo.failures).toEqual([{ ref: stubborn, error: '503 do bucket' }]);
   });
 
-  /**
-   * Ref que o adapter não endereça significa objeto VIVO no bucket. Tirá-la do outbox apagaria o
-   * último rastro de algo que deveria ter morrido — numa rota de compliance, o número diria que
-   * sumiu enquanto o arquivo continua lá. Fica registrada para a varredura escalar.
-   */
   it('referência fora do adapter NÃO sai do outbox — fica registrada para a varredura', async () => {
     const storage = new InMemoryStorage('memory://nino');
     const alheia = 'https://outro-bucket/imagem.png';

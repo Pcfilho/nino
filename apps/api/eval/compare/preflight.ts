@@ -1,10 +1,3 @@
-/**
- * Cerca da #477, aplicada aqui de novo: o eval clínico já ficou meses sem rodar porque a falta de
- * uma env var não gerava um erro — gerava um `undefined` que seguia adiante em silêncio. Este
- * preflight roda ANTES de qualquer chamada paga e lista, em UMA mensagem, TUDO que falta — não só
- * a primeira variável, para o operador não descobrir a segunda falta só depois de já ter corrigido
- * a primeira e pago por uma segunda tentativa.
- */
 export interface CompareApiKeys {
   googleApiKey: string;
   anthropicApiKey: string;

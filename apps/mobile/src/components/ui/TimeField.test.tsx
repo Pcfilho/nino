@@ -8,7 +8,6 @@ import '@/i18n';
 
 import { TimeField } from './TimeField';
 
-// Conta nós de um tipo nativo na árvore de `toJSON()` — mesmo helper de `DateField.test.tsx`.
 function countNodes(tree: unknown, type: string): number {
   const nodes = Array.isArray(tree) ? tree : [tree];
   let total = 0;
@@ -21,8 +20,6 @@ function countNodes(tree: unknown, type: string): number {
   return total;
 }
 
-// #404 (regra 2/3): mesma cerca do `DateField` — prova o widget nativo de VERDADE (`mode="time"`),
-// não um TextInput de texto livre nem uma UI desenhada à mão.
 describe('TimeField (#404, regra 2/3: widget nativo de tempo, mesma peça do DateField)', () => {
   const realPlatformOS = Platform.OS;
 

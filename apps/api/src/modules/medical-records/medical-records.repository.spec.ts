@@ -28,12 +28,6 @@ function recordRowFixture(overrides: Partial<MedicalRecordRow> = {}): MedicalRec
   };
 }
 
-/**
- * Fake mínimo de uma transação Drizzle. As subconsultas de `exists(...)` usadas no WHERE nunca
- * são executadas por este mock (só entram na árvore de SQL que o Postgres real avaliaria) — só
- * precisam existir o bastante para `and`/`exists` do drizzle-orm conseguirem compor a expressão
- * sem lançar. O que importa medir aqui é qual `tx` cada chamada recebeu, não o SQL resultante.
- */
 function fakeTx(returningRow: MedicalRecordRow | null) {
   const subquery: { from: () => unknown; where: () => unknown; limit: () => unknown } = {
     from: () => subquery,
@@ -54,8 +48,6 @@ function fakeTx(returningRow: MedicalRecordRow | null) {
   return { tx, updateChain, deleteChain };
 }
 
-/** `db.transaction` real: se o callback rejeita, a promise de `transaction()` também rejeita —
- * é essa propagação que faz o Postgres real dar ROLLBACK. Nenhum try/catch aqui a esconde. */
 function fakeDb(tx: unknown) {
   return { transaction: jest.fn((operation: (tx: unknown) => unknown) => operation(tx)) } as unknown as Database;
 }
@@ -92,12 +84,6 @@ describe('MedicalRecordsRepository — transação do outbox de exclusão (#392)
     storageDeletions.schedule.mockRejectedValueOnce(new Error('outbox indisponível'));
     const repo = new MedicalRecordsRepository(db, storageDeletions);
 
-    // Antes da correção, o UPDATE de `deletedAt` e o INSERT no outbox eram duas transações
-    // separadas: a primeira commitava sozinha mesmo com a segunda falhando, e um retry do DELETE
-    // já não encontrava a linha (softDelete filtra isNull(deletedAt)) — o anexo nunca era
-    // agendado em tentativa nenhuma. Agora as duas escritas vivem na mesma `db.transaction`, e o
-    // callback que lança faz a chamada inteira rejeitar: é essa rejeição que aciona o ROLLBACK
-    // real do Postgres e desfaz o `deletedAt` junto, para que um retry encontre a linha viva.
     await expect(repo.softDelete(RECORD_ID, PET_ID, USER_ID)).rejects.toThrow('outbox indisponível');
     expect(db.transaction).toHaveBeenCalledTimes(1);
   });

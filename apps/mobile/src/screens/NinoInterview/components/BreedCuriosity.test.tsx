@@ -17,7 +17,6 @@ describe('BreedCuriosity (#348, slot com fallback silencioso)', () => {
   it('raca sem curiosidade escrita nao renderiza NADA, nem buraco visual', async () => {
     const screen = await render(<BreedCuriosity breed="border collie" species="dog" />);
 
-    // toJSON() null = nenhum no na arvore: sem View vazia, sem espaco reservado, sem "em breve".
     expect(screen.toJSON()).toBeNull();
     expect(screen.queryByTestId('breed-curiosity')).toBeNull();
   });

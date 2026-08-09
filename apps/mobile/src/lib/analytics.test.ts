@@ -43,9 +43,6 @@ describe('analytics', () => {
   });
 
   describe('trackWithSession', () => {
-    // trackWithSession é fire-and-forget (não retorna a promise interna — ver comentário na
-    // implementação) — os testes disparam a chamada e dão um tick pro microtask queue
-    // (getAnonSessionId resolve → track roda) antes de checar o mock.
     function flushMicrotasks() {
       return new Promise((resolve) => setImmediate(() => resolve(undefined)));
     }

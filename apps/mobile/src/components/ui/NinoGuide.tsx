@@ -15,9 +15,6 @@ import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { colors } from '@/constants/tokens';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { cn } from '@/lib/cn';
-// Caminho direto, NUNCA o barrel `@/components/ui` — o porquê (e o que já custou) está no topo
-// de `NinoMascot.tsx`. Este arquivo é o gargalo por onde quase todo o app vê o mascote, então
-// "padronizar" este import é o que trava o Jest de várias telas de uma vez.
 import { NinoMascot } from '@/components/ui/NinoMascot';
 
 import { Text } from './Text';
@@ -27,22 +24,11 @@ export interface NinoGuideProps {
   expression?: NinoPose;
   variant?: 'inline' | 'stage';
   side?: 'left' | 'right';
-  /**
-   * Repassado ao mascote (`NinoMascot.morph`): encolhe pra 0.84 na saída da tela. Existe porque
-   * o welcome (#604) traz consigo a transição de saída da PRIMEIRA tela do hook — sem o
-   * repasse, migrar a tela pro balão apagaria a animação em silêncio, que é o tipo de perda que
-   * nenhum teste e nenhum diff mostram.
-   */
   morph?: boolean;
   testID?: string;
 }
 
 const INLINE_SIZE = 88;
-/**
- * Mascote do `stage` (canon §2.2). Exportado porque a tela que põe AMBIENTE atrás do mascote
- * precisa ancorar pela MESMA medida: dois literais `160` desalinham as âncoras dos blobs sem
- * quebrar teste nenhum (achado do #266, que agora vale do lado de fora do componente).
- */
 export const NINO_GUIDE_STAGE_MASCOT_SIZE = 160;
 
 function Bubble({ message, stage }: { message: string; stage: boolean }) {

@@ -19,11 +19,9 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 export interface ButtonProps extends Omit<PressableProps, 'children'> {
   title: string;
   variant?: ButtonVariant;
-  /** `lg` (56pt, largura cheia) é o gesto único de uma tela dedicada — ver `bySize`. */
   size?: ButtonSize;
   loading?: boolean;
   disabled?: boolean;
-  /** SF Symbol aditivo antes do label — iOS-only, sem efeito visual em Android/web. */
   icon?: SFSymbolName;
 }
 
@@ -58,10 +56,6 @@ export function Button({
       className={buttonContainer(variant, isDisabled, size)}
       {...rest}
     >
-      {/* Primeiro filho = camada de trás. `style` e não `className`: LinearGradient é componente
-          nativo de terceiro sem `cssInterop` registrado neste repo, onde `className` é no-op
-          silencioso (mesmo gotcha do ChatBubble.tsx). O preenchimento é `inset: 0` e não o atalho
-          do RN porque a cerca `check-stylesheet-usage.js` conta esse atalho por arquivo. */}
       {variant === 'primary-gradient' ? (
         <LinearGradient
           testID="button-gradient"

@@ -9,12 +9,9 @@ export interface DrPetComposerProps {
   onChangeDraft: (value: string) => void;
   onSend: () => void;
   sending: boolean;
-  /** Sem rede: o campo para de aceitar texto e o placeholder diz a verdade (spec-07 §7). */
   offline: boolean;
   placeholder: string;
-  /** Linha discreta sob o input. `null` = nada — contador permanente vira ansiedade (§6). */
   quotaHint?: string | null;
-  /** Os chips de pergunta rápida quando a conversa já começou (§4). */
   quickQuestions?: ReactNode;
 }
 
@@ -44,8 +41,6 @@ export function DrPetComposer({
           multiline
           className="max-h-28 flex-1 py-3"
         />
-        {/* `confirm` (teal) e não `primary`: neste espaço a regra "um CTA laranja por tela" vira
-            ZERO (spec-07 §1) — chat não é funil, e o laranja é a cor de quem quer converter. */}
         <Button
           testID="dr-pet-send"
           variant="confirm"

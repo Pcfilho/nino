@@ -35,9 +35,6 @@ const failure = (
   ...detail,
 });
 
-// Corpos CRUS, copiados do contrato medido (docs/backend/generation-funnel-contract.md §3.1/§3.2)
-// e passados pelo classificador real do @nino/shared — o teste exercita o discriminador de
-// verdade (presença de `code`), não uma imitação dele.
 const quota = (bucket: 'acquisition' | 'regeneration' | 'session') =>
   classifyGenerationTooManyRequests({
     statusCode: 429,
@@ -138,14 +135,6 @@ describe('classifyGenerationDegradedState — os cinco 429 (#344)', () => {
   });
 });
 
-// #510: os quatro corpos que o atalho de teste (`GENERATION_TEST_HOOKS_ENABLED`,
-// `apps/api/src/modules/generation/generation-force-throttle.guard.ts`) força no lugar de um 429
-// real. `GENERATION_FORCED_THROTTLE_BODIES` é a MESMA constante que o guard usa pra construir a
-// resposta HTTP — não uma cópia redigitada aqui. Isso é o que fecha a lacuna que a #510 aponta: a
-// prova de que "chega classificado no balde certo" tem que passar pelo formato EXATO que a API
-// forçada produz, não por um objeto que o teste já sabia que ia dar certo (o ponto cego da #371,
-// `docs/agents/cercas-de-teste.md`). Se o guard e este teste divergissem, a cerca real seria a
-// falha de TIPO no momento em que alguém editasse só um dos dois literais em `@nino/shared`.
 describe('atalho de teste força cada 429 e o mobile classifica no balde certo (#510)', () => {
   it.each([
     ['burst', 'rate-limit', 'generation.error.rateLimited'],
@@ -155,7 +144,7 @@ describe('atalho de teste força cada 429 e o mobile classifica no balde certo (
   ] as const)('corpo forçado "%s" vira o estado "%s"', (forcedKind, expectedKind, expectedBodyKey) => {
     const forcedBody = GENERATION_FORCED_THROTTLE_BODIES[forcedKind];
     const tooManyRequests = classifyGenerationTooManyRequests(forcedBody);
-    expect(tooManyRequests).not.toBeNull(); // o corpo forçado tem que CASAR com o schema real
+    expect(tooManyRequests).not.toBeNull();
 
     const state = classifyGenerationDegradedState(failure('enqueue', 429, { tooManyRequests }));
     expect(state.kind).toBe(expectedKind);
@@ -170,14 +159,12 @@ describe('atalho de teste força cada 429 e o mobile classifica no balde certo (
       return classifyGenerationDegradedState(failure('enqueue', 429, { tooManyRequests })).kind;
     });
 
-    expect(kinds).not.toContain('too-many-requests'); // esse é o degradado de formato DESCONHECIDO
+    expect(kinds).not.toContain('too-many-requests');
     expect(new Set(kinds).size).toBe(4);
   });
 });
 
 describe('classifyGenerationDegradedState — falha de pipeline e da foto (#344)', () => {
-  // #342 apertou a cerca da #344: os quatro guards não compartilham mais a mesma fala genérica —
-  // cada um tem a sua causa (`guidedRetryReason`) e a sua chave de copy.
   it.each([
     ['guard_no_pet', 'no-pet', 'generation.error.guard.noPet'],
     ['guard_human_subject', 'human-subject', 'generation.error.guard.humanSubject'],
@@ -200,7 +187,6 @@ describe('classifyGenerationDegradedState — falha de pipeline e da foto (#344)
       const state = classifyGenerationDegradedState(failure('job', null, { jobErrorCode }));
       expect(state.kind).toBe('job-pipeline');
       expect(state.primaryAction).toBe('retry');
-      // #342: pedir outra foto aqui seria mentira — o problema não é a foto.
       expect(state.guidedRetryReason).toBeNull();
       expect(state.bodyKey).toBe('generation.error.job');
     },
@@ -219,8 +205,6 @@ describe('classifyGenerationDegradedState — falha de pipeline e da foto (#344)
   });
 });
 
-// As rotas de rating carregam o MESMO @Throttle da geração (generation.controller.ts), então a
-// lei "nenhum 429 cru" vale igual pra elas (revisão do PR #419).
 describe('classifyRatingDegradedState — o 429 do rating (#344)', () => {
   it('extrai o status do RatingRequestError, e só dele', () => {
     expect(ratingFailureStatus(new RatingRequestError(429, 'rating falhou (429)'))).toBe(429);
@@ -256,7 +240,6 @@ describe('classifyRatingDegradedState — o 429 do rating (#344)', () => {
   });
 });
 
-// ── Cercas mecânicas da lei da #344 ────────────────────────────────────────────────────────────
 function copyAt(locale: 'pt' | 'en', key: string): unknown {
   return key
     .split('.')
@@ -268,8 +251,6 @@ function copyAt(locale: 'pt' | 'en', key: string): unknown {
 }
 
 describe('cercas de copy do degradado (#344)', () => {
-  // As cercas cobrem o funil E o rating: a lei "nenhum 429 cru" vale pros dois, e a revisão do
-  // PR #419 achou o rating exatamente porque ele estava fora do conjunto vigiado.
   const keys = [...generationDegradedCopyKeys(), ...ratingDegradedCopyKeys()];
 
   it('cobre todos os estados degradados declarados', () => {
@@ -283,15 +264,8 @@ describe('cercas de copy do degradado (#344)', () => {
     }
   });
 
-  // "5s", "30 seg", "2 min", "10 minutes" — qualquer número seguido de unidade de tempo.
   const promisedTimeInDigits = /\d+\s*(s\b|seg|min|hor|hour|day|dia)/i;
 
-  // Revisão do PR #419: a cerca acima exigia DÍGITOS, e "Volta amanhã cedo, em meia hora eu tô
-  // de volta" passava batido. Promessa em PALAVRAS é o jeito mais provável de a lei regredir.
-  //
-  // A lei proíbe PROMETER quando eu volto, não admitir que vai demorar: o hedge vago ("daqui a
-  // pouco", "mais tarde", "em instantes", "um pouquinho") está em copy publicada e é legítimo.
-  // O que a cerca pega é quantidade NOMEADA de tempo ou momento futuro datado.
   const promisedTimeInWords =
     /(manh[ãa]|morning|tomorrow|tonight|hoje à noite|madrugada|meia[- ]?noite|midnight|meia[- ]hora|half an hour|minutinho|segundinho|instantinho|\bum minuto\b|\buma hora\b|\bum dia\b|\buma semana\b|\ba minute\b|\ban hour\b|\ba day\b|\ba week\b|next week|pr[óo]xima semana)/i;
 
@@ -306,7 +280,6 @@ describe('cercas de copy do degradado (#344)', () => {
   });
 
   it('a cerca de tempo pega promessa em palavras, e deixa passar o hedge vago que já publicamos', () => {
-    // O contra-exemplo exato do revisor, que a cerca só-dígitos aprovava.
     for (const promise of [
       'Volta amanhã cedo, em meia hora eu tô de volta.',
       'Come back tomorrow, I need half an hour.',
@@ -315,7 +288,6 @@ describe('cercas de copy do degradado (#344)', () => {
       expect(promise).not.toMatch(promisedTimeInDigits);
       expect(promise).toMatch(promisedTimeInWords);
     }
-    // Hedge vago continua legítimo: é o que a copy publicada usa hoje.
     for (const hedge of [
       'Volta daqui a pouco que eu tento de novo.',
       'Volta mais tarde que eu faço o teu.',

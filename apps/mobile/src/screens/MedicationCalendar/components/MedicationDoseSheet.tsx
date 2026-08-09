@@ -61,8 +61,6 @@ export function MedicationDoseSheet({
     [confirm, onClose, reminder.medicationId, reminder.scheduledAt],
   );
 
-  // #98: a action nativa já declarou a decisão. Ela confirma direto, sem abrir o sheet;
-  // tocar no corpo (doseAction vazio) é que abre a tarefa focada da #376.
   useEffect(() => {
     if (!reminder.doseAction || handledActionRef.current === occurrenceKey) return;
     handledActionRef.current = occurrenceKey;
@@ -101,8 +99,6 @@ export function MedicationDoseSheet({
         ) : null}
 
         <View className="mt-auto gap-2">
-          {/* Teal, nunca laranja: confirmar dose é registrar cuidado (spec-02 §3, a estreia da
-              cor semântica `confirm`), e por isso esta superfície não tem nenhum `primary`. */}
           <Button
             testID="medication-dose-sheet-given"
             variant="confirm"
@@ -111,8 +107,6 @@ export function MedicationDoseSheet({
             disabled={confirm.isPending}
             onPress={() => void confirmDose('given')}
           />
-          {/* "Não deu hoje" é ghost (spec-02 §6): registro honesto, acessível, mas nunca
-              competindo com o confirmar. */}
           <Button
             testID="medication-dose-sheet-missed"
             title={t('medications.missed')}

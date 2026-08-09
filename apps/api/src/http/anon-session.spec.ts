@@ -25,10 +25,6 @@ describe('anonSessionIdLogProps', () => {
     ).toEqual({ anonSessionId: 'anon-1' });
   });
 
-  // Trava de privacidade da #403: um request real carrega Authorization, cookie e outros headers
-  // sensíveis lado a lado com o de sessão. Esta cerca prova o ARGUMENTO de saída inteiro — não
-  // que "uma função rodou" — então um refactor ingênuo que trocasse a extração por
-  // `(req) => req.headers` (vazando tudo pro log do Cloud Run) fica vermelho aqui.
   it('nunca devolve nada além de anonSessionId, mesmo com headers sensíveis ao lado', () => {
     const result = anonSessionIdLogProps({
       headers: {

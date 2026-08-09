@@ -1,15 +1,3 @@
-// ============================================================================================
-// #439 · A ARMADILHA que a #347 abriu sem querer, medida na ROTA.
-//
-// O tutor cria conta na casa anônima (o convite é critério de aceite da #347) e ficava
-// autenticado e SEM PET. No cold start seguinte o portão via `auth.user` + `profile.data == null`
-// e o mandava pro welcome — e não se curava sozinho, porque `showSignUpCta` (`app/capture.tsx`)
-// exige `!authUser`: quem já tem sessão nunca reativa o seed. Ele refazia o funil para sempre.
-//
-// Estas cercas medem o corredor da ROTA (`app/anon-home.tsx`), não da tela, porque é a rota que
-// tem `useAuth` — a tela segue proibida de tocar em auth (cerca do "sem conta", em
-// `screens/AnonHome/index.test.tsx`).
-// ============================================================================================
 
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'pt' }] }));
 
@@ -31,10 +19,6 @@ jest.mock('@/auth/AuthProvider', () => ({
 
 jest.mock('@/components/ui/NinoMascot', () => ({ NinoMascot: () => null }));
 
-// #508: a casa anônima segura os `ShareCard` (execução de compartilhar/salvar) fora da tela pelo
-// tempo de vida inteiro dela, não só quando o sheet `/share-format` está aberto — estes módulos
-// nativos entram no import estático mesmo quando o teste não aperta share/save. Sem mock,
-// `expo-media-library` estoura fora de um device de verdade.
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(async () => undefined),
   notificationAsync: jest.fn(async () => undefined),
@@ -76,11 +60,6 @@ jest.mock('@/lib/signupInvite', () => ({
   dismissSignupInvite: jest.fn(async () => undefined),
 }));
 
-// ⚠️ O hook do passo pós-signup é mockado AQUI, e isso é legítimo SÓ porque ele tem cerca própria
-// que o monta de verdade (`src/hooks/usePostSignupClaim.test.tsx`, com o store vazio). Sem aquela,
-// este mock apagaria a única dimensão onde o defeito mora — foi exatamente o que aconteceu na
-// primeira versão deste PR: 32 testes verdes com a feature quebrada. Ver
-// `docs/agents/cercas-de-teste.md`. O que ESTE arquivo mede é o DESPACHO: quem navega, quando.
 const mockClaim = jest.fn(async () => 'seeded' as string);
 jest.mock('@/hooks/usePostSignupClaim', () => ({
   usePostSignupClaim: () => ({ claim: mockClaim, status: 'idle' }),
@@ -110,8 +89,6 @@ describe('app/anon-home — o pet nasce depois do signup (#439)', () => {
     mockClaim.mockClear();
     mockClaim.mockResolvedValue('seeded');
     mockAuthUser.user = { id: 'user-1' };
-    // Default dos testes de DESPACHO por sinal: o perfil ainda carregando, para a reconciliação de
-    // cold start (testada no bloco próprio abaixo) não disparar junto e confundir a contagem.
     mockPetProfile.data = null;
     mockPetProfile.isLoading = true;
     mockPetProfile.error = null;
@@ -134,8 +111,6 @@ describe('app/anon-home — o pet nasce depois do signup (#439)', () => {
     await waitFor(() => expect(mockClaim).toHaveBeenCalled());
   });
 
-  // O pet existe: o tutor segue para a entrevista do Nino (#346), que sabe lidar com pet sem nome
-  // e pergunta o nome justamente a quem chegar sem ele.
   it('com o pet semeado, segue para a entrevista — e com replace, não push', async () => {
     await renderRoute();
 
@@ -147,9 +122,6 @@ describe('app/anon-home — o pet nasce depois do signup (#439)', () => {
     expect(mockPush).not.toHaveBeenCalledWith('/nino-interview');
   });
 
-  // CERCA DO "PARADO, NUNCA QUEBRADO": sem identidade não há espécie, e espécie é o único
-  // requisito duro do seed. Navegar mesmo assim largaria o tutor numa entrevista sobre um pet que
-  // não existe. Ele fica na casa, com o cartoon — e o próximo boot tenta de novo.
   it('sem identidade, NÃO navega: o tutor fica na casa com o cartoon dele', async () => {
     mockClaim.mockResolvedValue('no_identity');
     const screen = await renderRoute();
@@ -176,7 +148,6 @@ describe('app/anon-home — o pet nasce depois do signup (#439)', () => {
     expect(screen.getByTestId('anon-home-screen')).toBeTruthy();
   });
 
-  // Sem signup nenhum e com o perfil ainda carregando, nada acontece.
   it('sem signup e sem perfil resolvido, o passo pós-signup não roda', async () => {
     await renderRoute();
 
@@ -184,15 +155,6 @@ describe('app/anon-home — o pet nasce depois do signup (#439)', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  // ==========================================================================================
-  // RECONCILIAÇÃO — a metade que faltava, achada no review adversarial.
-  //
-  // O sinal de signup (`useSheetReturnStore`) é TRANSIENTE: num cold start ele é `false`, então
-  // nada dispararia o claim. E o tutor autenticado-sem-pet que cai aqui não consegue reproduzi-lo,
-  // porque o convite de conta some para quem já tem conta — não há `/sign-up` para tocar. Sem
-  // isto, UMA falha de rede no momento do signup prendia o tutor para sempre, só que numa tela
-  // mais bonita que o welcome.
-  // ==========================================================================================
   describe('reconciliação de cold start', () => {
     it('autenticado e sem pet, tenta o claim sozinho — sem depender do sinal de signup', async () => {
       mockPetProfile.isLoading = false;
@@ -224,11 +186,6 @@ describe('app/anon-home — o pet nasce depois do signup (#439)', () => {
       expect(mockClaim).not.toHaveBeenCalled();
     });
 
-    // CERCA DO LAÇO QUENTE, e o mecanismo é medido, não temido: claim falha → a trava do hook
-    // libera (para a próxima tentativa existir) → o re-render troca a identidade de `claim`/
-    // `runClaim` → as deps do efeito mudam → ele dispara de novo → para sempre, batendo na rede.
-    // As duas correções pedidas pelo review (reconciliar por estado, não queimar a tentativa) são
-    // perigosas JUNTAS. Sem esta cerca, apagar o `reconciledRef` deixava 34 testes verdes.
     it('claim que FALHA não vira laço: tenta uma vez e para', async () => {
       mockClaim.mockResolvedValue('failed');
       mockPetProfile.isLoading = false;
@@ -244,9 +201,6 @@ describe('app/anon-home — o pet nasce depois do signup (#439)', () => {
       expect(mockReplace).not.toHaveBeenCalled();
     });
 
-    // Perfil em ERRO não é o mesmo que perfil VAZIO. `isLoading` do React Query v5 é
-    // `isPending && isFetching`, então uma query que falhou satisfaz `!isLoading && !data` — e
-    // semear ali criaria um pet duplicado, porque `POST /pets` não tem dedup por usuário.
     it('perfil em erro não semeia nada: sem pet não é o mesmo que não sei', async () => {
       mockPetProfile.isLoading = false;
       mockPetProfile.data = null;
@@ -257,9 +211,6 @@ describe('app/anon-home — o pet nasce depois do signup (#439)', () => {
       expect(mockClaim).not.toHaveBeenCalled();
     });
 
-    // As DUAS portas podem disparar na mesma montagem. A segunda encontra a trava fechada e
-    // recebe `skipped` — que NÃO navega. Antes ela recebia o status memorizado `'seeded'` e
-    // navegava de novo: remount da entrevista no pico do funil, com analytics duplicada.
     it('as duas portas na mesma montagem navegam UMA vez só', async () => {
       mockPetProfile.isLoading = false;
       mockPetProfile.data = null;

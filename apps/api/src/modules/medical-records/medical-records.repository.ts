@@ -110,10 +110,6 @@ export class MedicalRecordsRepository implements MedicalRecordsRepositoryPort {
     patch: MedicalRecordPatch,
     replacedAttachmentUrls: readonly string[] = []
   ): Promise<MedicalRecordRow | null> {
-    // O agendamento da exclusão dos anexos substituídos precisa commitar junto com a troca da
-    // linha: se o UPDATE ficasse fora desta transação, uma falha no outbox depois dele deixaria
-    // o anexo antigo órfão no bucket sem nenhuma linha em storage_deletions pedindo sua exclusão
-    // (ver o comentário do schema `storage_deletions`).
     return this.db.transaction(async (transaction) => {
       const tx = transaction as Database;
       const [updated] = await tx
@@ -139,8 +135,6 @@ export class MedicalRecordsRepository implements MedicalRecordsRepositoryPort {
           )
         )
         .returning();
-      // Sem UPDATE não há anexo órfão de fato (a linha não mudou) — agendar aqui apagaria um
-      // anexo ainda em uso caso a corrida tenha invalidado a condição do WHERE.
       if (updated && replacedAttachmentUrls.length) {
         await this.storageDeletions.schedule(
           replacedAttachmentUrls,
@@ -187,10 +181,6 @@ export class MedicalRecordsRepository implements MedicalRecordsRepositoryPort {
               eq(careEvents.sourceId, deleted.id)
             )
           );
-        // Mesma transação do soft delete (#392): se o agendamento falhar, o rollback desfaz o
-        // `deletedAt` também. Sem isso, um retry do DELETE encontraria a linha já marcada como
-        // apagada (softDelete filtra isNull(deletedAt)) e devolveria null sem NUNCA agendar —
-        // exatamente o vazamento que esta issue existe para fechar.
         await this.storageDeletions.schedule(
           deleted.attachments.map((attachment) => attachment.url),
           'medical_record_deleted',

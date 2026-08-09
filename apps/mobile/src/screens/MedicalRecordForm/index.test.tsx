@@ -1,10 +1,6 @@
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'pt' }] }));
 
 let mockParams: { petId?: string; id?: string } = { petId: 'pet-1' };
-// As `jest.fn()` nascem DENTRO da fábrica de propósito: `babel-plugin-jest-hoist` sobe o `jest.mock`
-// acima dos imports, então uma referência a um `const` do módulo de teste é lida antes de existir e
-// o mock entrega `router: undefined` (medido aqui: "Cannot read properties of undefined (reading
-// 'push')"). Recuperamos as mesmas funções pelo próprio import, abaixo.
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn() },
   useLocalSearchParams: () => mockParams,
@@ -65,8 +61,6 @@ const mockRouter = { back: jest.mocked(router.back), push: jest.mocked(router.pu
 
 import { MedicalRecordFormScreen } from './index';
 
-// Conta nós de um tipo nativo na árvore de `toJSON()` — mesmo helper duplicado nos outros testes de
-// formulário (RNTL v14 removeu UNSAFE_queryAllByType, não há test-utils compartilhado no repo).
 function countNodes(tree: unknown, type: string): number {
   const nodes = Array.isArray(tree) ? tree : [tree];
   let total = 0;
@@ -79,8 +73,6 @@ function countNodes(tree: unknown, type: string): number {
   return total;
 }
 
-// #404 — as regras 2 a 8 vinham do #562 e MORAVAM na lista. Elas atravessaram para a rota própria
-// com a regra 1, e este arquivo é a prova de que atravessaram inteiras.
 describe('MedicalRecordFormScreen (#404, o formulário canônico agora em rota própria)', () => {
   beforeEach(() => {
     mockParams = { petId: 'pet-1' };
@@ -114,9 +106,6 @@ describe('MedicalRecordFormScreen (#404, o formulário canônico agora em rota p
     await fireEvent.changeText(screen.getByTestId('medical-record-notes-input'), 'a'.repeat(2001));
     await fireEvent.press(screen.getByTestId('medical-record-save'));
 
-    // `…-notes-input-error` e não `…-notes-error`: o erro deixou de ser um `FieldError` solto ao
-    // lado do campo e passou a ser a fatia de erro do próprio `TextField` (`padroes-de-tela.md`
-    // §6), que deriva o testID do campo — mesma regra que o `DateField` já seguia.
     const fieldError = screen.getByTestId('medical-record-notes-input-error');
     expect(fieldError.props.children).toBe('As observações não podem passar de 2000 caracteres.');
     expect(fieldError.props.className).toContain('accent');
@@ -156,8 +145,6 @@ describe('MedicalRecordFormScreen (#404, o formulário canônico agora em rota p
   });
 });
 
-// A metade nova da regra 1: como o dado atravessa a fronteira da rota. Só `petId`/`id` viajam; o
-// registro sai do cache do React Query que a lista já preencheu.
 describe('MedicalRecordFormScreen (#404 regra 1, o dado atravessa por id + cache)', () => {
   beforeEach(() => {
     mockRecords = [record];
@@ -199,8 +186,6 @@ describe('MedicalRecordFormScreen (#404 regra 1, o dado atravessa por id + cache
     expect(screen.getByTestId('medical-record-title-input').props.value).toBe('');
   });
 
-  // O formulário NÃO nasce antes do registro chegar. Semear por `useEffect` depois da montagem
-  // sobrescreveria o que o tutor já digitou — num app de saúde, um dado clínico errado.
   it('em cold start (cache vazio, query em voo) espera o registro em vez de montar vazio', async () => {
     mockParams = { petId: 'pet-1', id: 'record-1' };
     mockRecords = [];

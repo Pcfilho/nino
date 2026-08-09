@@ -1,23 +1,4 @@
 #!/usr/bin/env node
-// O app não tem dark mode em lugar nenhum (zero `useColorScheme`/`dark:`/`Appearance`, todos os
-// tokens são da paleta clara — CLAUDE.md, tokens.js). `userInterfaceStyle: "automatic"` faz o
-// UIKit seguir a aparência do SISTEMA mesmo assim, e quem paga a conta é a superfície nativa que
-// o JS não pinta: os nove formSheet nativos (_layout.tsx) têm `contentStyle: { backgroundColor:
-// 'transparent' }` DE PROPÓSITO (docs/design/native-ios-liquid-glass.md:64-66 — o material vem
-// do sistema, não envolver em GlassView), então em dark o material do sheet nasce quase preto sob
-// texto grafite claro (#571, medido no TestFlight build 20: "bottomsheet está darkmode, não
-// consigo ler"). Esta cerca trava `userInterfaceStyle` em `"light"` até o dia em que o app tiver
-// paleta escura de verdade — aí ela deve ser reescrita para exigir o par completo (dark tokens +
-// telas testadas), não só apagada.
-//
-// A cerca tem DUAS metades porque o defeito tem duas metades. `app.json` é só a INTENÇÃO: quem o
-// UIKit lê em runtime é `UIUserInterfaceStyle` no Info.plist, que só existe depois do `expo
-// prebuild`. Como `ios/` é CNG e gitignorado, ele não acompanha o `app.json` — depois do #577
-// (que trocou `automatic` por `light`) o `ios/` local continuou com `Automatic` e o mesmo sheet
-// escuro voltou a reproduzir com a fonte de verdade JÁ CORRIGIDA, invisível para lint/test/CI
-// porque nada olhava o artefato gerado. A segunda metade fecha esse buraco: se o `ios/` existe e
-// está velho, o lint fica vermelho pedindo `npx expo prebuild -p ios` em vez de deixar o binário
-// mentir. Em CI e em clone novo não há `ios/` — nada a validar, a metade nativa se cala.
 const { existsSync, readdirSync, readFileSync } = require('node:fs');
 const path = require('node:path');
 
@@ -26,20 +7,15 @@ const APP_JSON_PATH = path.join(MOBILE_ROOT, 'app.json');
 const IOS_ROOT = path.join(MOBILE_ROOT, 'ios');
 
 const REQUIRED = 'light';
-// `withIosUserInterfaceStyle` (@expo/prebuild-config) mapeia light|dark|automatic para
-// Light|Dark|Automatic — o Info.plist é capitalizado, o app.json não.
 const REQUIRED_INFO_PLIST = 'Light';
 
-// Diretórios que o prebuild/CocoaPods criam dentro de `ios/` e que nunca são o alvo do app.
 const IOS_NON_APP_DIRS = new Set(['Pods', 'build']);
 
-/** Lê `UIUserInterfaceStyle` de um Info.plist XML. Devolve `null` quando a chave não existe. */
 function readUserInterfaceStyleFromInfoPlist(plistXml) {
   const match = plistXml.match(/<key>UIUserInterfaceStyle<\/key>\s*<string>([^<]*)<\/string>/);
   return match ? match[1] : null;
 }
 
-/** Caminhos de `ios/<Target>/Info.plist` gerados pelo prebuild. Vazio quando não há `ios/`. */
 function findGeneratedInfoPlists(iosRoot) {
   if (!existsSync(iosRoot)) return [];
 

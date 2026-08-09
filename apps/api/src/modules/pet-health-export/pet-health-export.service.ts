@@ -50,9 +50,6 @@ export class PetHealthExportService {
     if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
     const summary = await this.repo.findSummary(hashShareToken(token), this.now());
     if (!summary) return summary;
-    // Desde a #522 o avatar do pet é uma referência durável (`gs://…`), não uma URL. Quem abre o
-    // cartão compartilhado não tem como resolvê-la — entregar o `gs://` cru aqui seria publicar um
-    // link para uma imagem que não carrega. Mesma resolução que `PetsService` faz na leitura.
     const [photoUri, avatarUri] = await Promise.all([
       summary.pet.photoUri ? resolveDeliveryUrl(this.storage, summary.pet.photoUri) : null,
       summary.pet.avatarUri ? resolveDeliveryUrl(this.storage, summary.pet.avatarUri) : null,

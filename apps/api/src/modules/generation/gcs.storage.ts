@@ -1,6 +1,5 @@
 import type { StoragePort } from './storage.port';
 
-// Adapter real p/ fake-gcs-server (dev) / GCS (prod, mesma API JSON). Sem SDK — fetch cru.
 export class FakeGcsStorage implements StoragePort {
   private bucketReady: Promise<void> | null = null;
 

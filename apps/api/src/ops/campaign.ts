@@ -1,43 +1,3 @@
-/**
- * A alavanca operacional de geração (#399), em linha de comando.
- *
- * O pedido do Paulo, textual: *"reseta o limite diário, essa operação inclusive tem que ser fácil
- * de realizar do nosso lado, caso eu queira realizar estratégias de marketing no futuro."* Hoje
- * os tetos são env var do Cloud Run — mudá-los cria revisão nova, que é deploy com outro nome, e
- * exige alguém acordado com acesso ao console. Este script move a decisão para o banco.
- *
- * Sem rota HTTP, pelo mesmo critério do `spend:report`: isto move dinheiro real, e a proteção dele
- * é o acesso ao banco (Cloud SQL), não um token novo pendurado numa rota nova que ninguém vigia.
- *
- * Uso:
- *   pnpm api campaign status
- *   pnpm api campaign open --label "fim de semana de lançamento" --limit 200 --cap-usd 20 --hours 48
- *   pnpm api campaign open --label "teste do build 15" --limit 25 --cap-usd 3 --hours 2 --reset
- *   pnpm api campaign close [--reason "acabou a campanha"]
- *
- * Flags de `open`:
- *   --label       obrigatório. Como você reconhece a campanha depois.
- *   --limit       obrigatório. Teto GLOBAL de unidades/dia durante a janela (inteiro > 0). Só sobe:
- *                 valor abaixo do teto base é ignorado pelo servidor (apertar continua sendo
- *                 decisão de env, que passa por revisão).
- *   --cap-usd     obrigatório. Teto DURO de gasto da janela, em USD (mínimo 0,01). Atingido, a
- *                 campanha vira inerte sozinha e os tetos base voltam. Sem ele não há campanha:
- *                 alavanca de generosidade sem freio de custo é como a issue diz que ela nasce
- *                 errada.
- *   --hours       duração da janela (default 24, máximo 168 = 7 dias). Campanha sem fim é o teto
- *                 novo virando o normal.
- *   --reset       zera o contador do dia AGORA (não apaga job nenhum; adianta o início da
- *                 contagem). Vale só para hoje — amanhã 00:00 UTC a contagem volta ao normal.
- *   --regeracao   teto de regeração durante a janela (default: o da env). Também só sobe.
- *
- * NÃO existe `--reserva`: o teto efetivo de regeração é `min(regeração, global − reserva)`, então
- * subir a reserva APERTARIA a regeração — alavanca virando freio.
- *
- * Código de saída: 0 sucesso · 1 erro de uso, campanha já aberta, ou falha.
- *
- * PROPAGAÇÃO: cada instância viva do Cloud Run relê a campanha a cada
- * `GENERATION_CAMPAIGN_TTL_MS` (30s). Abrir ou fechar vale em no máximo um TTL — não é instantâneo.
- */
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
@@ -77,7 +37,6 @@ function usd(value: number): string {
   return `US$ ${value.toFixed(4)}`;
 }
 
-/** Flag que veio sem valor (`--limit --reset`) é erro de digitação, não flag booleana. */
 function readNumber(flags: Flags, name: string, options: { min: number; max?: number; integer?: boolean }): number {
   const raw = flags[name];
   if (raw === true) throw new UsageError(`--${name} veio sem valor`);
@@ -106,10 +65,6 @@ function limitLabel(value: number): string {
   return value === Number.MAX_SAFE_INTEGER ? 'sem teto (stub)' : String(value);
 }
 
-/**
- * De qual banco vieram estes números. O script roda da máquina do operador contra o Cloud SQL, e
- * confundir o banco local com produção é o erro mais fácil de cometer aqui.
- */
 function databaseLabel(config: ConfigService): string {
   const url = config.get<string>('DATABASE_URL', '');
   try {
@@ -127,9 +82,6 @@ async function printState(app: INestApplicationContext): Promise<void> {
   const mode = config.get<string>('GENERATION_MODE');
   out();
   out(`Tetos de geração — banco ${databaseLabel(config)}`);
-  // Os tetos BASE saem da env deste processo, não do banco: rodando da máquina do operador, eles
-  // podem não ser os do Cloud Run. Dizer isso em voz alta é mais barato que uma decisão de gasto
-  // tomada em cima do `.env` local.
   out(`  ⚠ os tetos BASE e GENERATION_MODE=${mode} vêm da env DESTA máquina; a campanha vem do banco.`);
   out(`  contagem do dia começa em: ${state.since.toISOString()}`);
   out(`  global:      base ${limitLabel(state.base.global)}  →  valendo ${limitLabel(state.limits.global)}`);
@@ -159,11 +111,6 @@ async function printState(app: INestApplicationContext): Promise<void> {
   }
 }
 
-/**
- * O gasto do MÊS, ao lado do gasto da janela. O cap da campanha protege a janela; o budget de
- * US$132/mês (#359) é mensal, e fechar uma campanha para abrir outra zera o acumulador dela — sem
- * este número, a sequência de campanhas fura o orçamento sem nenhum alarme local.
- */
 async function printSpend(app: INestApplicationContext, now: Date): Promise<void> {
   const { SpendRepository } = await import('../modules/spend/spend.repository');
   const spend = app.get(SpendRepository);
@@ -185,8 +132,6 @@ async function main(): Promise<number> {
     throw new UsageError(`comando desconhecido: ${command} (use status | open | close)`);
   }
   const flags = parseFlags(rest);
-  // Importado aqui dentro, e não no topo: carregar o AppModule valida a env, e uma env incompleta
-  // explodia como stack de ZodError antes de qualquer tratamento.
   const { AppModule } = await import('../app.module');
   const app = await NestFactory.createApplicationContext(AppModule);
   try {
@@ -222,7 +167,6 @@ async function main(): Promise<number> {
           dailyGlobalLimit,
           dailyRegenerationLimit: regeneration,
           hardCapUsd,
-          // O reset não apaga job: adianta o início da contagem do dia para AGORA.
           countsFrom: flags.reset === true ? now : null,
         },
         now,
@@ -250,7 +194,6 @@ async function main(): Promise<number> {
   }
 }
 
-// Só executa quando ESTE arquivo é o entrypoint (#459) — ver o mesmo guarda em `storage-sweep.ts`.
 if (require.main === module) {
   main()
     .then((code) => process.exit(code))

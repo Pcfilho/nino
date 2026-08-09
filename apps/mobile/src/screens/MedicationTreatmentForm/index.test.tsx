@@ -1,17 +1,11 @@
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'pt' }] }));
 
 let mockParams: { petId?: string; id?: string } = { petId: 'pet-1' };
-// As `jest.fn()` nascem DENTRO da fábrica de propósito: `babel-plugin-jest-hoist` sobe o
-// `jest.mock` acima dos imports, então uma referência a um `const` do módulo de teste é lida antes
-// de existir e o mock entrega `router: undefined`. Recuperamos as mesmas funções pelo import.
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn() },
   useLocalSearchParams: () => mockParams,
 }));
 
-// O estado da query é MUTÁVEL de propósito (docs/agents/cercas-de-teste.md): o defeito que a regra
-// 4 do padrão previne é TEMPORAL — "o formulário montou antes de o tratamento chegar". Um mock que
-// devolvesse a lista pronta e imutável apagaria a janela de carregamento junto com o defeito.
 const mockList: { data: unknown[] | undefined; isLoading: boolean; error: unknown } = {
   data: [],
   isLoading: false,
@@ -39,8 +33,6 @@ const mockRouter = { back: jest.mocked(router.back), push: jest.mocked(router.pu
 
 import { MedicationTreatmentFormScreen } from './index';
 
-// Conta nós de um tipo nativo na árvore de `toJSON()` — mesmo helper de `WeightCurve/index.test.tsx`
-// e `DateField.test.tsx` (RNTL v14 removeu UNSAFE_queryAllByType, não há test-utils no repo).
 function countNodes(tree: unknown, type: string): number {
   const nodes = Array.isArray(tree) ? tree : [tree];
   let total = 0;
@@ -102,7 +94,6 @@ describe('MedicationTreatmentFormScreen (#404 regra 1, o formulário de tratamen
 
     expect(screen.getByTestId('medication-name-input').props.value).toBe('Amoxicilina');
     expect(screen.getByTestId('medication-dosage-input').props.value).toBe('250mg');
-    // Duas linhas de horário, porque o tratamento tem dois — a lista de linhas também é semente.
     expect(screen.getByTestId('medication-time-1')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('medication-save'));
@@ -136,10 +127,6 @@ describe('MedicationTreatmentFormScreen (#404 regra 1, o formulário de tratamen
     expect(screen.queryByTestId('medication-form')).toBeNull();
   });
 
-  // A rota compartilha a `queryKey` com a agenda (`useMedications`), então um cold start pode fazer
-  // o FETCH acontecer aqui — e é o `reminderCopy` que decide se os lembretes de todos os tratamentos
-  // são reagendados quando ele responde (`useMedications.ts`). Chamar sem a copy deixaria os
-  // lembretes sem reagendar até o próximo fetch de verdade, sem sintoma nenhum na tela.
   it('passa a MESMA copy genérica de lembrete que a agenda passa — a queryKey é compartilhada', async () => {
     await render(<MedicationTreatmentFormScreen />);
 
@@ -149,10 +136,6 @@ describe('MedicationTreatmentFormScreen (#404 regra 1, o formulário de tratamen
     });
   });
 
-  // O escopo desta migração: SÓ o formulário virou rota. A navegação de dia é a lente da agenda de
-  // doses e o warm-up de permissão liga os lembretes da agenda inteira — arrastar qualquer um dos
-  // dois para cá daria ao formulário estado que ele não usa, e o warm-up ganharia uma segunda
-  // origem para o mesmo `source: 'medication-calendar'` que o #578/#589 acabou de consertar.
   it('não arrasta a navegação de dia nem o warm-up de permissão para a rota do formulário', async () => {
     const screen = await render(<MedicationTreatmentFormScreen />);
 
@@ -163,10 +146,6 @@ describe('MedicationTreatmentFormScreen (#404 regra 1, o formulário de tratamen
   });
 });
 
-// #249 → #404 (regra 3): a cerca original provava que o `TextInput` de horários não CONCATENAVA por
-// nascer vazio. Essa prova morreu com o próprio campo — a regra 3 tira o texto livre de cena e
-// substitui por uma LISTA de linhas com picker nativo. A classe do defeito deixa de existir por
-// CONSTRUÇÃO: não há mais `onChangeText` de texto livre pra concatenar em cima.
 describe('MedicationTreatmentFormScreen (#249, herança: horário não nasce mais de texto livre)', () => {
   beforeEach(reset);
 
@@ -177,9 +156,6 @@ describe('MedicationTreatmentFormScreen (#249, herança: horário não nasce mai
   });
 });
 
-// #404 (padrão canônico de formulário) — as cercas que moravam em `MedicationCalendar/index.test.tsx`
-// e atravessaram com o formulário. Cada `it` prova UMA regra da issue pelo COMPORTAMENTO, não pela
-// existência de um elemento qualquer.
 describe('MedicationTreatmentFormScreen (#404, formulário canônico)', () => {
   beforeEach(reset);
 
@@ -187,9 +163,6 @@ describe('MedicationTreatmentFormScreen (#404, formulário canônico)', () => {
     const screen = await render(<MedicationTreatmentFormScreen />);
 
     const row = screen.getByTestId('medication-time-0');
-    // Mesma prova de `TimeField.test.tsx`: só o widget nativo de VERDADE (RNDateTimePicker) tem
-    // uma prop `mode` — um TextInput não tem. `mode="time"` confirma que é o `TimeField` (peça
-    // irmã do `DateField`, não o mesmo componente com uma prop de modo).
     expect(row.props.mode).toBe('time');
     expect(screen.queryByTestId('medication-time-1')).toBeNull();
     expect(screen.queryByTestId('medication-time-remove-0')).toBeNull();
@@ -202,29 +175,21 @@ describe('MedicationTreatmentFormScreen (#404, formulário canônico)', () => {
     expect(screen.getByTestId('medication-time-1')).toBeTruthy();
     expect(screen.getByTestId('medication-time-remove-0')).toBeTruthy();
 
-    // Muda a linha 1 pra um valor reconhecível e remove a linha 0 — se a remoção embaralhasse a
-    // lista por posição em vez de por item, a linha 1 original perderia o valor que acabou de
-    // ganhar, ou o índice 1 continuaria existindo (a lista não teria encolhido de verdade).
     await fireEvent(screen.getByTestId('medication-time-1'), 'change', {
       nativeEvent: { timestamp: new Date(2026, 0, 1, 13, 30).getTime() },
     });
     await fireEvent.press(screen.getByTestId('medication-time-remove-0'));
 
-    // O `Picker` do iOS (`datetimepicker.ios.js`) NÃO repassa `value` pro componente nativo — ele
-    // repassa `date` já em milissegundos (`dateToMilliseconds(value)`); é esse o prop que dá pra
-    // ler de volta aqui.
     const remainingFirstRow = new Date(screen.getByTestId('medication-time-0').props.date as number);
     expect(remainingFirstRow.getHours()).toBe(13);
     expect(remainingFirstRow.getMinutes()).toBe(30);
     expect(screen.queryByTestId('medication-time-1')).toBeNull();
-    // Piso de novo: só sobrou 1 linha, o botão de remover some outra vez.
     expect(screen.queryByTestId('medication-time-remove-0')).toBeNull();
   });
 
   it('regra 3/8 — "adicionar" some no teto de 8 horários (amarração de `MEDICATION_TIMES_MAX`)', async () => {
     const screen = await render(<MedicationTreatmentFormScreen />);
 
-    // Já nasce com 1 linha (piso) — faltam 7 pra chegar em 8.
     for (let i = 0; i < 7; i += 1) {
       await fireEvent.press(screen.getByTestId('medication-time-add'));
     }
@@ -252,8 +217,6 @@ describe('MedicationTreatmentFormScreen (#404, formulário canônico)', () => {
 
     await fireEvent.press(screen.getByTestId('medication-time-add'));
 
-    // medication-time-0 nasce em '08:00'; força medication-time-1 pro MESMO horário — mesmo
-    // formato de evento cru do SO usado em `TimeField.test.tsx` (nativeEvent.timestamp).
     await fireEvent(screen.getByTestId('medication-time-1'), 'change', {
       nativeEvent: { timestamp: new Date(2026, 0, 1, 8, 0).getTime() },
     });
@@ -271,10 +234,6 @@ describe('MedicationTreatmentFormScreen (#404, formulário canônico)', () => {
   it('regra 2 — o início do tratamento não é mais um TextInput de texto livre', async () => {
     const screen = await render(<MedicationTreatmentFormScreen />);
 
-    // Reverta `startsAt` pro TextInput antigo e esta conta sobe pra 5 (nome, dose, início,
-    // término, orientações) — a cerca não afirma "existe um campo de início", afirma que ele
-    // não é MAIS um TextInput. `endsAt` (opcional) segue TextInput por DECISÃO DO DONO de
-    // 26/07/2026 — mesma decisão do `nextDueAt` em VaccinationWallet.
     expect(countNodes(screen.toJSON(), 'TextInput')).toBe(4);
     expect(screen.getByTestId('medication-start-input').props.mode).toBe('date');
   });
@@ -287,10 +246,6 @@ describe('MedicationTreatmentFormScreen (#404, formulário canônico)', () => {
     await fireEvent.changeText(screen.getByTestId('medication-instructions-input'), 'a'.repeat(501));
     await fireEvent.press(screen.getByTestId('medication-save'));
 
-    // `…-instructions-input-error` e não `…-instructions-error`: o erro deixou de ser um
-    // `FieldError` solto ao lado do campo e passou a ser a fatia de erro do próprio `TextField`
-    // (`padroes-de-tela.md` §6), que deriva o testID do campo. O erro de HORÁRIOS logo acima segue
-    // `medication-times-error`: ele é do grupo de linhas, não de um campo de texto.
     const fieldError = screen.getByTestId('medication-instructions-input-error');
     expect(fieldError.props.children).toBe('As orientações não podem passar de 500 caracteres.');
     expect(fieldError.props.className).toContain('accent');
@@ -301,8 +256,6 @@ describe('MedicationTreatmentFormScreen (#404, formulário canônico)', () => {
   it('regra 7 — corrigir o campo some com o erro daquele campo', async () => {
     const screen = await render(<MedicationTreatmentFormScreen />);
 
-    // "Salvar" fica desabilitado até nome/dose existirem — sem isso o toque nem chega em
-    // `save()` e a tela nunca roda a validação que a cerca quer provar.
     await fireEvent.changeText(screen.getByTestId('medication-name-input'), 'Amoxicilina');
     await fireEvent.changeText(screen.getByTestId('medication-dosage-input'), '250mg');
     await fireEvent.changeText(screen.getByTestId('medication-instructions-input'), 'a'.repeat(501));

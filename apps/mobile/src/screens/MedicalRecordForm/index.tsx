@@ -42,10 +42,6 @@ const today = () => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 };
 
-// #404 (regra 2): `occurredAt` era `''` — placeholder legítimo pro TextInput livre que existia
-// antes, mas o `DateField` (picker nativo) não representa "sem data": o widget do SO sempre
-// mostra um dia. `today()` é o mesmo valor inicial que o piloto (WeightCurve) usa pelo mesmo
-// motivo — consequência de trocar pra picker nativo, não uma escolha de UX nova.
 const emptyForm: CreateMedicalRecordInput = {
   type: 'exam',
   title: '',
@@ -60,15 +56,6 @@ function selectionHaptic() {
   if (process.env.EXPO_OS === 'ios') void Haptics.selectionAsync();
 }
 
-// #404 (regra 1, decisão do Paulo de 26/07/2026 — PUSH, e o canon foi emendado junto):
-// o formulário de registro médico é ROTA PRÓPRIA, empurrada dentro do stack da tab Saúde. A lista
-// (`/medical-history`) volta a ser só lista, e o gesto de sair daqui é o "voltar" nativo.
-//
-// Como o dado atravessa: só `petId` e `id` viajam por params. O registro em si é lido do MESMO
-// cache do React Query que a lista já preencheu (`useMedicalRecords`), então não há segunda fonte
-// de verdade nem cópia serializada que envelheça. E não há caminho de VOLTA a construir: as
-// mutações invalidam a lista (`useMedicalRecords.ts`, `onSuccess`), então a lista já está
-// atualizada quando o "voltar" a revela.
 export function MedicalRecordFormScreen() {
   const { t } = useTranslation();
   const { petId = '', id } = useLocalSearchParams<{ petId?: string; id?: string }>();
@@ -176,8 +163,6 @@ function MedicalRecordForm({ petId, record }: { petId: string; record: MedicalRe
   };
 
   const save = async () => {
-    // #404 (regra 8): valida contra o MESMO schema Zod que a API usa, em vez de reimplementar
-    // limite de caracteres na tela.
     const parsed = createMedicalRecordSchema.safeParse(form);
     if (!parsed.success) {
       const next: FieldErrors = {};

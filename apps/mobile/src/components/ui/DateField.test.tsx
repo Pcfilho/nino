@@ -8,9 +8,6 @@ import '@/i18n';
 
 import { DateField } from './DateField';
 
-// Conta nós de um tipo nativo na árvore de `toJSON()` — o RNTL v14 removeu UNSAFE_queryAllByType
-// (mesmo helper de `src/__tests__/capture.test.tsx`, duplicado aqui por não haver test-utils
-// compartilhado no repo).
 function countNodes(tree: unknown, type: string): number {
   const nodes = Array.isArray(tree) ? tree : [tree];
   let total = 0;
@@ -23,13 +20,6 @@ function countNodes(tree: unknown, type: string): number {
   return total;
 }
 
-// #404 (regra 2 do formulário canônico, decisão do Paulo 2026-07-26): o campo de data das 6
-// telas era um `TextInput` de texto livre (WeightCurve:110 era um dos apontados na issue). A
-// primeira versão desta cerca provava só "não é TextInput" — o Paulo apontou que isso deixava
-// passar um calendário desenhado à mão (UI sem gate, mesmo defeito por outro caminho, só
-// escondido atrás da palavra "picker"). Agora ela prova o widget de VERDADE: no iOS, o próprio
-// `@react-native-community/datetimepicker` (`RNDateTimePicker`, `display="compact"`); no
-// Android, a chamada real a `DateTimePickerAndroid.open`.
 describe('DateField (#404, regra 2: widget nativo de verdade, não calendário desenhado à mão)', () => {
   const realPlatformOS = Platform.OS;
 
@@ -63,9 +53,6 @@ describe('DateField (#404, regra 2: widget nativo de verdade, não calendário d
         <DateField testID="date-field" label="Data" value="2026-07-20" onChange={onChange} />
       );
 
-      // A própria lib (`datetimepicker.ios.js`) recebe um evento nativo cru com `nativeEvent.
-      // timestamp`, não um `Date` pronto — simula exatamente esse formato, não uma forma que a
-      // gente inventou pra facilitar o teste.
       await fireEvent(screen.getByTestId('date-field'), 'change', {
         nativeEvent: { timestamp: new Date(2026, 6, 15).getTime() },
       });
@@ -79,8 +66,6 @@ describe('DateField (#404, regra 2: widget nativo de verdade, não calendário d
         <DateField testID="date-field" label="Data" value="2026-07-20" onChange={onChange} />
       );
 
-      // `onPickerDismiss` é o evento nativo separado que a lib dispara ao fechar sem escolher —
-      // ela mesma sintetiza `type: 'dismissed'` internamente e chama nosso onChange com isso.
       await fireEvent(screen.getByTestId('date-field'), 'pickerDismiss');
 
       expect(onChange).not.toHaveBeenCalled();

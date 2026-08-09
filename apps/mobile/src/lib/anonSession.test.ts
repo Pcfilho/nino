@@ -9,9 +9,6 @@ jest.mock('expo-secure-store', () => ({
 
 import type { getAnonSessionId as GetAnonSessionId } from './anonSession';
 
-// `cached` vive no closure do módulo — precisa de um require() novo por teste (não só
-// jest.resetModules(), que não afeta o binding estático já resolvido) pra provar
-// persistência vs. cache em memória de forma isolada.
 function freshGetAnonSessionId(): typeof GetAnonSessionId {
   jest.resetModules();
   return require('./anonSession').getAnonSessionId;

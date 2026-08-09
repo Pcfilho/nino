@@ -11,8 +11,6 @@ describe('resolveGenerationHttpTimeoutMs', () => {
   });
 
   it('cai no default para um valor não-numérico ou não-positivo, em vez de virar NaN/0', () => {
-    // Um `NaN`/`0` aqui viraria um `setTimeout` que dispara na hora (0) ou nunca dispara (NaN) —
-    // os dois piores desfechos possíveis pra um teto de tempo.
     expect(resolveGenerationHttpTimeoutMs('não é número')).toBe(DEFAULT_GENERATION_HTTP_TIMEOUT_MS);
     expect(resolveGenerationHttpTimeoutMs('0')).toBe(DEFAULT_GENERATION_HTTP_TIMEOUT_MS);
     expect(resolveGenerationHttpTimeoutMs('-100')).toBe(DEFAULT_GENERATION_HTTP_TIMEOUT_MS);
@@ -51,10 +49,6 @@ describe('isDeliberateAbort', () => {
   });
 
   it('NÃO reconhece `AbortSignal.timeout()` — ele aborta com TimeoutError, não AbortError', () => {
-    // Documenta por que `withNetworkTimeout` usa `AbortController` manual em vez da API mais nova
-    // (comentário em `http-timeout.ts`): se este teste um dia falhar porque o runtime mudou o nome,
-    // o guard de retry da #491 (recraft.ts) silenciosamente pararia de distinguir "desistimos de
-    // propósito" de "falha transitória", e voltaria a repetir o próprio teto.
     const err = new DOMException('timeout', 'TimeoutError');
     expect(isDeliberateAbort(err)).toBe(false);
   });

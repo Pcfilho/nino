@@ -146,8 +146,6 @@ describe('PetExpression + rating contracts', () => {
     expect(failed.requestId).toBe('019c83a8-f54d-7000-8000-000000000001');
   });
 
-  // O mobile mocka contra estes códigos. Se a API ganhar uma causa de falha nova e ninguém
-  // atualizar a lista compartilhada, o mock continua verde e a tela real cai no genérico.
   it('todo motivo de QC da API está no conjunto compartilhado de erros do job', () => {
     for (const reason of GENERATION_QC_FAILURE_REASONS) {
       expect(GENERATION_JOB_ERROR_CODES).toContain(reason);
@@ -161,7 +159,6 @@ describe('PetExpression + rating contracts', () => {
       expect(GENERATION_JOB_ERROR_CODES).toContain(code);
       expect(isGenerationGuardErrorCode(code)).toBe(true);
     }
-    // O balde continua existindo — e continua NÃO sendo acionável pelo usuário.
     expect(isGenerationGuardErrorCode('generation_failed')).toBe(false);
     expect(isGenerationGuardErrorCode('qc_missing_alpha')).toBe(false);
     expect(isGenerationGuardErrorCode(null)).toBe(false);

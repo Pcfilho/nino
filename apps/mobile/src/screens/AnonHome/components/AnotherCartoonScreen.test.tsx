@@ -1,16 +1,5 @@
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'pt' }] }));
 
-// ============================================================================================
-// #347 · spec-06 §9.6/§11.6 — a CERCA de ordem do sheet "Fazer outro", agora como ROTA (#508).
-//
-// A pergunta "de quem" tem que vir ANTES da pergunta "por quê", e a UI de motivo tem que estar
-// AUSENTE até o ramo "do mesmo pet" ser escolhido — ausente por completo no ramo "de outro pet"
-// (decisão recusada §11.6: abrir com "não gostou?" planta insatisfação que não existia).
-//
-// Como rota (não mais componente `visible`), a tela não recebe callback: a escolha é gravada em
-// `useSheetReturnStore.anotherCartoonAction` antes do `router.back()` — quem navega pra captura é
-// a casa anônima, no próprio foco (ver `AnonHome/index.test.tsx`).
-// ============================================================================================
 
 const mockRouterBack = jest.fn();
 jest.mock('expo-router', () => ({
@@ -22,8 +11,6 @@ jest.mock('@/lib/analytics', () => ({
   trackWithSession: (...args: unknown[]) => mockTrack(...args),
 }));
 
-// #574: inset de baixo NÃO-TRIVIAL (não 0, e diferente do `pb-8` do shell) — é o que permite provar
-// que o conteúdo soma o inset em vez de medir a distância até a borda do sheet.
 const INSETS = { top: 47, right: 0, bottom: 34, left: 0 };
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => INSETS,
@@ -104,7 +91,6 @@ describe('AnotherCartoonScreen — DE QUEM antes de POR QUÊ (§9.6 / §11.6)', 
     });
     expect(mockTrack).toHaveBeenCalledWith('another_cartoon_subject', { subject: 'same_pet' });
     expect(mockTrack).not.toHaveBeenCalledWith('multi_pet_signal', expect.anything());
-    // Ainda não confirmou o motivo: a rota não fechou.
     expect(mockRouterBack).not.toHaveBeenCalled();
   });
 
@@ -126,10 +112,6 @@ describe('AnotherCartoonScreen — DE QUEM antes de POR QUÊ (§9.6 / §11.6)', 
     expect(mockRouterBack).toHaveBeenCalled();
   });
 
-  // #574 pela porta do "fazer outro". Os DOIS passos são cercados porque cada um tem o próprio
-  // rodapé: o `pb-8` do passo de quem media até a BORDA do sheet, e o passo do motivo terminava no
-  // `pb-6` do `CartoonReasonStep` — nos dois casos a última ação nascia sob o home indicator.
-  // Aritmética contra o inset MOCKADO (34): um `pb-8` de volta dá 32 e reprova.
   it.each([
     ['de quem', 'another-cartoon-subject', false],
     ['do motivo', 'another-cartoon-reason-sheet', true],

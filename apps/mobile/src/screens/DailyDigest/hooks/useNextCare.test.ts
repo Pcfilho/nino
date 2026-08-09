@@ -37,8 +37,6 @@ describe('próximo cuidado — o mais próximo no tempo, seja dose ou vacina (sp
   it('a vacina vence quando a próxima dose só cai amanhã', () => {
     const next = nextCareFrom([medication()], [immunization('2026-07-30')], NOW);
 
-    // A dose das 08:00 de hoje já passou, então a próxima é 30/07 às 08:00; a vacina do dia 30
-    // começa à meia-noite e chega antes.
     expect(next).toEqual({ kind: 'immunization', name: 'V10', at: new Date(2026, 6, 30) });
   });
 

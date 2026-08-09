@@ -1,20 +1,6 @@
-// #404 (regra 1, decisão do Paulo de 26/07/2026 — PUSH, rota própria): as telas de formulário
-// deixam de ser estado local da lista e passam a ser ROTA. Esta cerca prova a metade que os testes
-// de componente não alcançam: que existe um MÓDULO DE ROTA, sob `src/app/(tabs)/(health)/`, cujo
-// default export renderiza o formulário. Um componente de formulário perfeito e sem arquivo de rota
-// passaria nos testes de `screens/` e continuaria inalcançável para o tutor.
-//
-// Por que este arquivo mora em `src/__tests__/` e não ao lado da rota: `scripts/check-route-test-`
-// `files.js` reprova qualquer `*.test.tsx` dentro de `src/app/` — o `require.context` do Expo Router
-// não filtra testes, e o arquivo entraria no bundle de produção (#234). O import é pelo alias
-// `@/app/...`, mesmo padrão de `app-index.test.tsx`.
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'pt' }] }));
 
 let mockParams: { petId?: string; id?: string; coreVaccineKey?: string } = { petId: 'pet-1' };
-// As `jest.fn()` nascem DENTRO da fábrica de propósito: `babel-plugin-jest-hoist` sobe o `jest.mock`
-// acima dos imports, então uma referência a um `const` do módulo de teste é lida antes de existir e
-// o mock entrega `router: undefined` (medido aqui: "Cannot read properties of undefined (reading
-// 'push')"). Recuperamos as mesmas funções pelo próprio import, abaixo.
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn() },
   useLocalSearchParams: () => mockParams,
@@ -196,8 +182,6 @@ describe('as rotas de formulário existem e renderizam o formulário (#404 regra
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
-  // A sexta e última das telas do #404 — e a única fora do stack de Saúde: o cadastro do pet mora
-  // no grupo `(pet-profile)`, com a lista dele.
   it('/pet-profile-form renderiza o cadastro do pet e salva por ele', async () => {
     const screen = await render(<PetProfileFormRoute />);
 
@@ -213,17 +197,9 @@ describe('as rotas de formulário existem e renderizam o formulário (#404 regra
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
-  // O teste de grafo (`saude-tab-stack-navigation.test.tsx`) monta as rotas a partir de um MAPA
-  // escrito à mão — ele prova o comportamento dada a posição, não a posição. Esta asserção fecha
-  // esse vão lendo o disco: o arquivo está no grupo `(health)` (balde 2, a barra de tabs
-  // sobrevive) e NÃO na raiz de `app/`, que é onde um sheet moraria e é a assinatura do defeito
-  // que a §3.1 do doc manda grepar.
   it('as seis rotas de formulário moram no stack da tab DONA da lista, não na raiz de app/ (onde um sheet moraria)', () => {
     const APP = path.join(__dirname, '..', 'app');
 
-    // O grupo é parte da asserção: cada formulário mora no stack da tab DONA da lista dele — as
-    // cinco de Saúde em `(health)`, o cadastro do pet em `(pet-profile)`. Um formulário no grupo
-    // errado empurraria dentro da tab errada, e nenhum teste de componente veria isso.
     const grupoPorRota: Record<string, string> = {
       'weight-entry': '(health)',
       'medical-record': '(health)',
@@ -238,14 +214,9 @@ describe('as rotas de formulário existem e renderizam o formulário (#404 regra
     for (const [nome, grupo] of Object.entries(grupoPorRota)) {
       expect(fs.existsSync(path.join(APP, '(tabs)', grupo, `${nome}.tsx`))).toBe(true);
       expect(fs.existsSync(path.join(APP, `${nome}.tsx`))).toBe(false);
-      // A ausência no OUTRO grupo é o que torna o mapa acima carregável de verdade: sem ela, uma
-      // CÓPIA da rota no grupo errado (duas rotas com o mesmo nome, em stacks diferentes) passaria
-      // — medido, foi o único caso em que esta cerca nasceu verde contra a mutação.
       expect(fs.existsSync(path.join(APP, '(tabs)', outroGrupo(grupo), `${nome}.tsx`))).toBe(false);
     }
 
-    // CONTROLE POSITIVO: sem ele o `toBe(false)` acima é verde com uma sonda quebrada (caminho
-    // errado devolve `false` para tudo, sempre). `share-format.tsx` é um sheet de verdade na raiz.
     expect(fs.existsSync(path.join(APP, 'share-format.tsx'))).toBe(true);
     expect(fs.existsSync(path.join(APP, '(tabs)', '(health)', 'weights.tsx'))).toBe(true);
     expect(fs.existsSync(path.join(APP, '(tabs)', '(pet-profile)', 'pet-profile.tsx'))).toBe(true);

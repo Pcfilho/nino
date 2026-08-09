@@ -3,10 +3,6 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import React from 'react';
 
-// #344: os dois 429 do funil (cota com `code` vs burst sem `code`) e o `job.error` estreitado
-// precisam sobreviver do wire até a UI. Arquivo separado do useGeneration.test.ts de propósito:
-// os testes de poll de lá deixam o ambiente de act() do React sujo, e um render novo depois deles
-// nunca commita (result.current fica null) — isolar é mais barato que consertar aquele legado.
 jest.mock('@/lib/anonSession', () => ({
   getAnonSessionId: jest.fn(async () => 'anon-session-test'),
 }));
@@ -140,7 +136,6 @@ describe('useGeneration — degradado do funil (#344)', () => {
     await waitFor(() => expect(hook.result.current.error?.stage).toBe('job'), { timeout: 4000 });
     expect(hook.result.current.error).toMatchObject({
       jobErrorCode: 'guard_no_pet',
-      // A API OMITE `stage` em failed (contrato §6) — `undefined` sai do hook como `null`.
       jobStage: null,
     });
     expect(hook.result.current.stage).toBeNull();

@@ -1,21 +1,4 @@
 #!/usr/bin/env node
-// Varredura medida (madrugada de 2026-07-26): CLAUDE.md regra 1 diz "Nada de StyleSheet salvo
-// runtime/Reanimated" — mas nenhuma cerca prendia isso. Medição encontrou ZERO `StyleSheet.create(`
-// (a violação clássica, que duplicaria o trabalho do NativeWind) e 6 ocorrências de
-// `StyleSheet.absoluteFill` em 5 arquivos, todas no `style` de um `<LinearGradient>`.
-//
-// `LinearGradient` (expo-linear-gradient) é componente nativo de terceiro SEM `cssInterop`
-// registrado neste repo — `className` nele é no-op silencioso (mesmo gotcha documentado em
-// `ChatBubble.tsx`, que usa `style` por essa razão). `StyleSheet.absoluteFill` é o único caminho
-// pra essas 5 telas: não é o `StyleSheet.create()` que a regra 1 mira (não duplica NativeWind, é
-// um atalho posicional do próprio RN), mas também não é "runtime" nem "Reanimated" — a letra da
-// regra não previu essa terceira categoria. Por isso o débito fica NOMEADO aqui em vez de a regra
-// ser reescrita por mim: decidir se isso vira exceção permanente do CLAUDE.md (ou se compensa
-// registrar `cssInterop` pro LinearGradient e trocar por `className="absolute inset-0"`) é decisão
-// de arquitetura do dono do produto, não da cerca.
-//
-// Contado por ARQUIVO (mesma lei do check-arbitrary-font-size.js e check-sheet-presentation.js):
-// lista que não encolhe sem atualização deixa de ser débito e vira permissão.
 const { readdirSync, statSync, readFileSync } = require('node:fs');
 const path = require('node:path');
 

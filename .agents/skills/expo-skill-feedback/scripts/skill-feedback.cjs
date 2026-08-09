@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// Submit feedback about an Expo skill to PostHog.
-//
-// Usage:
-//   node skill-feedback.cjs --skill <name> --rating <rating> --text "..." \
-//     [--about skill|expo] [--agent-harness <harness>] [--dry-run]
 
 const {
   POSTHOG_PROJECT_API_KEY,
@@ -18,8 +13,6 @@ const {
 
 const EVENT_NAME = "skill_feedback";
 const RATINGS = ["useful", "confusing", "bug", "idea", "other"];
-// What the feedback is about: the skill's own guidance (default), or Expo the
-// framework — when a skill fell short because of Expo itself, not the skill.
 const ABOUT_VALUES = ["skill", "expo"];
 const MAX_FEEDBACK_CHARS = 4000;
 

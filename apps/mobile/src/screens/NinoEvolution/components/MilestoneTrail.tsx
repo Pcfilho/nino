@@ -11,13 +11,6 @@ export interface MilestoneTrailProps {
   testID?: string;
 }
 
-/**
- * A trilha 1/7/21/50 (spec-08/contrato de evolução) — e a tradução em layout da ADR 0007
- * regra 1: ela só ANDA. Nada aqui esvazia, zera ou fica vermelho quando o tutor some; o degrau
- * conquistado permanece conquistado, e o que falta é lido como distância, nunca como dívida.
- *
- * Por isso também não há barra de progresso: barra é a forma que o olho lê como "pode voltar".
- */
 export function MilestoneTrail({
   careCount,
   nextMilestone,

@@ -27,9 +27,6 @@ describe('apiRequest — correlação de sessão (#403)', () => {
     await apiRequest('/pets', 'clerk-token');
 
     const [, init] = (mockFetch as jest.Mock).mock.calls[0] as [string, RequestInit];
-    // Assertivo no ARGUMENTO passado ao fetch — não numa chamada de SDK mockada: prova que o
-    // header de verdade chega na requisição, não só que uma função foi "chamada" (cercas de
-    // teste, doc §ponto-cego).
     expect(init.headers).toMatchObject({
       [ANON_SESSION_HEADER]: 'anon-session-test',
       Authorization: 'Bearer clerk-token',

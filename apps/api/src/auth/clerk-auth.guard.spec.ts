@@ -79,11 +79,6 @@ describe('ClerkAuthGuard aviso de cerca inerte (#128)', () => {
     return new ClerkAuthGuard(config, users, reflector);
   }
 
-  /**
-   * `authorizedParties` é defesa em profundidade contra token emitido para outra origem da MESMA
-   * instância Clerk. Sem a env, o parâmetro vai `undefined` e a Clerk não checa o `azp` — a cerca
-   * existe no código e não existe em produção. MEDI que a env não está no Cloud Run.
-   */
   it('avisa no boot quando a verificação está ligada mas o azp não é validado', () => {
     const instance = guard({ CLERK_SECRET_KEY: 'sk_test', CLERK_AUTHORIZED_PARTIES: undefined });
     const warn = jest.spyOn(instance['logger'], 'warn').mockImplementation(() => undefined);

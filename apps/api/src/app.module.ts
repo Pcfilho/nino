@@ -31,8 +31,6 @@ import { StorageRetentionModule } from './modules/storage-retention/storage-rete
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
-    // Um único registro global: os guards selecionam somente seu bucket nomeado via
-    // @SkipThrottle, mantendo os knobs de custo de geração e Dr. Pet independentes.
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -54,13 +52,7 @@ import { StorageRetentionModule } from './modules/storage-retention/storage-rete
     LoggerModule.forRoot({
       pinoHttp: {
         genReqId: createPinoRequestId,
-        // #403: expõe a anon_session_id do device como campo de TOPO em toda linha de log da
-        // requisição (inclusive nas que `request.log.error(...)` emite dentro de handlers) — é
-        // a mesma id que já vira tag no Sentry, então uma sessão do device do Paulo fica
-        // rastreável nos dois sistemas por um id só. `anonSessionIdLogProps` extrai só esse
-        // campo (nunca `req.headers` inteiro) — ver a trava de privacidade no próprio arquivo.
         customProps: (req) => anonSessionIdLogProps(req),
-        // Redact de PII/segredo — nunca logar token/cookie (eixo 9).
         redact: [
           'req.headers.authorization',
           'req.headers.cookie',
@@ -88,7 +80,6 @@ import { StorageRetentionModule } from './modules/storage-retention/storage-rete
     SpendModule,
   ],
   controllers: [HealthController],
-  // Validação Zod global: todo DTO criado com createZodDto é validado (eixo 4).
   providers: [
     { provide: APP_GUARD, useClass: ClerkAuthGuard },
     { provide: APP_PIPE, useClass: ZodValidationPipe },

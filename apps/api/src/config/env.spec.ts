@@ -59,9 +59,6 @@ describe('generation budget env', () => {
     })).toThrow('must not exceed global limit minus acquisition reserve');
   });
 
-  // #111: o default do balde Pro (20) NÃO abre headroom sozinho — com os defaults de
-  // acquisitionReserve/regeneration (15/10) e o global default (25), a conta dá zero. Subir só
-  // este número não muda nada em produção até o global subir junto (comentário no schema).
   it('define o teto do set completo Pro sem herdar o global por omissão', () => {
     const env = validateEnv({ APP_CHECK_ENABLED: 'false' });
     expect(env.GENERATION_DAILY_PRO_FULL_LIMIT).toBe(20);
@@ -69,11 +66,6 @@ describe('generation budget env', () => {
 });
 
 describe('validateEnv GENERATION_TEST_HOOKS_ENABLED (#510)', () => {
-  // O atalho de teste que força cada 429 do funil só pode existir fora de produção — é um
-  // gatilho de negação de serviço sob controle do cliente. Este bloco prova a metade que o
-  // `generation-force-throttle.guard.spec.ts` NÃO consegue provar sozinho: que o boot inteiro
-  // recusa a combinação perigosa, e não só que o guard se comporta bem quando alguém lembra de
-  // configurar certo.
   it('default é false e o boot aceita normalmente', () => {
     expect(validateEnv({ APP_CHECK_ENABLED: 'false' }).GENERATION_TEST_HOOKS_ENABLED).toBe(false);
   });
@@ -123,15 +115,12 @@ describe('Dr. Pet monetization defaults', () => {
 });
 
 describe('storage emulator env', () => {
-  // O default vazado (env.ts) sequestrava o GCS autenticado; a ausência do default fecha o
-  // acidente, e estas regras fecham o deliberado — o SDK lê a var no construtor.
   const productionBase = {
     NODE_ENV: 'production',
     APP_CHECK_ENABLED: 'true',
     FIREBASE_PROJECT_ID: 'nino-production',
     CLERK_JWT_KEY: 'test-public-key',
     STORAGE_DRIVER: 'gcs',
-    // Obrigatória em produção desde que se mediu o link de carteira nascendo em `localhost`.
     PUBLIC_API_ORIGIN: 'https://api.nino.app',
   };
 
@@ -160,17 +149,11 @@ describe('storage emulator env', () => {
 });
 
 describe('validateEnv DRPET_MODEL', () => {
-  /**
-   * Antes, `DRPET_MODEL` era `z.string()`: qualquer valor passava, o serviço subia inteiro e o
-   * defeito só aparecia como 503 na primeira pergunta de um tutor ao Dr. Pet — lido como falha da
-   * IA, não como configuração errada. Erro de config tem que matar o boot (#360).
-   */
   it('recusa o boot com um ID que não está na allowlist do registry', () => {
     expect(() => validateEnv({ DRPET_MODEL: 'gemini-3.1-pro' })).toThrow();
   });
 
   it('aceita o default e mantém o rollback Anthropic disponível', () => {
-    // APP_CHECK_ENABLED=false só para isolar este eixo: ligado, ele exige FIREBASE_PROJECT_ID.
     expect(validateEnv({ APP_CHECK_ENABLED: 'false' })).toMatchObject({
       DRPET_MODEL: 'gemini-3-flash-preview',
     });
@@ -181,10 +164,6 @@ describe('validateEnv DRPET_MODEL', () => {
 });
 
 describe('validateEnv PUBLIC_API_ORIGIN', () => {
-  // O consumidor é UM: o link público da carteira de saúde do pet. Em produção a var não estava
-  // setada no Cloud Run (medido em 2026-07-25) e o default de desenvolvimento vazava para o link
-  // que o tutor recebe — QR apontando para `http://localhost:8080`, que nunca abriria. Mesmo
-  // defeito do #402: default de dev que mata em silêncio quando chega em produção.
   const productionBase = {
     NODE_ENV: 'production',
     APP_CHECK_ENABLED: 'true',

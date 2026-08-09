@@ -3,8 +3,6 @@ import type { ReactElement } from 'react';
 
 import { Text } from './Text';
 
-// Aconchego Morno (#223): Quicksand nos headings/ênfase, Nunito Sans no corpo — resolvido por
-// PESO (font-bold/font-semibold no className), não por tamanho. Ver Text.tsx pro porquê.
 describe('Text (#223 — resolução automática de fontFamily por peso)', () => {
   it('sem peso explícito: Nunito Sans Regular (corpo)', async () => {
     const { getByText } = await render(<Text>Oi</Text>);
@@ -42,8 +40,6 @@ describe('Text (#223 — resolução automática de fontFamily por peso)', () =>
   });
 });
 
-// docs/design/padroes-de-tela.md §4: cinco grafias para "isto é um título" coexistiam porque o
-// Text aceitava qualquer className e não oferecia papel nenhum.
 describe('Text — role tipográfico (padroes-de-tela.md §4)', () => {
   const classNameDe = async (node: ReactElement) => {
     const { getByText } = await render(node);
@@ -64,16 +60,12 @@ describe('Text — role tipográfico (padroes-de-tela.md §4)', () => {
     }
   });
 
-  // `caption` é o único role que traz cor: `text-ink-soft` tem que DERRUBAR o `text-foreground`
-  // do default, senão a legenda nasce grafite e o role vira decoração.
   it('role="caption" derruba o text-foreground do default (senão a cor do papel não chega)', async () => {
     const className = await classNameDe(<Text role="caption">Oi</Text>);
     expect(className.split(' ')).toContain('text-ink-soft');
     expect(className.split(' ')).not.toContain('text-foreground');
   });
 
-  // O role é DEFAULT, não lei. Se as classes dele entrassem DEPOIS do className, o twMerge faria
-  // o role vencer o chamador — e o único sintoma seria a tela renderizando o tamanho errado.
   it('className do chamador vence o role: heading + text-2xl renderiza 2xl', async () => {
     const className = await classNameDe(
       <Text role="heading" className="text-2xl">
@@ -94,7 +86,6 @@ describe('Text — role tipográfico (padroes-de-tela.md §4)', () => {
     expect(className.split(' ')).not.toContain('text-ink-soft');
   });
 
-  // A família cai do PESO do role (#223), sem nenhum role declarar fontFamily.
   it.each([
     ['display', 'Quicksand_700Bold'],
     ['title', 'Quicksand_700Bold'],
@@ -109,7 +100,6 @@ describe('Text — role tipográfico (padroes-de-tela.md §4)', () => {
     );
   });
 
-  // A cerca da retrocompatibilidade: sem role, a saída é a de antes do §4, classe por classe.
   it('sem role: className idêntico ao de antes (só o text-foreground do default)', async () => {
     expect(await classNameDe(<Text>Oi</Text>)).toBe('text-foreground');
   });

@@ -4,14 +4,7 @@ import { geminiClient } from '../../lib/gemini';
 
 import type { ChatCompletionInput, ChatProvider } from './chat-provider.port';
 
-/** Keep the implicit-cache prefix: registry prompt, health context, history, new message. */
 export class GeminiChatProvider implements ChatProvider {
-  /**
-   * `seed` é opt-in e só existe para o harness comparativo do eval (#217) — rodar o MESMO caso 2x
-   * com seeds diferentes para separar "o modelo é inconsistente" (ranking flipa) de "o modelo é
-   * pior" (ranking estável). Nenhum caller de produção passa este terceiro argumento; omiti-lo
-   * mantém `config` sem a chave `seed`, então o Dr. Pet real não muda de comportamento.
-   */
   constructor(
     private readonly apiKey: string,
     private readonly modelId: string,
@@ -31,7 +24,6 @@ export class GeminiChatProvider implements ChatProvider {
       config: {
         systemInstruction: input.system,
         maxOutputTokens: 700,
-        // Gemini 3.x bills thinking as output tokens; never use high for chat.
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         ...(this.seed === undefined ? {} : { seed: this.seed }),
       },

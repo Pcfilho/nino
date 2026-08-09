@@ -19,9 +19,6 @@ jest.mock('@/hooks/queries/usePetProfile', () => ({
   usePetProfile: () => mockProfileState,
 }));
 
-// Uma query por seção, cada uma MUTÁVEL: o hub da spec-12 existe para mostrar estados diferentes
-// na mesma tela, e mock congelado apagaria justamente a dependência sob teste
-// (docs/agents/cercas-de-teste.md). `data: undefined` é o estado de carga real do React Query.
 type MockQuery = { data: unknown[] | undefined; error: unknown };
 const mockImmunizations: MockQuery = { data: [], error: null };
 const mockMedications: MockQuery = { data: [], error: null };
@@ -117,10 +114,6 @@ describe('HealthHubScreen (#227 — aba Saúde, hub de vacina/medicação/peso/d
   });
 });
 
-// spec-12 §1/§2: o hub deixou de ser MENU (cinco `Card` cujo conteúdo inteiro era um
-// `Button variant="secondary"`) e virou DASHBOARD. Reverta `index.tsx` para a versão de cinco
-// botões e as três cercas abaixo caem juntas: a primeira porque o card volta a não ser o alvo, a
-// segunda porque não existe status nenhum a ler, a terceira porque o contêiner duplo volta.
 describe('HealthHubScreen (spec-12 — de menu a dashboard)', () => {
   beforeEach(resetMocks);
 
@@ -131,9 +124,6 @@ describe('HealthHubScreen (spec-12 — de menu a dashboard)', () => {
 
     const screen = await render(<HealthHubScreen />);
 
-    // Um alvo por seção, e o rótulo acessível do alvo carrega o STATUS junto com o título (§6).
-    // Com o `Button variant="secondary"` de volta DENTRO de cada `Card`, a contagem continuaria
-    // cinco — mas o alvo passaria a ser a pílula, cujo rótulo é só o título.
     expect(screen.getAllByRole('button')).toHaveLength(5);
     expect(screen.getByLabelText('Carteira de vacinação, 1 vacina · em dia')).toBeTruthy();
     expect(screen.queryByTestId('health-hub-vaccinations-cta')).toBeNull();
@@ -141,8 +131,6 @@ describe('HealthHubScreen (spec-12 — de menu a dashboard)', () => {
   });
 
   it('responde "está tudo em dia?" sem navegar: pendência, em dia e vazio na mesma tela', async () => {
-    // Vacina vencida (pendência) · peso registrado hoje (fato) · plano ativo (em dia) ·
-    // medicação e histórico vazios (convite).
     mockImmunizations.data = [
       {
         id: 'imm-1',
@@ -160,7 +148,6 @@ describe('HealthHubScreen (spec-12 — de menu a dashboard)', () => {
     expect(screen.getByText('Antirrábica está vencida')).toBeTruthy();
     expect(screen.getByText('4.2 kg · hoje')).toBeTruthy();
     expect(screen.getByText('Plano ativo · 2 refeições por dia')).toBeTruthy();
-    // Vazio de remédio é boa notícia, nunca "Nenhum registro ainda" (spec-03 §3, ADR 0007).
     expect(screen.getByText('Nenhum remédio ativo 🌿')).toBeTruthy();
     expect(screen.getByText('Consultas e exames num só lugar')).toBeTruthy();
   });

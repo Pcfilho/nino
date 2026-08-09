@@ -12,8 +12,6 @@ import {
   weightsStatus,
 } from './sectionStatus';
 
-// A copy real do app, não um `t` de mentira: o valor desta cerca está em provar a FRASE que o
-// tutor lê (regra de tom da ADR 0007), e um `t` que devolve a chave apagaria justamente isso.
 const t = (key: string, params?: Record<string, unknown>) => i18n.t(key, params ?? {});
 
 const NOW = new Date('2026-07-22T12:00:00.000Z');
@@ -83,8 +81,6 @@ describe('vaccinationsStatus (spec-12 §3 — precedência pendência > em dia >
       NOW
     );
 
-    // `overdue` e não `destructive` na tela: o vermelho do chip é SINAL, e o texto continua fato
-    // sobre a vacina, jamais sobre o tutor (ADR 0007 regra 2).
     expect(result).toEqual({ status: 'overdue', label: 'Antirrábica está vencida' });
   });
 
@@ -137,8 +133,6 @@ describe('medicationsStatus', () => {
       NOW
     );
 
-    // Âmbar (`due_soon`), nunca o vermelho de `overdue`: atraso de dose é saliência, não erro de
-    // sistema (spec-02 §5).
     expect(result.status).toBe('due_soon');
     expect(result.label).toMatch(/esperando$/);
   });
@@ -170,9 +164,6 @@ describe('weightsStatus (spec-12 §3 — fato neutro, jamais "em dia")', () => {
   });
 
   it('mostra a idade do dado, e o tom continua neutro (sem ponto verde de "em dia")', () => {
-    // O peso de 90 dias atrás é exatamente o caso da §3: a idade do fato JÁ convida, então nada
-    // aqui vira `up_to_date`. Trocar por `up_to_date` faria o app dizer "em dia" sobre um dado
-    // velho, que é a mentira que a spec proíbe.
     const result = weightsStatus(t, [weight('2026-04-23'), weight('2026-07-19', 4.4)], NOW);
     expect(result).toEqual({ status: 'not_registered', label: '4.4 kg · há 3 dias' });
     expect(weightsStatus(t, [weight('2026-07-22')], NOW).label).toBe('4.2 kg · hoje');
@@ -225,9 +216,6 @@ describe('dietsStatus e medicalHistoryStatus', () => {
   it('histórico mostra o registro mais recente, e o vazio promete o lugar', () => {
     expect(medicalHistoryStatus(t, []).label).toBe('Consultas e exames num só lugar');
 
-    // Mês/ano formatados pela MESMA primitiva da tela (`toLocaleDateString` ancorado em UTC, como
-    // no #232) — a asserção é sobre QUAL registro fala pela seção, não sobre o formato do locale
-    // da máquina que roda o teste.
     const monthYear = (isoDate: string) =>
       new Date(`${isoDate}T00:00:00.000Z`).toLocaleDateString(undefined, {
         month: 'short',

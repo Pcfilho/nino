@@ -57,7 +57,6 @@ describe('NinoEvolutionScreen — a trilha de marcos', () => {
     }
     expect(screen.getByTestId('nino-milestone-trail-1-chip')).toHaveTextContent('Conquistado');
     expect(screen.getByTestId('nino-milestone-trail-7-chip')).toHaveTextContent('Próximo');
-    // Marco distante não ganha selo nenhum: promessa não é conquista.
     expect(screen.queryByTestId('nino-milestone-trail-21-chip')).toBeNull();
   });
 
@@ -72,8 +71,6 @@ describe('NinoEvolutionScreen — a trilha de marcos', () => {
     );
   });
 
-  // ADR 0007: o acumulador só anda pra frente. Com todos os marcos batidos não existe "reiniciar
-  // a jornada" nem contador voltando a zero — a trilha termina em celebração e fica lá.
   it('com todos os marcos batidos, celebra em vez de reiniciar a contagem', async () => {
     mockEvolution.value = evolution({ careCount: 60, milestone: 50, nextMilestone: null });
 

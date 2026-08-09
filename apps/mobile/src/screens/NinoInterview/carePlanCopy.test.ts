@@ -2,22 +2,6 @@ import { resources } from '@/i18n/resources';
 
 import { AGE_BANDS, buildCarePlan, EMPTY_ANSWERS, VACCINE_STATUSES } from './carePlan';
 
-/**
- * Cerca mecânica do PLANO DE CUIDADO (#346), irmã da que a #348 pôs nas curiosidades.
- *
- * A da #348 cobre só `ninoInterview.curiosities.*`, e o plano faz afirmações MUITO mais fortes:
- * é o Nino dizendo o que ele vai fazer com a saúde do pet. A revisão adversarial achou aqui
- * quatro promessas que o app é estruturalmente incapaz de cumprir — um lembrete que nunca
- * dispararia e três cadências de vacina derivadas da idade que não existem em lugar nenhum do
- * código. Este arquivo é o que impede a volta.
- *
- * Duas leis, ambas do §10.2/§10.5:
- * 1. O plano não faz fala clínica (calendário, cadência, dose, diagnóstico) — isso é do Dr. Pet.
- * 2. O plano não promete o que o app não faz. Lembrete de imunização nasce SÓ do `nextDueAt` de
- *    uma linha já cadastrada na carteira (`useImmunizations.ts`), e a entrevista de propósito não
- *    cadastra linha nenhuma (`useInterviewPersistence.ts`). Logo: prometer lembrete só vale
- *    CONDICIONADO ao cadastro da carteira.
- */
 
 type Nested = { [key: string]: string | Nested };
 
@@ -36,7 +20,6 @@ function planCopy(locale: (typeof LOCALES)[number]): [string, string][] {
 
 describe('copy do plano de cuidado (#346, cerca clínica e cerca de promessa)', () => {
   it.each(LOCALES)('%s: nenhuma linha do plano afirma cadência ou calendário de vacina', (locale) => {
-    // Cada um destes padrões saiu de uma string REAL que estava no branch e foi removida.
     const cadence =
       /ritmo d\w+ lembrete|lembretes? fica|espa[çc]\w* os lembretes|mais juntinho|calend[áa]rio de vacina|ao longo do ano|a cada \d+ (?:m[êe]s|meses|ano|semana)|de \d+ em \d+|reminder pace|pace of the reminders|spread the reminders|closer together|vaccine schedule|across the year|every \d+ (?:month|year|week)/i;
 
@@ -55,8 +38,6 @@ describe('copy do plano de cuidado (#346, cerca clínica e cerca de promessa)', 
   });
 
   it.each(LOCALES)('%s: o card de vacina não deriva NADA da idade do pet', (locale) => {
-    // Faixa etária dentro do card de vacina é cadência clínica disfarçada — foi exatamente
-    // "Como ele ainda é filhote, meus lembretes ficam mais juntinhos" que caiu.
     const ageWords =
       /filhote|idoso|nessa idade|ainda é jovem|little one|still little|senior|at this age/i;
 
@@ -67,16 +48,12 @@ describe('copy do plano de cuidado (#346, cerca clínica e cerca de promessa)', 
   });
 
   it.each(LOCALES)('%s: promessa de lembrete só existe CONDICIONADA ao cadastro da carteira', (locale) => {
-    // O app só consegue lembrar a partir de uma linha já cadastrada. "eu aviso quando o próximo
-    // reforço chegar perto" (incondicional) é mentira; "cadastre a carteira e eu te lembro" é
-    // verdade. A cerca não proíbe a promessa — proíbe a promessa SOLTA.
     const promises = /lembr|avis[oa]|remind/i;
     const condition =
       /quando voc[êe]|cadastr|se voc[êe]|assim que|once you|when you|whenever you|add .*record|after you/i;
 
     const promising = planCopy(locale).filter(([, value]) => promises.test(value));
 
-    // Não-vacuidade: se ninguém promete nada, a cerca não está medindo coisa alguma.
     expect(promising.length).toBeGreaterThan(0);
     for (const [key, value] of promising) {
       expect(`${key}: ${value}`).toMatch(condition);
@@ -97,8 +74,6 @@ describe('copy do plano de cuidado (#346, cerca clínica e cerca de promessa)', 
       ...VACCINE_STATUSES.map((vaccineStatus) => ({ ...EMPTY_ANSWERS, vaccineStatus })),
       { ...EMPTY_ANSWERS, weightBand: 'md' as const, species: 'cat' as const },
       { ...EMPTY_ANSWERS, species: 'dog' as const, ageBand: 'senior' as const },
-      // #peso-digitado: combo novo, senao as chaves `weight.exact`/`weight.exactDose` nunca
-      // seriam exercitadas por esta cerca.
       { ...EMPTY_ANSWERS, weightKg: 8.5, species: 'dog' as const },
     ];
 

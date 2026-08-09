@@ -37,15 +37,11 @@ async function press(element: unknown) {
   });
 }
 
-// O welcome tem transição de saída (~220ms) antes do onNext, então a prova é esperada.
 async function goToProof(getByTestId: (id: string) => unknown) {
   await press(getByTestId('onboarding-nino-cta'));
   await waitFor(() => expect(getByTestId('onboarding-proof-step')).toBeTruthy());
 }
 
-// A rota `/consent` não é montada neste teste (`OnboardingScreen` é renderizado isolado) — mesma
-// técnica usada em `capture.test.tsx`: grava no `useConsentStore`/`useSheetReturnStore` exatamente
-// o que a rota real gravaria antes de `router.back()`.
 async function resolveConsentSheet(accepted: boolean) {
   await act(async () => {
     if (accepted) {
@@ -105,7 +101,6 @@ describe('OnboardingScreen — consent na rota /consent (#338, spec-06 §6)', ()
 
     expect(useConsentStore.getState().consent).toBeNull();
     expect(mockReplace).not.toHaveBeenCalled();
-    // A tela de trás nunca saiu de vista, e o CTA volta a valer no toque seguinte.
     expect(getByTestId('onboarding-proof-step')).toBeTruthy();
     await press(getByTestId('onboarding-proof-cta'));
     expect(mockPush).toHaveBeenCalledTimes(2);

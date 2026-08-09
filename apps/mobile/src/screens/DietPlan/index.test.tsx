@@ -1,8 +1,5 @@
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'pt' }] }));
 
-// As `jest.fn()` nascem DENTRO da fábrica de propósito: `babel-plugin-jest-hoist` sobe o
-// `jest.mock` acima dos imports, então uma referência a um `const` do módulo de teste é lida antes
-// de existir e o mock entrega `router: undefined`. Recuperamos as mesmas funções pelo import.
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn() },
   useLocalSearchParams: () => ({ petId: 'pet-1' }),
@@ -17,11 +14,6 @@ const mockDietsQuery: { data: unknown[]; isLoading: boolean; error: unknown } = 
   isLoading: false,
   error: null,
 };
-// As mutações de escrita e a leitura de disco do interruptor continuam mockadas de propósito, mesmo
-// a lista não usando nenhuma delas depois do #404 (regra 1): é o que mantém a cerca abaixo PROVÁVEL
-// por reversão de UM arquivo. Sem elas, devolver o formulário a esta tela derruba a suíte com
-// "useCreateDiet is not a function" — vermelho pelo motivo errado, que não prova que a lista voltou
-// a ser só lista. Mesma escolha do piloto em `MedicalHistory/index.test.tsx`.
 const mockMutation = { mutateAsync: jest.fn(async () => undefined), isPending: false, error: null };
 jest.mock('@/hooks/queries/useDiets', () => ({
   useDiets: () => mockDietsQuery,
@@ -45,8 +37,6 @@ const mockRouter = { back: jest.mocked(router.back), push: jest.mocked(router.pu
 
 import { DietPlanScreen } from './index';
 
-// Acha o primeiro nó de um tipo na árvore de `toJSON()` — usado pra inspecionar props de
-// componentes nativos (ex.: ScrollView) sem depender de UNSAFE_getByType (removido no RNTL v14).
 function findNode(tree: unknown, type: string): { props: Record<string, unknown> } | null {
   const nodes = Array.isArray(tree) ? tree : [tree];
   for (const node of nodes) {
@@ -61,9 +51,6 @@ function findNode(tree: unknown, type: string): { props: Record<string, unknown>
   return null;
 }
 
-// Conta nós de um tipo nativo na árvore de `toJSON()` — mesmo helper duplicado em
-// `WeightCurve/index.test.tsx` e `DateField.test.tsx` (RNTL v14 removeu UNSAFE_queryAllByType,
-// não há test-utils compartilhado no repo).
 function countNodes(tree: unknown, type: string): number {
   const nodes = Array.isArray(tree) ? tree : [tree];
   let total = 0;
@@ -96,9 +83,6 @@ describe('DietPlanScreen (#187, retrofit do header nativo do #157)', () => {
     mockRouter.push.mockClear();
   });
 
-  // #373: o header (headerLargeTitle + title) saiu do componente e virou responsabilidade de
-  // `(tabs)/(health)/_layout.tsx` — a tela não declara mais o próprio `<Stack.Screen>`, então
-  // este teste só confirma que ela não reintroduziu título/back manuais no lugar.
   it('não declara título/back manuais — o header nativo é do _layout, não da tela (#373)', async () => {
     const { queryByTestId } = await render(<DietPlanScreen />);
 
@@ -116,19 +100,10 @@ describe('DietPlanScreen (#187, retrofit do header nativo do #157)', () => {
     const { getByText, getByTestId } = await render(<DietPlanScreen />);
 
     expect(getByText('Registre a rotina informada por você ou pelo veterinário, sem cálculo automático.')).toBeTruthy();
-    // Lista vazia (mock padrão): o CTA "Adicionar plano" vive no EmptyState (spec-03/#230),
-    // não no botão solto — evita 2 pílulas laranja na mesma tela vazia.
     expect(getByTestId('diet-empty-cta')).toBeTruthy();
   });
 });
 
-// #404 (regra 1, decisão do Paulo de 26/07/2026 — PUSH): o formulário saiu daqui e virou a rota
-// `/diet-plan`. Esta é a tela cuja semente tem uma metade ASSÍNCRONA (o interruptor de lembretes,
-// lido do disco): antes, o `edit()` da lista era `async` e fazia `await hasDietReminders(...)` antes
-// de mostrar o form. Agora a lista só empurra a rota, e é a rota que espera as duas metades.
-//
-// A metade "a rota existe e renderiza" está em `src/__tests__/formulario-em-rota-propria.test.tsx`
-// e em `src/screens/DietPlanForm/index.test.tsx` (as regras 2 a 8, que vieram junto).
 describe('DietPlanScreen (#404 regra 1, a lista voltou a ser só lista)', () => {
   beforeEach(() => {
     mockDietsQuery.data = [];
@@ -136,9 +111,6 @@ describe('DietPlanScreen (#404 regra 1, a lista voltou a ser só lista)', () => 
     mockMutation.mutateAsync.mockClear();
   });
 
-  // A asserção é DEPOIS do toque no CTA, e isso não é detalhe: com o `showForm` de volta, um teste
-  // que só renderiza a lista PASSA — `showForm` nasce `false` e o form só aparece no segundo render.
-  // Cerca vacuamente verde é o defeito que a #371 documentou.
   it('nem depois de tocar no CTA do estado vazio a lista mostra formulário: não há mais estado inline', async () => {
     const screen = await render(<DietPlanScreen />);
 

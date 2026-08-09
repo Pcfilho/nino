@@ -11,7 +11,6 @@ import type { PetDeletionOutcome, PetsRepositoryPort } from './pets.repository.p
 class FakePetsRepository {
   pets = new Map<string, PetRow>();
   memberships = new Map<string, Set<string>>();
-  /** Injetado pelos testes de exclusão (#423) para simular o que a transação real decidiria. */
   deletionOutcome: PetDeletionOutcome | null | undefined;
 
   async create(pet: PetRow, userId: string) {
@@ -45,11 +44,6 @@ class FakePetsRepository {
     return updated;
   }
 
-  /**
-   * Dublê da transação real de `PetsRepository.deletePet` (#423): quando o teste não plantou um
-   * resultado explícito (`deletionOutcome`), imita a decisão padrão — exclusivo apaga de verdade
-   * (`deletedAt`) sem refs de storage; membro a mais é tratado como o teste mandar.
-   */
   async deletePet(id: string, userId: string): Promise<PetDeletionOutcome | null> {
     const pet = await this.findForUser(id, userId);
     if (!pet) return null;
@@ -82,12 +76,6 @@ const createInput: CreatePetProfile = {
   avatarUri: null,
 };
 
-/**
- * Storage REAL (`GcsStorage`), não um dublê que devolve string fixa: são `owns`, `canonicalRef` e
- * `deliveryUrl` de verdade que decidem o que é referência durável e o que é URL de entrega, e é
- * exatamente essa distinção que a #522 quebrou. Só o cliente HTTP é falso — a assinatura imita a
- * do GCS (mesmo host, mesmo caminho, query volátil) para que `canonicalRef` tenha o que desfazer.
- */
 function makeStorage() {
   return new GcsStorage('nino-assets', 3600, {
     save: jest.fn(),
@@ -98,12 +86,6 @@ function makeStorage() {
   });
 }
 
-/**
- * Dublê com ESTADO e com o EFEITO COLATERAL do original: a adoção real não devolve uma string, ela
- * GRAVA `pets.avatar_uri` na sua própria transação (em `GenerationRepository`) e por isso o retrato
- * sobrevive à requisição. Um dublê que só devolvesse a string faria as leituras seguintes voltarem
- * `null` e ninguém veria — foi exatamente isso que estes testes pegaram na primeira execução.
- */
 class FakeGeneration {
   constructor(
     private readonly repo: FakePetsRepository,
@@ -127,8 +109,6 @@ class FakeGeneration {
   }
 }
 
-/** Dublê do outbox genérico (`StorageDeletionRepository`) — registra o que `PetsService.purge`
- * chamou, sem tocar banco nenhum. */
 class FakeStorageDeletions {
   cleared: string[] = [];
   failures: Array<{ ref: string; error: string }> = [];
@@ -192,12 +172,6 @@ describe('PetsService', () => {
   });
 });
 
-/**
- * #423 — "apagar pet" tinha DUAS perguntas que só o Paulo podia responder (reversibilidade e pet
- * compartilhado). Resolvidas pela MESMA decisão que `AccountDeletionRepository` já registra para
- * conta (2026-07-25): dado pessoal/de saúde exclusivo é ELIMINADO de verdade, sem retenção; pet
- * COMPARTILHADO sobrevive para o co-tutor. Estes testes provam as duas metades da decisão.
- */
 describe('PetsService · apagar pet elimina o storage de verdade (#423)', () => {
   it('pet EXCLUSIVO: o cartoon e a foto original SAEM do storage, não só ficam invisíveis', async () => {
     const storage = new InMemoryStorage('memory://nino');
@@ -209,8 +183,6 @@ describe('PetsService · apagar pet elimina o storage de verdade (#423)', () => 
 
     await expect(service.remove(pet.id, ownerId)).resolves.toBe(true);
 
-    // A REGRESSÃO da #423: antes, nada chamava `storage.delete` — o objeto sobrevivia para
-    // sempre, invisível, porque a leitura filtra por `isNull(pets.deletedAt)`.
     await expect(storage.read(cartoon)).rejects.toThrow('storage object not found');
     await expect(storage.read(foto)).rejects.toThrow('storage object not found');
     expect(storageDeletions.cleared).toEqual([cartoon, foto]);
@@ -226,8 +198,6 @@ describe('PetsService · apagar pet elimina o storage de verdade (#423)', () => 
 
     await expect(service.remove(pet.id, ownerId)).resolves.toBe(true);
 
-    // Pergunta 2 da #423 respondida: o co-tutor não perde o pet nem o histórico por conta de quem
-    // saiu, e o objeto que era dos dois continua no bucket.
     await expect(service.get(pet.id, ownerId)).resolves.toBeNull();
     await expect(service.get(pet.id, strangerId)).resolves.toMatchObject({ name: 'Nina' });
     await expect(storage.read(cartoon)).resolves.toBeDefined();
@@ -268,10 +238,6 @@ describe('PetsService · apagar pet elimina o storage de verdade (#423)', () => 
   });
 });
 
-/**
- * A ponte anônimo→conta (#522). O caso medido no device: o tutor gera o cartoon sem conta, cria a
- * conta, e o pet nasce sem retrato — o RG PET mostra o mascote e a tela de cards não abre.
- */
 describe('PetsService · o retrato do funil atravessa o signup', () => {
   const portraitRef = 'gs://nino-assets/jobs/018f47e2-7d9a-7f21-a506-4b6be6f27abe/portrait.png';
   const deliveredPortrait =
@@ -282,7 +248,6 @@ describe('PetsService · o retrato do funil atravessa o signup', () => {
 
     const pet = await service.create(ownerId, createInput);
 
-    // O cliente recebe URL EXIBÍVEL: `<Image source={{ uri }}>` não renderiza `gs://`.
     expect(pet.avatarUri).toBe(deliveredPortrait);
     await expect(service.get(pet.id, ownerId)).resolves.toMatchObject({
       avatarUri: deliveredPortrait,
@@ -294,9 +259,6 @@ describe('PetsService · o retrato do funil atravessa o signup', () => {
 
     const pet = await service.create(ownerId, createInput);
 
-    // O que fica no banco é o `gs://`. Gravar a URL assinada quebraria a imagem quando o TTL
-    // vencesse E tiraria o job do alcance da exclusão por titular, que casa `pets.avatar_uri`
-    // com `result->>'portraitUrl'` por igualdade crua.
     expect(repo.pets.get(pet.id)?.avatarUri).toBe(portraitRef);
   });
 
@@ -326,8 +288,6 @@ describe('PetsService · o retrato do funil atravessa o signup', () => {
       new FakeStorageDeletions() as unknown as StorageDeletionRepository,
     );
 
-    // Trocar "retrato faltando" por "pet faltando" no passo mais sensível do funil seria pior que
-    // o defeito que esta correção fecha.
     await expect(service.create(ownerId, createInput)).resolves.toMatchObject({
       name: 'Nina',
       avatarUri: null,
@@ -338,8 +298,6 @@ describe('PetsService · o retrato do funil atravessa o signup', () => {
     const { service, repo } = makeService([portraitRef]);
     const pet = await service.create(ownerId, createInput);
 
-    // `PetProfileScreen` monta o formulário com o perfil inteiro e reenvia o objeto inteiro no
-    // save — então o `avatarUri` que volta é a URL de entrega que a nossa leitura acabou de gerar.
     await service.update(pet.id, ownerId, { name: 'Bidu', avatarUri: pet.avatarUri });
 
     expect(repo.pets.get(pet.id)?.avatarUri).toBe(portraitRef);

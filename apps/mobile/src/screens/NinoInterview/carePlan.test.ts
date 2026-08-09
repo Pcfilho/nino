@@ -42,9 +42,6 @@ describe('buildCarePlan (#346, a lei do §10.2: toda pergunta se manifesta no pl
   });
 
   it('a IDADE NAO entra no item de vacina, em nenhuma faixa (cadencia e fala clinica)', () => {
-    // A revisao adversarial matou `vaccine.schedule.*`: ele prometia um ritmo de lembrete
-    // derivado da idade que nada no app produz. Lembrete de imunizacao so nasce do `nextDueAt`
-    // de uma linha ja cadastrada na carteira, e a entrevista nao cadastra linha nenhuma.
     for (const ageBand of AGE_BANDS) {
       const vaccine = buildCarePlan(answers({ ageBand }))[0];
 
@@ -65,8 +62,6 @@ describe('buildCarePlan (#346, a lei do §10.2: toda pergunta se manifesta no pl
   });
 
   it('o item de vacina SEMPRE oferece a carteira — respondido ou pulado', () => {
-    // A afordancia e a manifestacao do §10.2 na forma que o app CONSEGUE cumprir: uma tela que
-    // existe (`/vaccinations`), nao um lembrete prometido.
     expect(buildCarePlan(answers())[0].actionKey).toBe('ninoInterview.plan.vaccine.action');
     for (const vaccineStatus of VACCINE_STATUSES) {
       expect(buildCarePlan(answers({ vaccineStatus }))[0].actionKey).toBe(
@@ -92,8 +87,6 @@ describe('buildCarePlan (#346, a lei do §10.2: toda pergunta se manifesta no pl
     });
   });
 
-  // #peso-digitado: quem digita o numero tem copy PROPRIA (fala de curva, nao de faixa) e o
-  // item continua `known` mesmo sem `weightBand` nenhum.
   it('o peso digitado se manifesta com copy propria, sem falar de faixa', () => {
     const plan = buildCarePlan(answers({ weightKg: 12.3 }));
 
@@ -120,15 +113,13 @@ describe('buildCarePlan (#346, a lei do §10.2: toda pergunta se manifesta no pl
     );
 
     expect(plan[0].known).toBe(true);
-    expect(plan[1].known).toBe(false); // peso pulado
+    expect(plan[1].known).toBe(false);
     expect(plan[2].known).toBe(true);
   });
 });
 
 describe('escala de peso e porte', () => {
   it('sem especie a escala e NEUTRA, nunca a de cao', () => {
-    // Regressao: o caminho degradado e o unico vivo hoje, e nele a especie some se o tutor
-    // pular a pergunta. Cair na escala de cao fazia todo dono de gato ver "Ate 10 kg".
     expect(weightScaleFor('cat')).toBe('cat');
     expect(weightScaleFor('dog')).toBe('dog');
     expect(weightScaleFor(null)).toBe('unknown');
@@ -146,7 +137,6 @@ describe('escala de peso e porte', () => {
     expect(sizeCategoryFor('cat', 'xs')).toBe('small');
     expect(sizeCategoryFor('cat', 'md')).toBe('medium');
     expect(sizeCategoryFor('cat', 'lg')).toBe('large');
-    // Escala neutra: o corte sai do kg, nao de um palpite de especie.
     expect(sizeCategoryFor(null, 'xs')).toBe('small');
     expect(sizeCategoryFor(null, 'sm')).toBe('medium');
     expect(sizeCategoryFor(null, 'md')).toBe('large');
@@ -220,7 +210,6 @@ describe('estimatedBirthdate', () => {
   });
 
   it('nao vira o dia perto da meia-noite (a data e local, nunca lida em UTC)', () => {
-    // 25/07 as 23h30 no horario LOCAL. Com `toISOString()` isso viraria 26/07 em UTC-3.
     const lateNight = new Date(2026, 6, 25, 23, 30, 0);
 
     expect(estimatedBirthdate('adult', lateNight)).toBe('2021-07-25');
@@ -228,9 +217,7 @@ describe('estimatedBirthdate', () => {
   });
 
   it('grampeia o dia no fim do mes de destino em vez de transbordar', () => {
-    // 31/08 menos 6 meses cai em fevereiro, que nao tem dia 31: `setMonth` cru daria 03/03.
     expect(estimatedBirthdate('puppy', new Date(2026, 7, 31, 12, 0, 0))).toBe('2026-02-28');
-    // Mesmo caso caindo num fevereiro bissexto.
     expect(estimatedBirthdate('puppy', new Date(2024, 7, 31, 12, 0, 0))).toBe('2024-02-29');
   });
 
@@ -259,17 +246,12 @@ describe('answeredCount', () => {
   });
 
   it('nao conta a especie que veio da vision, so a que o tutor respondeu', () => {
-    // Caminho normal: a vision preencheu a especie e o tutor pulou tudo. Contar seria inflar.
     expect(answeredCount(answers({ species: 'dog' }))).toBe(0);
-    // Caminho degradado: o Nino perguntou e ele respondeu.
     expect(answeredCount(answers({ species: 'dog' }), true)).toBe(1);
   });
 });
 
 describe('formatWeightKg (#peso-digitado)', () => {
-  // CERCA: quem digita "8,5" tem que ler "8,5" de volta. O ida-e-volta com `parseWeightKgInput` é
-  // a asserção que importa — formatar e reparsear tem que devolver o mesmo número, senão a tela
-  // mente sobre o que foi gravado.
   it('devolve vírgula em pt e ponto no resto', () => {
     expect(formatWeightKg(8.5, 'pt-BR')).toBe('8,5');
     expect(formatWeightKg(8.5, 'pt')).toBe('8,5');

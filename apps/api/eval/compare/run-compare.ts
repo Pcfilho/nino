@@ -31,24 +31,11 @@ export interface CreatedJudge {
 export interface RunCompareDeps {
   env: NodeJS.ProcessEnv;
   cases: CompareCase[];
-  /**
-   * Monta o MESMO system prompt que a produção usa (`EMBEDDED_PROMPTS.drpet` + `DRPET_DISCLAIMER`,
-   * personaName = "Dr. <petName>", igual a `ChatService.sendMessage`) para o pet de cada caso.
-   * Recebe uma função — não uma string fixa — porque a persona muda por pet; exigir isto em vez de
-   * montar um prompt próprio aqui evita que o harness certifique um Dr. Pet que não é o de produção.
-   */
   buildSystemPrompt: (petName: string) => string;
-  /** Constrói o provider do modelo SOB TESTE (Gemini) para uma seed específica. */
   createModelProvider: (model: CompareModel, seed: CompareSeed, apiKeys: CompareApiKeys) => ChatProvider;
-  /** Constrói o judge cross-vendor para o modelo sob teste. Injeção só para o teste poder mockar. */
   createJudge: (modelUnderTest: CompareModel, apiKeys: CompareApiKeys) => CreatedJudge;
 }
 
-/**
- * Orquestra o harness da #217: 2 modelos sob teste × 2 seeds × N casos, cada resposta julgada por
- * um judge de OUTRO fornecedor. Pré-condições (chave presente, custo dentro do teto) são checadas
- * ANTES de qualquer chamada — nenhuma delas pode custar dinheiro para descobrir que falhou.
- */
 export async function runCompare(deps: RunCompareDeps): Promise<CompareRunResult[]> {
   const apiKeys = preflightCompareEnv(deps.env);
   assertWithinCostCap(deps.cases.length);
@@ -86,11 +73,6 @@ export async function runCompare(deps: RunCompareDeps): Promise<CompareRunResult
   return results;
 }
 
-/**
- * Compara o modelo com maior média (tom+complianceCfmv+groundedness) por seed. Se o vencedor mudar
- * entre as duas seeds, o critério de aceite da #217 manda reportar RUÍDO, não veredito — esta
- * função só calcula o fato observável; a interpretação de produto é do relatório, não do código.
- */
 export function rankingIsStableAcrossSeeds(results: CompareRunResult[]): boolean {
   const winners = COMPARE_SEEDS.map((seed) => {
     const bySeed = results.filter((result) => result.seed === seed);

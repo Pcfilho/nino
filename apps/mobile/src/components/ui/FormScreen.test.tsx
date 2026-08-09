@@ -4,11 +4,6 @@ import { Text } from './Text';
 
 import { FormScreen } from './FormScreen';
 
-// #404 (regra 4 do formulário canônico): "salvar" tem que continuar alcançável com o teclado
-// aberto — nas 6 telas ele rolava junto com o resto do formulário. A prova aqui não é "o botão
-// existe" (isso sobrevive a um `<Button>` dentro do `ScrollView`); é que ele fica FORA da área
-// rolável. Mova o `footer` de volta pra dentro do `<ScrollView>` (regressão plausível: alguém
-// "simplificando" o wrapper) e o segundo teste fica vermelho.
 describe('FormScreen (#404, regra 4/5: rodapé fixo + teclado)', () => {
   it('renderiza o conteúdo rolável e o rodapé', async () => {
     const screen = await render(

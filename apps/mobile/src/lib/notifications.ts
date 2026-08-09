@@ -1,10 +1,5 @@
 import * as Notifications from 'expo-notifications';
 
-/**
- * Define como uma notificação se comporta quando o app está em primeiro plano.
- * No SDK 56 as flags `shouldShowBanner`/`shouldShowList` substituem o antigo
- * `shouldShowAlert` (depreciado). Chamado uma única vez no carregamento do módulo.
- */
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
@@ -14,16 +9,11 @@ Notifications.setNotificationHandler({
   }),
 });
 
-/** Pede permissão de notificações ao usuário. Retorna `true` se concedida. */
 export async function requestPermissions(): Promise<boolean> {
   const { granted } = await Notifications.requestPermissionsAsync();
   return granted;
 }
 
-/**
- * Agenda uma notificação local que dispara após `seconds` segundos.
- * Retorna o identificador da notificação agendada (útil para cancelar depois).
- */
 export async function scheduleLocal(title: string, body: string, seconds: number): Promise<string> {
   return Notifications.scheduleNotificationAsync({
     content: { title, body },
@@ -42,7 +32,6 @@ export interface LocalReminder {
   categoryIdentifier?: string;
 }
 
-/** Mecânica comum de lembrete persistente para vacina (M6) e medicação (M7). */
 export async function scheduleLocalReminder(reminder: LocalReminder): Promise<string> {
   return Notifications.scheduleNotificationAsync({
     content: {
@@ -107,7 +96,6 @@ export function subscribeToReminderResponses(
   return () => subscription.remove();
 }
 
-/** Recupera o toque que iniciou o app quando ele estava encerrado. */
 export async function getInitialReminderResponse(): Promise<Record<string, unknown> | null> {
   const response = await Notifications.getLastNotificationResponseAsync();
   if (response) await Notifications.clearLastNotificationResponseAsync();

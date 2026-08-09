@@ -1,13 +1,3 @@
-/**
- * Cerca da #491 (critério 4) para o lado Gemini, SEM mockar o SDK: `gemini.spec.ts` mocka
- * `@google/genai` inteiro (correto pra testar a lógica de degradação/parse), mas isso também
- * significa que ele NUNCA exercitaria o `httpOptions.timeout` que só o SDK real interpreta — um
- * `geminiClient()` sem teto passaria batido com 100% de cobertura de linha.
- *
- * Aqui a fronteira mockada é a mesma dos outros providers pagos: `global.fetch`. E do jeito que
- * importa — um socket que NUNCA resolve sozinho (só quando o `AbortSignal` interno do SDK aborta),
- * não um `fetch` que resolve na hora. Ver `recraft.spec.ts` pro mesmo padrão do lado Recraft.
- */
 const REAL_FETCH = global.fetch;
 
 function hangingFetch(): jest.Mock {

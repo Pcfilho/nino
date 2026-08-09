@@ -27,7 +27,6 @@ async function clearReminders(userId: string, planId: string) {
     await Promise.all(ids.map(cancelLocalReminder));
     await AsyncStorage.removeItem(key);
   } catch {
-    // Lembretes são best-effort; o plano remoto continua sendo a fonte de verdade.
   }
 }
 
@@ -79,16 +78,6 @@ export function useDiets(petId: string) {
   });
 }
 
-// #404 (regra 1): o interruptor "lembretes" do formulário não é campo do plano — é uma leitura de
-// DISCO (`hasDietReminders`, AsyncStorage). Enquanto o formulário era estado local da lista, o
-// `edit()` da lista fazia `await hasDietReminders(...)` ANTES de mostrar o form, e por isso o
-// interruptor já nascia certo. Numa rota própria essa espera precisa de um lugar, e o lugar é o
-// mesmo mecanismo do resto da semente: uma query. Assim a rota tem UMA condição de "semente em
-// mãos" (registro + interruptor) e nenhum `useEffect` que sobrescreve o que o tutor já tocou.
-//
-// `staleTime` global é 5 min (`lib/queryClient.ts`), então esta query PRECISA ser invalidada pelas
-// mutações: salvar liga/desliga lembretes no disco, e sem a invalidação reabrir o mesmo plano
-// dentro da janela mostraria o interruptor mentindo. As três `onSuccess` abaixo fazem isso.
 export function useDietReminderFlag(planId: string | undefined) {
   const { user } = useAuth();
   return useQuery({

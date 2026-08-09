@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// Guarda de regressão do #234 (B1, Lupa): um *.test.tsx dentro de src/app/ é tratado como ROTA
-// pelo Expo Router (require.context não filtra testes) — o arquivo entra no bundle de runtime,
-// arrasta @testing-library/react-native pro app de produção e derruba o boot (Metro 500,
-// invisível pra jest/typecheck). Testes de arquivos de rota vivem em src/__tests__/, importando
-// a rota pelo alias @/app/... (padrão de app-index.test.tsx).
 const { readdirSync, statSync } = require('node:fs');
 const path = require('node:path');
 

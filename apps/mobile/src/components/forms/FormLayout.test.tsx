@@ -19,8 +19,6 @@ const IDS: FormScreenIds = {
 };
 
 describe('FormLayout', () => {
-  // Regra 4/5 do #404, e a razão de o rodapé morar no shell: era ela que cada uma das seis telas
-  // provava por conta própria, com a mesma cerca copiada.
   it('o conteúdo rola e a ação de salvar NÃO — o rodapé fica fora do ScrollView', async () => {
     const screen = await render(
       <FormLayout ids={IDS} onSave={jest.fn()}>
@@ -57,9 +55,6 @@ describe('FormLayout', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
-  // As duas metades do "não salve isso": `saveDisabled` é campo obrigatório faltando, `saving` é
-  // mutação em voo. Elas travam o toque pelo MESMO caminho (o `Button` soma as duas em
-  // `isDisabled`), e é isso que impede um duplo-toque de criar dois registros.
   it.each([
     ['saveDisabled', { saveDisabled: true }],
     ['saving', { saving: true }],
@@ -92,9 +87,7 @@ describe('FormLayout', () => {
 
     const banner = screen.getByTestId('fake-error');
     expect(within(banner).getByText('Não salvei o registro.')).toBeTruthy();
-    // Erro de SISTEMA é `destructive`; o pêssego (`accent`) é do erro de CAMPO (spec-02 §5).
     expect(banner.props.className).toContain('border-destructive');
-    // E ele não rola junto com os campos: está fora do container de conteúdo.
     expect(within(screen.getByTestId('fake-form')).queryByTestId('fake-error')).toBeNull();
   });
 

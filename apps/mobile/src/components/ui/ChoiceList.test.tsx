@@ -2,9 +2,6 @@ import { fireEvent, render } from '@testing-library/react-native';
 
 import { ChoiceList } from './ChoiceList';
 
-// Promovido de `screens/NinoInterview/components/InterviewShell.tsx`: o componente sempre foi
-// genérico (tipo paramétrico, estado selecionado, resposta por toque) e nada nele era da
-// entrevista. Estes testes são a cerca do que justificou a promoção.
 describe('ChoiceList (primitivo de escolha por toque)', () => {
   const opcoes = [
     { id: 'upToDate', label: 'Em dia' },
@@ -31,8 +28,6 @@ describe('ChoiceList (primitivo de escolha por toque)', () => {
     expect(getByTestId('vacina-not-sure')).toBeTruthy();
   });
 
-  // Sem isto, voltar (spec-06 §9.5) devolve o tutor a uma tela idêntica à primeira vez: ele tem
-  // que lembrar de cabeça no que tocou, e corrigir vira adivinhação.
   it('a opção escolhida se anuncia como selecionada — e só ela', async () => {
     const { getByTestId } = await render(
       <ChoiceList options={opcoes} onSelect={jest.fn()} testIDPrefix="vacina" selected="notSure" />

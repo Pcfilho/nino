@@ -41,12 +41,6 @@ const today = () => {
 const formatTime = (isoDateTime: string) =>
   new Date(isoDateTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-/**
- * Hierarquia de status da agenda (spec-02 §6, com o caminho triste da §5): `given` é o teal/menta
- * do "cuidado registrado"; `missed` é NEUTRO, nunca vermelho e nunca ✗, porque `destructive` fica
- * reservado a erro de sistema e não a comportamento do tutor (ADR 0007); dose pendente cujo
- * horário já passou vira âmbar (`due_soon`), a saliência sem culpa; pendente futura fica neutra.
- */
 const doseChipStatus = (dose: MedicationDose, now: Date): StatusChipStatus => {
   if (dose.status === 'given') return 'up_to_date';
   if (dose.status === 'missed') return 'not_registered';
@@ -59,21 +53,12 @@ const shiftDay = (current: string, days: number) => {
   return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`;
 };
 
-// #404 (regra 1): a agenda NÃO hospeda mais o formulário de tratamento — ele é a rota
-// `/medication-treatment`, empurrada no stack da tab Saúde. `id` ausente = novo tratamento;
-// presente = editar aquele. Nem a navegação de dia nem o warm-up de permissão viajam com ele: o dia
-// é a lente da agenda de doses, e o warm-up liga os lembretes da agenda inteira (ver o comentário
-// de escopo em `MedicationTreatmentForm`).
 const openForm = (petId: string, id?: string) =>
   router.push({ pathname: '/medication-treatment', params: id ? { petId, id } : { petId } });
 
 export function MedicationCalendarScreen() {
   const { t } = useTranslation();
   const petVoiceEnabled = useSettingsStore((state) => state.petVoiceEnabled);
-  // #376: a action nativa da notificação ("Dei"/"Não dei") é resolvida pelo MedicationDoseSheet
-  // em AppProviders — a agenda não recebe mais `doseAction` e não auto-confirma nada. Aqui os
-  // params só posicionam o calendário na data da ocorrência (`medicationId` continua no contrato
-  // da rota — AppProviders o envia — mas a tela não age sobre ele).
   const params = useLocalSearchParams<{
     petId?: string;
     medicationId?: string;
@@ -90,8 +75,6 @@ export function MedicationCalendarScreen() {
   const agenda = useMedicationAgenda(petId, date);
   const remove = useDeleteMedication(petId);
   const confirm = useConfirmDose(petId, date);
-  // Haptic de sucesso na confirmação de dose (#157) — dispara após o registro persistir, não
-  // no toque do botão, pra não celebrar uma confirmação que falhou (ex.: fila offline rejeitada).
   const confirmDoseWithHaptics = async (input: Parameters<typeof confirm.mutateAsync>[0]) => {
     const result = await confirm.mutateAsync(input);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
@@ -139,8 +122,6 @@ export function MedicationCalendarScreen() {
   const now = new Date();
   return (
     <Screen variant="list" testID="medication-calendar-screen" scrollTestID="medication-calendar-scroll">
-      {/* #373: header saiu daqui — agora é declarado em `(tabs)/(health)/_layout.tsx` (regra
-          derivada 3, docs/design/navegacao.md §2.1: headerShown é do _layout, nunca da tela). */}
       <Text className="text-muted-foreground">{t('medications.subtitle')}</Text>
       {medications.isLoading || agenda.isLoading ? (
         <Loading testID="medication-calendar-loading" />
@@ -202,9 +183,6 @@ export function MedicationCalendarScreen() {
               }
             />
             {dose.status === 'pending' && new Date(dose.scheduledAt) <= now ? (
-              // A cor de registrar cuidado é o TEAL, nunca o laranja (spec-02 §3 e
-              // `hierarquia-de-botoes.md` §5). É por isso que esta tela não renderiza nenhum
-              // `primary`: o laranja é a ação de funil/navegação, e aqui a ação é cuidado feito.
               <View className="flex-row gap-2 px-4 pb-3">
                 <Button
                   className="flex-1"
@@ -281,9 +259,6 @@ export function MedicationCalendarScreen() {
         ))
       )}
       {medications.data?.length ? (
-        // `secondary` e não `primary`: a tela que registra cuidado não renderiza laranja
-        // (`padroes-de-tela.md` §9). Criar tratamento é navegação para o formulário, o gesto
-        // desta tela é o teal de confirmar a dose.
         <Button
           variant="secondary"
           testID="medication-add"

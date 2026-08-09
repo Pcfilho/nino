@@ -6,7 +6,6 @@ export const queryClient = new QueryClient({
   },
 });
 
-/** Query-key factory. Cada feature gerada pelo `pnpm gen query` adiciona seu namespace aqui. */
 export const queryKeys = {
   all: ['app'] as const,
   example: {

@@ -46,7 +46,6 @@ function sqlOf(value: unknown): string {
 
 describe('GenerationCampaignRepository.active', () => {
   it('exige janela aberta E não encerrada à mão — campanha vencida ou fechada não vale mais', async () => {
-    // Este predicado é a única coisa entre "a campanha acabou" e "o teto elevado continua valendo".
     const whereValues: unknown[] = [];
     const db = { select: () => query([], whereValues) } as unknown as Database;
 
@@ -86,8 +85,6 @@ describe('GenerationCampaignRepository.open', () => {
   }
 
   it('recusa abrir uma segunda campanha enquanto outra vale', async () => {
-    // Duas campanhas simultâneas fariam o teto efetivo depender de qual linha o `active()`
-    // devolvesse primeiro — teto de dinheiro não pode depender de ordenação.
     const { db, inserted } = makeTx([openRow()]);
 
     await expect(

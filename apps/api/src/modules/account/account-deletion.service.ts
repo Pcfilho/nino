@@ -20,9 +20,6 @@ export class AccountDeletionService {
     const result = await this.repo.deleteAccount(userId);
     if (!result) return false;
 
-    // A partir daqui o banco JÁ COMMITOU: a conta não existe mais e as intenções de exclusão
-    // estão duráveis no outbox. Falhar agora deixa objeto órfão no bucket — recuperável pela
-    // varredura — em vez de destruir dado de quem não conseguiu se excluir.
     await this.purge(result.storageRefs);
 
     this.logger.log(
@@ -37,19 +34,11 @@ export class AccountDeletionService {
     return true;
   }
 
-  /**
-   * Apaga os objetos e limpa do outbox só os que saíram de fato. O que falhar permanece lá com o
-   * erro registrado — a resposta ao usuário não muda, porque a conta já foi excluída e o que
-   * resta é serviço interno.
-   */
   private async purge(refs: readonly string[]): Promise<void> {
     const settled: string[] = [];
     for (const raw of refs) {
       const ref = this.storage.canonicalRef(raw);
       if (!ref) {
-        // Objeto que este adapter não endereça continua no bucket. Deixá-lo no outbox é
-        // deliberado: tirá-lo apagaria o último rastro de algo que deveria ter morrido, e a
-        // varredura é quem escala isso até virar `exhausted`.
         this.logger.warn(
           { adapter: this.storage.constructor.name },
           'storage ref não pertence ao adapter atual; objeto NÃO foi apagado — fica para a varredura',

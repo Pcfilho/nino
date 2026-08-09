@@ -35,9 +35,6 @@ describe('GenerationForceThrottleGuard (#510)', () => {
   const ratingService = {};
   const appCheck = { canActivate: jest.fn(() => true) };
   const throttle = { canActivate: jest.fn(() => true) };
-  // `get` real (não mockado com valor fixo): cada teste liga/desliga a env chamando
-  // `hooksEnabled = <bool>` — é a mesma dimensão temporal que `docs/agents/cercas-de-teste.md`
-  // pede pra não apagar (a #371 mordeu justo nisso, com um objeto resolvido de uma vez só).
   let hooksEnabled = false;
   const config = {
     get: jest.fn((key: string, fallback?: unknown) =>

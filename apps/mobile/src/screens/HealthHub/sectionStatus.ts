@@ -9,25 +9,15 @@ import type {
 
 import type { StatusChipStatus } from '@/components/ui';
 
-/** Uma linha de status já resolvida: o tom do chip e o FATO em texto (spec-12 §3). */
 export interface SectionStatus {
   status: StatusChipStatus;
   label: string;
 }
 
-/**
- * `t` entra por parâmetro (mesmo padrão do `medicationReminderCopy`) para que a derivação seja
- * uma função pura, testável sem montar a árvore do i18next — e para que a REGRA DE TOM da ADR
- * 0007 fique visível num arquivo só: toda copy daqui é fato dirigido ao PET ("a vacina está
- * vencida"), nunca julgamento do tutor ("você esqueceu a vacina").
- */
 type Translate = (key: string, params?: Record<string, unknown>) => string;
 
 const DAY_MS = 86_400_000;
 
-// Dias civis entre hoje e uma data PURA (AAAA-MM-DD), com os dois lados em UTC: `nextDueAt` e
-// `measuredAt` não têm hora, e resolvê-los no fuso local empurra o resultado um dia inteiro para
-// quem está a oeste de Greenwich. Mesma razão do `timeZone: 'UTC'` na Curva de peso (#232).
 function civilDaysFromToday(isoDate: string, now: Date): number {
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const target = new Date(`${isoDate}T00:00:00.000Z`).getTime();
@@ -46,11 +36,6 @@ function formatMonthYear(isoDate: string): string {
   });
 }
 
-/**
- * Precedência da spec-12 §3: pendência → em dia → vazio-convite. O `status` do registro vem
- * pronto do contrato (`immunizationStatusSchema`), então a tela não reimplementa a regra de
- * vencimento do backend — só escolhe qual dos registros fala pela seção.
- */
 export function vaccinationsStatus(
   t: Translate,
   rows: Immunization[],
@@ -68,8 +53,6 @@ export function vaccinationsStatus(
     };
   }
 
-  // `flatMap` e não `filter` porque o estreitamento de `nextDueAt` (nullable no contrato) não
-  // sobrevive ao `filter` — sem isso a ordenação precisaria de `!`.
   const [next] = rows
     .flatMap((row) =>
       row.status === 'due_soon' && row.nextDueAt
@@ -108,9 +91,6 @@ export function medicationsStatus(
     .filter((dose) => dose.status === 'pending')
     .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
 
-  // Dose pendente com horário já passado é a pendência da seção. Ela é `due_soon` (pêssego) e
-  // nunca `overdue` (que carrega o ponto vermelho): spec-02 §5 reserva o vermelho a erro de
-  // sistema, e atraso de dose é saliência âmbar, não acusação.
   const waiting = pending.find((dose) => new Date(dose.scheduledAt) <= now);
   if (waiting) {
     return {
@@ -130,8 +110,6 @@ export function medicationsStatus(
     };
   }
 
-  // "Confirmadas" só quando TODAS foram dadas: um dia com dose `missed` não é um dia confirmado,
-  // e dizer que é seria inventar boa notícia (ADR 0007 regra 3 — apelo emocional HONESTO).
   if (doses.length > 0 && doses.every((dose) => dose.status === 'given')) {
     return { status: 'up_to_date', label: t('health.status.medications.allDone') };
   }
@@ -142,12 +120,6 @@ export function medicationsStatus(
   };
 }
 
-/**
- * Peso é FATO NEUTRO, nunca "em dia" (spec-12 §3): um peso de três meses atrás não é uma boa
- * notícia verde, e mostrar a idade do dado já convida sozinho — sem threshold de nagging e sem
- * "você não pesa o {nome} há 3 meses". `not_registered` é o TOM neutro do `StatusChip` (fundo
- * `muted`, rótulo `ink-soft`, sem ponto), que é exatamente o que a §3 pede para "fato".
- */
 export function weightsStatus(t: Translate, rows: WeightEntry[], now = new Date()): SectionStatus {
   if (rows.length === 0) {
     return { status: 'not_registered', label: t('health.status.weights.empty') };
@@ -176,7 +148,6 @@ export function dietsStatus(t: Translate, rows: DietPlan[], petName: string): Se
   };
 }
 
-/** Fato neutro, como o peso: um arquivo tem idade, não tem "em dia". */
 export function medicalHistoryStatus(t: Translate, rows: MedicalRecord[]): SectionStatus {
   if (rows.length === 0) {
     return { status: 'not_registered', label: t('health.status.medicalHistory.empty') };

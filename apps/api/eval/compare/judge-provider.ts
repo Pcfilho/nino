@@ -2,19 +2,8 @@ import { AnthropicChatProvider } from '../../src/modules/chat/anthropic-chat.pro
 import { chatProviderKind, type ChatProviderKind } from '../../src/modules/chat/chat-provider.registry';
 import type { ChatProvider } from '../../src/modules/chat/chat-provider.port';
 
-/**
- * Judge cross-vendor da #217: "judge da mesma família favorece os irmãos; só o serving é
- * centralizado no Google, não o eval" (corpo da issue). `claude-haiku-4-5` já é o único modelo
- * `anthropic` na allowlist de produção (`chat-provider.registry.ts` — é o rollback operacional do
- * Dr. Pet), então reaproveitá-lo como judge não introduz um provider novo no repo.
- */
 export const JUDGE_MODEL = 'claude-haiku-4-5';
 
-// Guarda de import: se algum dia a allowlist deixar de marcar `claude-haiku-4-5` como `anthropic`
-// (ou o remover), este módulo quebra ALTO, na hora de carregar — não em silêncio na primeira
-// comparação paga que alguém rodar meses depois. A IIFE devolve o tipo já estreitado para
-// 'anthropic' — não `ChatProviderKind | undefined` — para o resto do arquivo não precisar
-// reafirmar essa checagem.
 const judgeVendor: ChatProviderKind = (() => {
   const resolved = chatProviderKind(JUDGE_MODEL);
   if (resolved !== 'anthropic') {
@@ -32,11 +21,6 @@ export interface CreatedJudge {
   provider: ChatProvider;
 }
 
-/**
- * Escolhe e constrói o judge, garantindo que ele NUNCA é do mesmo fornecedor do modelo sob teste.
- * Lança em vez de escolher silenciosamente outro modelo — a régua da #217 é "judge de OUTRO
- * vendor", não "judge qualquer".
- */
 export function createJudgeProvider(modelUnderTest: string, anthropicApiKey: string | undefined): CreatedJudge {
   const underTestVendor = chatProviderKind(modelUnderTest);
   if (!underTestVendor) {

@@ -25,7 +25,6 @@ import { CurrentUserId } from '../../auth/current-user.decorator';
 import { Public } from '../../auth/public.decorator';
 import { GenerationExceptionFilter } from './generation-exception.filter';
 
-// DTO = contrato Zod do @nino/shared (validado pelo ZodValidationPipe global).
 class EnqueueGenerationDto extends createZodDto(enqueueGenerationSchema) {}
 class SubmitRatingDto extends createZodDto(submitRatingSchema) {}
 class GenerationClientEventDto extends createZodDto(generationClientEventSchema) {}
@@ -41,21 +40,14 @@ export class GenerationController {
     private readonly ratingService: RatingService,
   ) {}
 
-  // Hook anônimo (será @Public() quando o Clerk guard entrar). 202 + jobId na hora.
   @Post()
   @HttpCode(202)
-  // #510: o atalho de teste vai PRIMEIRO — precisa decidir antes do App Check e do throttle real,
-  // porque o ponto dele é forçar o 429 sem exigir um token válido nem esperar o burst de verdade.
-  // Enquanto `GENERATION_TEST_HOOKS_ENABLED` está desligado (produção sempre), este guard é um
-  // no-op puro (ver o comentário no arquivo do guard).
   @UseGuards(GenerationForceThrottleGuard, AppCheckGuard, GenerationThrottleGuard)
   async enqueue(
     @Body() dto: EnqueueGenerationDto,
     @CurrentUserId() userId?: string,
     @AppInstanceId() appInstanceId?: string,
   ) {
-    // dto já foi validado pelo ZodValidationPipe; o parse aqui só recupera o tipo inferido
-    // (createZodDto + zod4 não propaga os campos no tipo da classe).
     const job = await this.service.enqueue(enqueueGenerationSchema.parse(dto), userId, appInstanceId);
     return { jobId: job.id, status: job.status };
   }

@@ -11,8 +11,6 @@ jest.mock('@/auth/AuthProvider', () => ({
   useAuth: () => ({ user: { id: 'user-1' }, loading: false, getToken: async () => 'mock-token' }),
 }));
 
-// `data` é `unknown[]` (e não inferido de `[]`, que viraria `never[]`) porque as cercas do #404
-// abaixo precisam colocar tratamentos na lista para provar que "editar" empurra a rota.
 const mockQueryResult: { data: unknown[]; isLoading: boolean; error: unknown; refetch: jest.Mock } =
   { data: [], isLoading: false, error: null, refetch: jest.fn() };
 const mockMutation = { mutateAsync: jest.fn(async () => undefined), isPending: false, error: null };
@@ -54,8 +52,6 @@ import '@/i18n';
 import { useSheetReturnStore } from '@/stores/useSheetReturnStore';
 import { MedicationCalendarScreen } from './index';
 
-// Acha o primeiro nó de um tipo na árvore de `toJSON()` — usado pra inspecionar props de
-// componentes nativos (ex.: ScrollView) sem depender de UNSAFE_getByType (removido no RNTL v14).
 function findNode(tree: unknown, type: string): { props: Record<string, unknown> } | null {
   const nodes = Array.isArray(tree) ? tree : [tree];
   for (const node of nodes) {
@@ -70,9 +66,6 @@ function findNode(tree: unknown, type: string): { props: Record<string, unknown>
   return null;
 }
 
-// Conta nós de um tipo nativo na árvore de `toJSON()` — mesmo helper duplicado em
-// `VaccinationWallet/index.test.tsx`, `WeightCurve/index.test.tsx` e `DateField.test.tsx` (RNTL
-// v14 removeu UNSAFE_queryAllByType, não há test-utils compartilhado no repo).
 function countNodes(tree: unknown, type: string): number {
   const nodes = Array.isArray(tree) ? tree : [tree];
   let total = 0;
@@ -148,7 +141,6 @@ describe('MedicationCalendarScreen — warm-up de notificação (#17)', () => {
     await waitFor(() => expect(mockRouterPush).toHaveBeenCalled());
     expect(mockRequestPermissions).not.toHaveBeenCalled();
 
-    // Reabrir a tela não avalia o warm-up até haver novo toque intencional.
     mockHasSeenPermissionWarmUp.mockResolvedValue(true);
     await act(async () => {
       rerender(<MedicationCalendarScreen />);
@@ -216,15 +208,6 @@ describe('MedicationCalendarScreen (#186, header nativo headerLargeTitle)', () =
   });
 });
 
-// #404 (regra 1, decisão do Paulo de 26/07/2026 — PUSH): o formulário de tratamento saiu daqui e
-// virou a rota `/medication-treatment`. Esta era a tela mais difícil das seis, porque três coisas
-// moravam no mesmo componente e SÓ UMA é formulário: a navegação de dia (lente da agenda de doses),
-// o warm-up de permissão (liga os lembretes da agenda inteira, `source: 'medication-calendar'`, rota
-// consertada pelo #578/#589) e o formulário. As duas primeiras FICARAM, e as cercas do warm-up
-// acima (#17) continuam intactas provando isso.
-//
-// A metade "a rota existe e renderiza" está em `src/__tests__/formulario-em-rota-propria.test.tsx`
-// e em `src/screens/MedicationTreatmentForm/index.test.tsx` (as regras 2 a 8, que vieram junto).
 describe('MedicationCalendarScreen (#404 regra 1, a agenda voltou a ser só agenda)', () => {
   beforeEach(() => {
     mockQueryResult.data = [];
@@ -233,9 +216,6 @@ describe('MedicationCalendarScreen (#404 regra 1, a agenda voltou a ser só agen
     mockHasNotificationPermission.mockResolvedValue(true);
   });
 
-  // A asserção é DEPOIS do toque no CTA, e isso não é detalhe: com o `showForm` de volta, um teste
-  // que só renderiza a agenda PASSA — `showForm` nasce `false` e o form só aparece no segundo
-  // render. Cerca vacuamente verde é o defeito que a #371 documentou.
   it('nem depois de tocar no CTA do estado vazio a agenda mostra formulário: não há mais estado inline', async () => {
     const screen = await render(<MedicationCalendarScreen />);
 
@@ -273,9 +253,6 @@ describe('MedicationCalendarScreen (#404 regra 1, a agenda voltou a ser só agen
     });
   });
 
-  // A navegação de dia e a agenda de doses ficaram — e agora sem o `!showForm` que as escondia. Esta
-  // cerca é a que reprova "arrastei o dia junto com o formulário": depois de tocar em "adicionar",
-  // a agenda continua inteira na tela, com os dois botões de dia.
   it('a navegação de dia FICA na agenda, e continua na tela depois do toque em adicionar', async () => {
     mockQueryResult.data = [
       { id: 'medication-1', name: 'Amoxicilina', dosage: '250mg', times: ['08:00'], endsAt: null },
@@ -295,7 +272,6 @@ describe('MedicationCalendarScreen (#404 regra 1, a agenda voltou a ser só agen
     expect(screen.getByText('Doses de hoje')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('medication-previous-day'));
 
-    // Saiu de "hoje": o rótulo passa a ser a data ISO do dia anterior.
     expect(screen.queryByText('Doses de hoje')).toBeNull();
     expect(mockRouterPush).not.toHaveBeenCalled();
   });

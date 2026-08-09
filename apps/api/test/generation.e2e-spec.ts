@@ -15,16 +15,12 @@ import type { PromptRegistryService } from '../src/modules/generation/prompt-reg
 import { genId } from '@nino/shared';
 import { CHAT_PROVIDER } from '../src/modules/chat/chat-provider.port';
 
-// Início da janela de contagem diária que os testes de cota exercitam (#399): 00:00 UTC, igual
-// ao que o repositório calculava internamente antes de `since` virar parâmetro explícito.
 function startOfUtcDay(): Date {
   const d = new Date();
   d.setUTCHours(0, 0, 0, 0);
   return d;
 }
 
-// O guard é sobrescrito neste e2e (a verificação Firebase tem unit tests próprios). Evita que o
-// Jest CJS carregue a cadeia ESM de `jose` usada internamente pelo firebase-admin.
 jest.mock('firebase-admin/app', () => ({
   applicationDefault: jest.fn(),
   getApps: jest.fn(() => []),
@@ -41,13 +37,7 @@ jest.mock('@clerk/backend', () => ({
   }),
 }));
 
-// AppModule é importado DINAMICAMENTE no beforeAll (depois de setar DATABASE_URL). O import
-// estático avaliaria `ConfigModule.forRoot()` na carga do arquivo — antes do container subir —
-// e o env cairia no default (localhost:5432). Local: testcontainers + colima precisa de
-// `DOCKER_HOST` + `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE`; no CI (ubuntu) o socket é o default.
 
-// e2e real (eixo 11): Postgres EFÊMERO via testcontainers (sem compose, sem estado compartilhado).
-// LLM stubado (GENERATION_MODE=stub) — IA real só vive no eval. Exercita api↔Postgres de ponta a ponta.
 describe('Generation (e2e — testcontainers Postgres)', () => {
   const userId = '018f47e2-7d9a-7f21-a506-4b6be6f27abc';
   const otherUserId = '018f47e2-7d9a-7f21-a506-4b6be6f27abd';
@@ -82,7 +72,6 @@ describe('Generation (e2e — testcontainers Postgres)', () => {
       const url = container.getConnectionUri();
       databaseUrl = url;
 
-      // Migrations drizzle contra o container ANTES de subir o Nest (mesma pasta usada em prod).
       const migrationPool = new Pool({ connectionString: url });
       await migrate(drizzle(migrationPool), {
         migrationsFolder: join(__dirname, '..', 'drizzle'),
@@ -97,15 +86,10 @@ describe('Generation (e2e — testcontainers Postgres)', () => {
       );
       await migrationPool.end();
 
-      // env lido pelo ConfigModule QUANDO o AppModule for avaliado → setar ANTES do import dinâmico.
-      // NODE_ENV=production: sem transport pino-pretty (worker thread do thread-stream não resolve
-      // bem sob jest/ts-jest e trava o app.init no CI). e2e não precisa de log bonito.
       process.env.DATABASE_URL = url;
       process.env.NODE_ENV = 'production';
       process.env.GENERATION_MODE = 'stub';
       process.env.APP_CHECK_ENABLED = 'true';
-      // App Check é mockado/bypassado no teste; a env continua validando o par obrigatório
-      // (APP_CHECK_ENABLED=true exige projeto Firebase), mesmo padrão do CLERK_JWT_KEY abaixo.
       process.env.FIREBASE_PROJECT_ID = 'e2e-firebase-project-placeholder';
       process.env.GENERATION_DAILY_SESSION_LIMIT = '1';
       process.env.GENERATION_DAILY_GLOBAL_LIMIT = '11';
@@ -114,14 +98,9 @@ describe('Generation (e2e — testcontainers Postgres)', () => {
       process.env.DRPET_DAILY_MESSAGE_LIMIT_FREE = '1';
       process.env.DRPET_DAILY_MESSAGE_LIMIT_PRO = '2';
       process.env.DRPET_DAILY_GLOBAL_LIMIT = '1';
-      // Custo é contrato deste e2e: fixar os preços evita que uma troca de default/modelo
-      // envelheça a asserção sem alterar o comportamento que o teste exerce.
       process.env.DRPET_INPUT_COST_USD_PER_MILLION = String(drPetInputCostUsdPerMillion);
       process.env.DRPET_OUTPUT_COST_USD_PER_MILLION = String(drPetOutputCostUsdPerMillion);
-      // Diferente do default da geração (3): o header da rota de chat prova que o bucket
-      // nomeado `drpet` é independente e lê este knob.
       process.env.DRPET_THROTTLE_LIMIT = '7';
-      // JWT é mockado no topo; a env continua validando o requisito seguro de produção.
       process.env.CLERK_JWT_KEY = 'e2e-public-key-placeholder';
 
       const { AppModule } = await import('../src/app.module');
@@ -145,7 +124,6 @@ describe('Generation (e2e — testcontainers Postgres)', () => {
       const { PromptRegistryService } = await import('../src/modules/generation/prompt-registry.service');
       promptRegistry = app.get(PromptRegistryService);
     } catch (err) {
-      // jest às vezes renderiza erro de beforeAll vazio → logar cru pra diagnóstico no CI.
       console.error('[e2e beforeAll] falhou:', err);
       throw err;
     }
@@ -181,8 +159,6 @@ describe('Generation (e2e — testcontainers Postgres)', () => {
     };
 
     try {
-      // Rollout: jobs do dia anteriores à migration ficam NULL e contam como regeração
-      // conservadoramente, para nunca furar a reserva de aquisição.
       await generationRepo.create(row('budget-legacy'));
       await expect(
         generationRepo.createWithinDailyLimits(row('budget-legacy'), 10, {
@@ -322,7 +298,6 @@ describe('Generation (e2e — testcontainers Postgres)', () => {
         [converted.id],
       )).resolves.toMatchObject({ rows: [{ budget_bucket: 'regeneration' }] });
 
-      // Rotacionar o anonSessionId após autenticar não volta ao balde de aquisição.
       await expect(
         generationRepo.createWithinDailyLimits(row('rotating-anon', userId), 10, window),
       ).rejects.toMatchObject({
@@ -364,7 +339,6 @@ describe('Generation (e2e — testcontainers Postgres)', () => {
   it('POST /generation enfileira (202) e o processor stub leva o job a done', async () => {
     const enqueue = await request(app.getHttpServer())
       .post('/generation')
-      // Produção não permite bypass; este e2e foca banco/fila, então sobrescreve o guard no módulo.
       .send({
         photo: 'data:image/jpeg;base64,AAAA',
         style: 'pixar',
@@ -378,7 +352,6 @@ describe('Generation (e2e — testcontainers Postgres)', () => {
     generatedJobId = jobId;
     expect(jobId).toBeTruthy();
 
-    // Processor in-process (setImmediate) → poll até terminal.
     let status = 'queued';
     let portraitUrl: string | null = null;
     for (let i = 0; i < 50 && status === 'queued'; i++) {
@@ -713,9 +686,6 @@ describe('Generation (e2e — testcontainers Postgres)', () => {
       expect(first.jobs.filter((job) => job.petId === dedupPet)).toHaveLength(1);
       expect(first.skipReason).toBeNull();
       expect(second.jobs.filter((job) => job.petId === dedupPet)).toHaveLength(0);
-      // #494: o zero da SEGUNDA chamada não é "tenta depois" — este pet já tem um set (o da
-      // primeira chamada). Postgres real, não fake: prova que o `existing` do laço (mode='set',
-      // generationUnits=3) bate na dedupe de verdade, não só na simulação em memória do repo spec.
       expect(second.skipReason).toBe('already_delivered');
 
       const capPet = await makeEligiblePet('global-cap');
@@ -727,8 +697,6 @@ describe('Generation (e2e — testcontainers Postgres)', () => {
         ...openWindow, limits: { ...openWindow.limits, global: before + 2 },
       });
       expect(capped.jobs.find((job) => job.petId === capPet)).toBeUndefined();
-      // Cota vence sobre "já entregue" quando os dois ocorrem na mesma chamada (dedupPet já tinha
-      // set, capPet bateu no teto): é o único dos quatro motivos em que esperar resolve.
       expect(capped.skipReason).toBe('daily_quota');
 
       const sessionPet = await makeEligiblePet('session-cap');

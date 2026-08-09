@@ -27,7 +27,6 @@ export const medications = pgTable(
     endsAt: date('ends_at'),
     instructions: text('instructions'),
     active: boolean('active').notNull().default(true),
-    // Nullable + SET NULL (#392) — ver weights.ts: some o autor, fica o registro do co-tutor.
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -46,7 +45,6 @@ export const medicationDoses = pgTable(
     scheduledAt: timestamp('scheduled_at', { withTimezone: true }).notNull(),
     confirmedAt: timestamp('confirmed_at', { withTimezone: true }).notNull(),
     status: text('status').$type<Exclude<DoseStatus, 'pending'>>().notNull(),
-    // Nullable + SET NULL (#392) — ver weights.ts: some o autor, fica a dose confirmada.
     confirmedBy: uuid('confirmed_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

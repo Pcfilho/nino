@@ -14,9 +14,6 @@ import { STYLE_REF_BASE64, STYLE_REF_MIME } from './styleref';
 import { EMBEDDED_PROMPTS, type PromptKey, type ResolvedPrompt } from '../prompt-registry.defaults';
 import type { StoragePort } from '../storage.port';
 
-// Pipeline REAL v7 (foto → cartoon padronizado), 100% Gemini na geração + Recraft só no cutout:
-//   foto → Gemini vision (schema + GUARD) → Nano Banana (busto padronizado) → Recraft (cutout)
-// Resultado = data-url do cutout transparente. Ver tuning em .context/mascot-evolution/.
 export const PORTRAIT_PROMPT_VERSION = EMBEDDED_PROMPTS.portrait.version;
 export const GUARD_VERSION = 'pet-detected-v1';
 export const PRICING_VERSION = '2026-07-19';
@@ -55,7 +52,7 @@ export class PipelineGenerator implements Generator {
     private readonly pricing: PipelinePricing = DEFAULT_PRICING,
     private readonly prompts: PromptResolver = embeddedPromptResolver,
     private readonly storage?: StoragePort,
-  ) {} // 'pro' = reveal (likeness crítico)
+  ) {}
 
   async generate(
     input: GenerateInput,
@@ -66,7 +63,6 @@ export class PipelineGenerator implements Generator {
     const { base64: photoBase64, mimeType } = await resolvePhoto(input.photo, this.storage);
     const visionPrompt = await this.prompts.resolve('vision');
 
-    // 1) visão + GUARD — não inventa pet; trava se não houver pet identificável.
     let visionUsage: GeminiUsage | undefined;
     const schema = await measureStage(
       {
@@ -85,8 +81,6 @@ export class PipelineGenerator implements Generator {
       onStage,
     );
     if (!isPetDetected(schema)) {
-      // O erro classifica a razão uma única vez; telemetria e wire passam a contar a MESMA
-      // história, em vez de duas classificações que podem divergir com o tempo.
       const failure = new PetNotDetectedError(schema.rejectionReason ?? 'pet não identificado na imagem');
       await safeNotify(onStage, { stage: 'guard', modelId: 'internal', promptVersion: GUARD_VERSION, costUsd: 0, costKind: 'actual', pricingVersion: PRICING_VERSION, attemptCount: 1, latencyMs: 0, status: 'failed', failureReason: failure.code });
       throw failure;
@@ -94,8 +88,6 @@ export class PipelineGenerator implements Generator {
     await safeNotify(onStage, { stage: 'guard', modelId: 'internal', promptVersion: GUARD_VERSION, costUsd: 0, costKind: 'actual', pricingVersion: PRICING_VERSION, attemptCount: 1, latencyMs: 0, status: 'succeeded' });
     const portraitPrompt = await this.prompts.resolve('portrait');
 
-    // 2) Cada expressão reutiliza o MESMO PetSchema e style-anchor. Herói usa Pro; as quatro
-    // derivações usam Flash. Cada call mantém sua própria métrica/custo append-only.
     const expressions: readonly PetExpression[] = input.mode === 'set' ? (input.expressions ?? PET_EXPRESSIONS) : ['heroi'];
     let heroBustUrl: string | undefined;
     const generatedBusts: Array<{ expression: PetExpression; bytes: Uint8Array }> = [];
@@ -127,7 +119,6 @@ export class PipelineGenerator implements Generator {
       generatedBusts.push({ expression, bytes: bustBytes });
     }
 
-    // 3) Um cutout transparente e instrumentado por expressão.
     const portraits: SetPortrait[] = [];
     await safeNotify(onProgress, 'cutting');
     for (const { expression, bytes } of generatedBusts) {
@@ -145,8 +136,6 @@ export class PipelineGenerator implements Generator {
         () => removeBackground(bytes, 4, () => cutoutAttempts++),
         onStage,
       );
-      // Fora do `measureStage`: o recorte é nosso, e contá-lo faria o `latencyMs` do cutout medir
-      // duas coisas.
       const enquadrado = await trimTransparentFrame(cutout.bytes);
       portraits.push({
         expression,
@@ -196,7 +185,7 @@ async function safeNotify<T>(
   report: ((value: T) => Promise<void>) | undefined,
   value: T,
 ): Promise<void> {
-  try { await report?.(value); } catch { /* observabilidade nunca altera o resultado pago */ }
+  try { await report?.(value); } catch { return; }
 }
 
 function sanitizeStageFailure(stage: string, error: unknown): string {
@@ -204,13 +193,9 @@ function sanitizeStageFailure(stage: string, error: unknown): string {
   return /timeout|timed out|abort/i.test(message) ? `${stage}_timeout` : `${stage}_provider_error`;
 }
 
-// Identidade vinda da foto, mas NÃO faz parte do mascote padronizado (acessórios/contexto/cor-sutil).
 const ACCESSORY =
   /collar|tag|leash|harness|clothes|clothing|bandana|bow|hat|background|floor|tile|sofa|couch|grass|carpet|light|shadow|grizzl|streak|sock|paw|leg|foot|feet|toe/i;
 
-// Backbone da consistência v7 (EN, padronizado, fiel, cozy). Aprendizados do tuning:
-// modelo PADRONIZADO (não cópia da foto) · cor decisiva sem clarear · sem sobrancelha inventada ·
-// busto head+chest com margem (cutout resolve o fundo) · sem acessórios.
 export function buildPortraitPrompt(
   s: PetSchema,
   expression: PetExpression = 'heroi',
@@ -256,8 +241,6 @@ function sniffImageMime(buf: Uint8Array): 'image/jpeg' | 'image/png' {
   return buf[0] === 0x89 && buf[1] === 0x50 ? 'image/png' : 'image/jpeg';
 }
 
-// A foto de entrada pode chegar como data-url (fluxo direto) OU como URL do bucket
-// (após o storage.put no enqueue). Se for URL, busca os bytes e converte p/ base64.
 async function resolvePhoto(
   photo: string,
   storage?: StoragePort,

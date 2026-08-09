@@ -11,12 +11,6 @@ export interface TraitChipProps {
   testID: string;
 }
 
-/**
- * Ficha de característica: tocar derruba (e tocar de novo devolve). Correção sem teclado.
- *
- * O estado ligado é o de REPOUSO (`kept` nasce true na vision), então a grafia é invertida em
- * relação a um chip de filtro: quem foi derrubado é que fica apagado (`bg-muted` + `ink-mute`).
- */
 export function TraitChip({ label, kept, onToggle, testID }: TraitChipProps) {
   return (
     <Pressable

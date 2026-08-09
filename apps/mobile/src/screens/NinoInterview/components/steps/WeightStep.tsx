@@ -17,21 +17,13 @@ export interface WeightStepProps {
   petName: string;
   species: Species | null;
   onSelect: (band: WeightBand) => void;
-  /** O caminho preferido (pedido do Paulo: "por conta das medicações") — número em kg. */
   onSubmitWeight: (weightKg: number) => void;
   onSkip: () => void;
   onBack?: () => void;
-  /** O que ele já tinha respondido pela faixa, pra quem voltou ver no que tocou. */
   selected?: WeightBand | null;
-  /** O que ele já tinha digitado, pra quem voltou ver o número de novo no campo. */
   selectedWeightKg?: number | null;
 }
 
-/**
- * Digitar é o caminho preferido (peso vira dado de verdade, não só porte); a faixa continua
- * como atalho pra quem não sabe o número de cabeça na hora. Nenhum dos dois bloqueia — pular
- * segue disponível como em todo passo (ADR 0007).
- */
 export function WeightStep({
   petName,
   species,
@@ -60,7 +52,6 @@ export function WeightStep({
       onBack={onBack}
     >
       <View className="gap-3">
-        {/* Sem rótulo visível, mesmo motivo do passo do nome: a pergunta do Nino é o rótulo. */}
         <TextFieldInput
           testID="interview-weight-input"
           accessibilityLabel={t('ninoInterview.weight.inputLabel')}

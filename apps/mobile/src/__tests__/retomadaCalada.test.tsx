@@ -2,10 +2,6 @@ import type { ReactNode } from 'react';
 
 import type { GenerationFailure } from '@/lib/generationErrors';
 
-// #339 — a rede de segurança do funil é CALADA (spec-06 §9.3/§11.2, ADR 0002). Este arquivo
-// mede o corredor inteiro da rota `/capture`: reabrir o app com um job em voo volta pra espera
-// e entrega o reveal, o cartoon vai pro disco antes de qualquer pergunta de conta, e NADA disso
-// pede permissão de notificação nem anuncia a rede em copy.
 
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'pt' }] }));
 
@@ -46,8 +42,6 @@ jest.mock('expo-camera', () => {
   };
 });
 
-// A imagem do reveal só "revela" no onLoad real; em teste o driver nativo é mockado, então
-// disparamos onLoad ao montar (mesmo padrão de capture.test.tsx).
 jest.mock('expo-image', () => {
   const React = require('react');
   const { View } = require('react-native');
@@ -104,21 +98,14 @@ jest.mock('@/lib/permissionWarmUp', () => ({
 }));
 
 jest.mock('expo-router', () => ({
-  // #371: `canGoBack` false é o caso do funil, que é por onde a retomada calada acontece.
   router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), canGoBack: () => false },
-  // #369: a captura lê `petId` da rota. A retomada calada é sempre do funil, sem parâmetro.
   useLocalSearchParams: () => ({}),
-  // #508: `SingleReveal` passou a consumir `useSheetReturnStore.shareChoice` por FOCO.
   useFocusEffect: (effect: () => undefined | (() => void)) => {
     const { useEffect } = require('react');
     useEffect(effect, [effect]);
   },
 }));
 
-// #508: `SingleReveal` segura os `ShareCard` (execução de compartilhar/salvar) fora da tela pelo
-// tempo de vida inteiro do reveal, não só quando o sheet de formato está aberto — estes módulos
-// nativos entram no import estático mesmo quando o teste não aperta share/save. Sem mock,
-// `expo-media-library` estoura fora de um device de verdade.
 jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(async () => true),
   shareAsync: jest.fn(async () => undefined),
@@ -143,9 +130,6 @@ jest.mock('@clerk/expo', () => ({
   useSignUp: () => ({ signUp: { status: 'missing_requirements' }, errors: {}, fetchStatus: 'idle' }),
 }));
 
-// Shape REAL desde o #344: `errorKey` (chave de i18n pra tela) + `errorDetail` (mensagem crua,
-// só telemetria). O antigo `error` não existe mais em nenhum dos dois hooks, e `capture.tsx`
-// desestruturaria a chave ausente como `undefined` sem que nada aqui reclamasse.
 jest.mock('@/hooks/useRating', () => ({
   useRating: () => ({ submit: jest.fn(), submitted: false, errorKey: null, errorDetail: null }),
 }));
@@ -162,8 +146,6 @@ jest.mock('@/lib/anonSession', () => ({
   getAnonSessionId: jest.fn(async () => 'anon-session-test'),
 }));
 
-// CERCA nº 1 — permissão de push. Qualquer chamada, direta (expo-notifications) ou pelo wrapper
-// que o app de fato usa (@/lib/notifications), fica registrada nestes mocks.
 const mockRequestPermissions = jest.fn(async () => true);
 const mockHasNotificationPermission = jest.fn(async () => false);
 jest.mock('@/lib/notifications', () => ({
@@ -188,8 +170,6 @@ jest.mock('expo-notifications', () => ({
   SchedulableTriggerInputTypes: { TIME_INTERVAL: 'timeInterval', DATE: 'date', DAILY: 'daily' },
 }));
 
-// O download de bytes tem cobertura própria em localCartoon.test.ts; aqui só interessa QUANDO
-// ele é chamado dentro do corredor da rota.
 const mockSaveCartoon = jest.fn(async (jobId: string, _remoteUrl: string) => ({
   jobId,
   uri: `file:///document/cartoons/${jobId}.png`,
@@ -201,11 +181,6 @@ jest.mock('@/lib/localCartoon', () => ({
   getCartoon: (jobId: string) => mockGetCartoon(jobId),
 }));
 
-// useGeneration mockado com estado mutável: `resume(id)` é o que a rota chama ao reabrir com um
-// job guardado, e o teste avança o estado como o poll real avançaria.
-// `error` usa o tipo REAL (`GenerationFailure`), não uma cópia à mão: o #344 tornou quatro campos
-// obrigatórios e uma cópia desatualizada faz o corredor inteiro medir um estado que a produção
-// não produz mais. Com o tipo importado, um campo novo quebra o tsc em vez de virar `undefined`.
 const mockGenerationState: {
   status: 'idle' | 'queued' | 'processing' | 'done' | 'failed';
   portraitUrl: string | null;
@@ -216,8 +191,6 @@ const mockResume = jest.fn((id: string) => {
   mockGenerationState.jobId = id;
   mockGenerationState.status = 'processing';
 });
-// Espelha o `reset` real do useGeneration: remove a query do job e volta ao idle, então o
-// portraitUrl do poll também some.
 const mockReset = jest.fn(() => {
   mockGenerationState.status = 'idle';
   mockGenerationState.jobId = null;
@@ -246,7 +219,6 @@ import CaptureRoute from '@/app/capture';
 import { resources } from '@/i18n/resources';
 import { getPendingGeneration, markGenerationPending } from '@/lib/pendingGeneration';
 
-// #344 tornou os quatro campos de detalhe obrigatórios em GenerationFailure.
 const NO_DETAIL = {
   tooManyRequests: null,
   retryAfterSeconds: null,
@@ -269,14 +241,11 @@ describe('reabrir o app com um job em voo', () => {
 
     const { queryByTestId, getByTestId, rerender } = await render(<CaptureRoute />);
 
-    // Retomada silenciosa: a espera vence o gate de consent (o tutor já consentiu ao enfileirar).
     await waitFor(() => expect(mockResume).toHaveBeenCalledWith('job-em-voo'));
     await rerender(<CaptureRoute />);
     expect(getByTestId('capture-generating')).toBeTruthy();
-    // A retomada não reapresenta a captura nem pergunta nada: a espera é o que ele encontra.
     expect(queryByTestId('capture-camera')).toBeNull();
 
-    // O poll chega em done.
     mockGenerationState.status = 'done';
     mockGenerationState.portraitUrl = 'https://storage/portrait.png?sig=abc';
     await rerender(<CaptureRoute />);
@@ -293,7 +262,6 @@ describe('reabrir o app com um job em voo', () => {
 
     await render(<CaptureRoute />);
 
-    // Nenhum toque, nenhum signup: só renderizar o reveal já põe os bytes no disco.
     await waitFor(() => expect(mockSaveCartoon).toHaveBeenCalledWith('job-1', 'https://storage/a.png'));
   });
 
@@ -320,12 +288,6 @@ describe('reabrir o app com um job em voo', () => {
     expect(queryByTestId('generation-error-system-screen')).toBeNull();
   });
 
-  // CERCA VIVA (não memorial de bug entregue): na ordem embarcada a fonte não troca, e é por
-  // isso que a festa conta uma vez. Inverter a ordem em `useGenerationContinuity` trocaria a
-  // signed URL pelo arquivo local no meio do reveal, remontando a `source` da Image — e a trava
-  // anti-retrigger de `SingleReveal` está ancorada no `portraitUrl`, não no `jobId`. O preço
-  // seria `portrait_revealed` inflado, que é denominador de taxa de share e de conversão de
-  // signup pós-reveal (`docs/product/metrics-northstar.md`).
   it('trocar a URL remota pelo arquivo local não redispara o reveal (analytics)', async () => {
     mockGenerationState.status = 'done';
     mockGenerationState.jobId = 'job-1';
@@ -338,8 +300,6 @@ describe('reabrir o app com um job em voo', () => {
     expect(revealed).toHaveLength(1);
   });
 
-  // BLOQUEADOR pego na revisão adversarial: o cartoon salvo no disco continuava valendo como
-  // fonte depois do `reset()`, e a tela ficava presa no reveal — câmera inalcançável.
   it('"Refazer foto" depois do reveal devolve a captura, não prende no cartoon salvo', async () => {
     mockGenerationState.status = 'done';
     mockGenerationState.jobId = 'job-1';
@@ -352,7 +312,6 @@ describe('reabrir o app com um job em voo', () => {
     });
     await rerender(<CaptureRoute />);
 
-    // #338: o consent virou sheet no CTA, então "voltar pra captura" é o CTA da câmera de volta.
     await waitFor(() => expect(getByTestId('capture-camera')).toBeTruthy());
   });
 
@@ -380,39 +339,18 @@ it('CERCA: o corredor inteiro (retomada + salvar + reveal) não pede permissão 
   expect(mockGetPermissionsAsync).not.toHaveBeenCalled();
 });
 
-// CERCA nº 2 — copy. O grill RECUSOU o padrão "fique à vontade, pode sair que a gente te avisa":
-// convida a plateia a sair no clímax e gastaria o tiro único do push antes de entregar valor
-// (spec-06 §9.3/§10.3/§11.2). A cerca varre a copy REAL das telas do funil, nos dois idiomas.
 describe('CERCA: copy do funil não convida a sair nem promete aviso', () => {
-  // Namespaces do corredor do onboarding, do welcome ao reveal. A copy da espera mora em
-  // `capture.generating.*`, não num namespace próprio.
   const FUNNEL_NAMESPACES = ['onboarding', 'capture', 'generation', 'consent', 'reveal', 'rating'];
 
-  // Duas leis com alcances diferentes.
-  //
-  // (a) PROMETER AVISO é proibido em TODO o corredor: gastaria o tiro único da permissão de push,
-  //     reservada ao 1º lembrete de saúde (ADR 0002).
-  //
-  //     A cerca é sobre a PROMESSA, não sobre quem a faz. A versão anterior ancorava no sujeito
-  //     ("eu"/"a gente"/"te") e no plural inglês ("we'll"), e por isso deixava passar a terceira
-  //     pessoa ("o Nino te avisa") e a primeira do singular ("I'll let you know") — que é
-  //     justamente a voz deste app. Cobrir só o que a copy de hoje diz não é cercar nada.
   const FORBIDDEN_EVERYWHERE = [
-    // pt: qualquer conjugação de "avisar" + o substantivo "aviso". Sujeito irrelevante.
     /\bavis(o|a|am|amos|aram|arei|ará|aremos|arão|ado|ada)\b/i,
     /notifica(ção|ções|r|remos|mos|do|da)\b/i,
-    // en: contração opcional dos dois lados, e sem exigir pronome — "Nino will let you know"
-    // promete exatamente a mesma coisa. `tell you` FICA DE FORA de propósito: o botão de pular o
-    // nome do pet (#341) é "I will tell you later", e ali quem fala é o TUTOR. O vocabulário de
-    // aviso de verdade é `let you know` / `notify` / `ping`.
     /\b(i|we)\s?(['’]|wi)?ll (let you know|notify|ping)\b/i,
     /\b(will|gonna) (let you know|notify you|ping you)\b/i,
     /\bnotification/i,
     /\bnotify you\b/i,
   ];
 
-  // As sete formulações que o grill RECUSOU, nos dois idiomas. Uma cerca que não pega isto não é
-  // cerca — cinco destas escapavam da versão anterior.
   const REFUSED_PHRASINGS = [
     'a gente te avisa quando ficar pronto',
     'o Nino te avisa quando terminar',
@@ -421,15 +359,10 @@ describe('CERCA: copy do funil não convida a sair nem promete aviso', () => {
     "I'll let you know when it's ready",
     'We will let you know when it is ready',
     "We'll notify you when it's done",
-    // Forma substantiva: mesma promessa, sem o verbo conjugado colado no pronome.
     'te mando um aviso quando ficar pronto',
     'você vai receber uma notificação quando terminar',
   ];
 
-  // Contra-tabela: copy que o app LEGITIMAMENTE publica. A parte (a) vale no corredor inteiro, e
-  // uma cerca que come copy honesta é uma cerca que a próxima pessoa desliga. Os convites a
-  // voltar mais tarde são do #344 e são verdade fora da espera (a cota vira à meia-noite UTC) —
-  // quem os proíbe é a parte (b), e só dentro de `capture.generating`.
   const LEGITIMATE_COPY = [
     'volta mais tarde',
     'espera um pouquinho',
@@ -438,8 +371,6 @@ describe('CERCA: copy do funil não convida a sair nem promete aviso', () => {
     'come back later',
     'Vamos com calma, sem pressa nenhuma.',
     'Já já fica pronto.',
-    // Botão de pular o nome do pet (#341, `capture.petName.skip`): é o TUTOR falando, não o app
-    // prometendo aviso. Uma versão desta cerca comeu exatamente esta string.
     'I will tell you later',
     'Depois eu digo',
   ];
@@ -452,9 +383,6 @@ describe('CERCA: copy do funil não convida a sair nem promete aviso', () => {
     expect(FORBIDDEN_EVERYWHERE.some((re) => re.test(phrase))).toBe(false);
   });
 
-  // (b) CONVIDAR A SAIR é proibido na copy da ESPERA: sair no clímax esvazia o pico emocional em
-  //     que o signup pega carona. Fora da espera o convite pode ser a única resposta honesta —
-  //     a cota diária vira à meia-noite UTC e "volta mais tarde" (#344) é verdade, não isca.
   const WAIT_NAMESPACES = ['capture.generating'];
   const FORBIDDEN_IN_WAIT = [
     /pode (sair|fechar)/i,
@@ -480,12 +408,10 @@ describe('CERCA: copy do funil não convida a sair nem promete aviso', () => {
     const translation = (resources[locale].translation ?? {}) as Record<string, unknown>;
     const entries: { key: string; text: string }[] = [];
     FUNNEL_NAMESPACES.forEach((namespace) => {
-      // Namespace renomeado sem atualizar esta lista deixaria a cerca varrendo o vazio.
       expect(translation).toHaveProperty(namespace);
       flatten(translation[namespace], namespace, entries);
     });
 
-    // Não-vacuidade: se a varredura não achar copy nenhuma, a cerca não está medindo nada.
     expect(entries.length).toBeGreaterThan(20);
     const waitEntries = entries.filter(({ key }) =>
       WAIT_NAMESPACES.some((namespace) => key.startsWith(`${namespace}.`)),

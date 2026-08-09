@@ -29,9 +29,6 @@ jest.mock('@/auth/AuthProvider', () => ({
   useAuth: () => ({ user: { id: 'user-1' }, loading: false, getToken: async () => null, signOut: mockSignOut }),
 }));
 
-// A tela NÃO importa `router` nem `localCartoon` hoje — os dois mocks abaixo existem para que uma
-// regressão que passasse a chamá-los (navegação escrita à mão, ou apagar o cartoon no logout)
-// ficasse vermelha aqui, e não só fosse descoberta no device.
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
   router: {
@@ -77,8 +74,6 @@ describe('PetVoiceSettingsScreen', () => {
     expect(title).toBe(i18n.t('settings.account.signOut.confirmTitle'));
     expect(message).toBe(i18n.t('settings.account.signOut.confirmMessage'));
     expect(buttons).toHaveLength(2);
-    // O botão de cancelar é o padrão nativo puro (`style: 'cancel'`, sem `onPress`) — um toque
-    // acidental nele não tem NENHUM código de app para rodar, então não há como ele desconectar.
     const cancelButton = buttons!.find((button) => button.style === 'cancel');
     expect(cancelButton?.onPress).toBeUndefined();
     expect(mockSignOut).not.toHaveBeenCalled();
@@ -96,11 +91,8 @@ describe('PetVoiceSettingsScreen', () => {
 
     expect(mockSignOut).toHaveBeenCalledTimes(1);
     expect(mockTrackWithSession).toHaveBeenCalledWith('sign_out_confirmed', { source: 'settings' });
-    // O destino pós-logout é decisão do portão (`useSessionGate`, reage a `user` virando `null`),
-    // nunca desta tela — se alguém adicionar aqui um `router.replace`/`push` de saída, a cerca cai.
     expect(mockRouterReplace).not.toHaveBeenCalled();
     expect(mockRouterPush).not.toHaveBeenCalled();
-    // O cartoon salvo no device é do tutor, não da conta (spec-06 §9.4) — sair não pode apagá-lo.
     expect(mockDeleteCartoon).not.toHaveBeenCalled();
     expect(mockDeleteAllCartoons).not.toHaveBeenCalled();
   });

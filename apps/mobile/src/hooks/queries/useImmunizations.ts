@@ -37,7 +37,6 @@ async function cacheList(userId: string, petId: string, rows: Immunization[]) {
   try {
     await AsyncStorage.setItem(cacheKey(userId, petId), JSON.stringify(rows));
   } catch {
-    // Offline cache is best-effort.
   }
 }
 
@@ -68,7 +67,6 @@ async function syncReminder(
     if (current) await cancelLocalReminder(current);
   } catch {
     if (replacement) await cancelLocalReminder(replacement).catch(() => undefined);
-    // A carteira já foi persistida; falha local não pode induzir retry e duplicar o registro.
   }
 }
 
@@ -204,7 +202,6 @@ export function useDeleteImmunization(petId: string) {
         if (reminder) await cancelLocalReminder(reminder);
         await AsyncStorage.removeItem(key);
       } catch {
-        // O delete remoto define o sucesso; limpeza local é best-effort.
       }
     },
     onSuccess: () =>

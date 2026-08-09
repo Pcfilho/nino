@@ -1,10 +1,6 @@
 import { render } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
-// #574: valores distintos e não-triviais (não 0, não iguais entre si) — se o componente ignorar os
-// insets e usar só padding fixo, a cerca de baixo falha, porque nenhum destes números aparece no
-// `pb-8` (32) nem em zero. `SafeAreaView` entra no mock MARCADO: é assim que a cerca do topo prova
-// que o sheet não monta nenhuma (mesmo padrão de mock de `PermissionWarmUpSheet.test.tsx`).
 const INSETS = { top: 47, right: 0, bottom: 34, left: 0 };
 jest.mock('react-native-safe-area-context', () => {
   const { View } = require('react-native');
@@ -19,7 +15,6 @@ jest.mock('react-native-safe-area-context', () => {
 import { SheetScreen } from './SheetScreen';
 import { Text } from './Text';
 
-/** testIDs na ordem em que aparecem na árvore — para medir ordem de empilhamento. */
 function testIDsInOrder(tree: unknown, found: string[] = []): string[] {
   const nodes = Array.isArray(tree) ? tree : [tree];
   for (const node of nodes) {
@@ -79,9 +74,6 @@ describe('SheetScreen — o conteúdo do sheet (§3.1)', () => {
   });
 });
 
-// §3.1: as OPÇÕES do sheet moram no `_layout` e o topo é do sheet NATIVO — foi a duplicação do topo
-// que produziu as quatro versões de padding medidas no doc. Embaixo é o contrário: `pb-8` mede até
-// a borda do sheet, não até a área segura, e sozinho ele deixa a ação sob o home indicator (#574).
 describe('SheetScreen — o topo é do sheet nativo, o rodapé é do inset (§3.1, #574)', () => {
   it('não monta SafeAreaView nenhuma', async () => {
     const screen = await render(

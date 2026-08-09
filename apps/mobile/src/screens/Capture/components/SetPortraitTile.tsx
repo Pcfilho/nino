@@ -11,14 +11,6 @@ import { useRating } from '@/hooks/useRating';
 
 const TILE_IMAGE_SIZE = 140;
 
-/**
- * Um retrato do grid de expressões (#114) com o rating por peça.
- *
- * Superfície de DEV: o grid só nasce de `dev-generate-set`, que vive atrás de `__DEV__`. É por
- * isso que o erro por peça continua sendo uma legenda e não um `Banner` — um aviso de 4pt de
- * padding com ícone não cabe num tile de 45% de largura, e a regra "erro é Banner" existe para o
- * aviso de tela, que aqui é o `set-rating-error` do bloco de baixo.
- */
 export function SetPortraitTile({
   jobId,
   portrait,
@@ -60,10 +52,6 @@ export function SetPortraitTile({
         </Text>
       ) : (
         <>
-          {/* Escolher entre dois vereditos é SELEÇÃO, não ação — logo `Chip`, e o selecionado
-              nunca é `bg-primary` (critério 7 de `hierarquia-de-botoes.md`): a pílula laranja é
-              do CTA, e enquanto qualquer `Pressable` arredondado podia ser laranja, "um CTA por
-              tela" não era contável. */}
           <View className="mt-2 flex-row gap-2">
             <Chip
               testID={`set-tile-legal-${portrait.expression}`}
@@ -105,9 +93,6 @@ export function SetPortraitTile({
             </Text>
           ) : null}
 
-          {/* O `mt-2` fica no wrapper e não no `Button`: `Button` monta a própria `className` e
-              depois espalha `...rest`, então uma className vinda de fora APAGARIA as classes da
-              variante em silêncio. */}
           <View className="mt-2">
             <Button
               testID={`set-tile-submit-${portrait.expression}`}

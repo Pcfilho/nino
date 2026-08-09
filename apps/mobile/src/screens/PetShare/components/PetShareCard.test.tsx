@@ -50,18 +50,6 @@ describe('PetShareCard', () => {
     expect(getByTestId('pet-birthday-card')).toBeTruthy();
   });
 
-  // #284 · a METADE-COMPONENTE da cerca de contraste. `lib/contrast.test.ts` prova a ARITMÉTICA
-  // (que 0.7 sobrevive ao pior caso e 0.25 não), mas aritmética sozinha não impede ninguém de
-  // devolver o componente para `bg-night/25`: aquele teste continuaria verde, porque ele não olha
-  // o componente. Esta é a metade que olha. As duas juntas fecham o buraco — separadas, cada uma
-  // passa enquanto o bug volta.
-  //
-  // MUDOU DE ENDEREÇO EM #385, e o motivo importa: ela morava no corredor de share
-  // (`shareCorridorAnonimo.test.tsx`), apontada para os CTAs do reveal. O #385 tirou aqueles
-  // botões de cima do retrato — sobre papel eles viraram `secondary` e o scrim deixou de existir,
-  // então a asserção antiga estava prestes a virar teste de uma decisão morta. Aqui ela volta a
-  // ter premissa: o RG e o card de aniversário desenham texto claro sobre scrim, sobre um retrato
-  // de COR ARBITRÁRIA — exatamente o pior caso que o #284 mediu.
   it.each([
     ['identity', 'pet-rg-card'],
     ['birthday', 'pet-birthday-card'],

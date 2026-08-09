@@ -27,7 +27,6 @@ describe('production GCS environment', () => {
         APP_CHECK_ENABLED: 'true',
         FIREBASE_PROJECT_ID: 'nino-production',
         CLERK_JWT_KEY: 'test-public-key',
-        // Obrigatória em produção: sem ela o link da carteira nasce apontando para localhost.
         PUBLIC_API_ORIGIN: 'https://api.nino.app',
       }),
     });

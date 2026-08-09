@@ -22,7 +22,6 @@ export class UsersRepository {
       .values({
         id: genId(),
         clerkUserId,
-        // O webhook Clerk substitui este endereço técnico pelos dados canônicos do usuário.
         email: `${clerkUserId}@pending.nino.invalid`,
       })
       .onConflictDoNothing({ target: users.clerkUserId });
@@ -36,14 +35,6 @@ export class UsersRepository {
     return created.id;
   }
 
-  /**
-   * Atomically consumes the one-off onboarding evaluation. The caller intentionally does this
-   * before enqueuing: a failed evaluation is not retried automatically and can never turn an
-   * authenticated request into an unbounded generation trigger.
-   *
-   * Devolve o instante gravado (ou `null` se já estava consumido). O instante é o que permite
-   * desfazer EXATAMENTE esta escrita depois — ver `releaseSignupMiniSetEvaluation` (#457).
-   */
   async consumeSignupMiniSetEvaluation(userId: string): Promise<Date | null> {
     const evaluatedAt = new Date();
     const updated = await this.db
@@ -54,16 +45,6 @@ export class UsersRepository {
     return updated.length === 1 ? evaluatedAt : null;
   }
 
-  /**
-   * Desfaz o consumo do marcador quando a avaliação não rendeu geração nenhuma (#457).
-   *
-   * O `WHERE` casa o timestamp, não só o usuário: isto é um ROLLBACK da própria escrita desta
-   * requisição, nunca um "zerar o marcador de quem for". Sem essa condição, uma chamada
-   * concorrente que consumisse no meio do caminho teria o presente dela apagado por esta aqui.
-   *
-   * Continua sem virar gatilho ilimitado de geração: o release só acontece quando ZERO jobs foram
-   * criados, então repetir a rota com pet inelegível repete zero geração.
-   */
   async releaseSignupMiniSetEvaluation(userId: string, evaluatedAt: Date): Promise<boolean> {
     const updated = await this.db
       .update(users)

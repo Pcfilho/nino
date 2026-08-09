@@ -1,10 +1,6 @@
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'pt' }] }));
 
 let mockParams: { petId?: string; id?: string } = { petId: 'pet-1' };
-// As `jest.fn()` nascem DENTRO da fábrica de propósito: `babel-plugin-jest-hoist` sobe o `jest.mock`
-// acima dos imports, então uma referência a um `const` do módulo de teste é lida antes de existir e
-// o mock entrega `router: undefined` (medido aqui: "Cannot read properties of undefined (reading
-// 'push')"). Recuperamos as mesmas funções pelo próprio import, abaixo.
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn() },
   useLocalSearchParams: () => mockParams,
@@ -35,8 +31,6 @@ const mockRouter = { back: jest.mocked(router.back), push: jest.mocked(router.pu
 
 import { WeightEntryFormScreen } from './index';
 
-// Conta nós de um tipo nativo na árvore de `toJSON()` — o RNTL v14 removeu UNSAFE_queryAllByType
-// (mesmo helper de `WeightCurve/index.test.tsx`, duplicado por não haver test-utils no repo).
 function countNodes(tree: unknown, type: string): number {
   const nodes = Array.isArray(tree) ? tree : [tree];
   let total = 0;
@@ -49,10 +43,6 @@ function countNodes(tree: unknown, type: string): number {
   return total;
 }
 
-// #404 — as regras 2 a 8 vinham do piloto (#561) e MORAVAM na lista. Elas atravessaram para a rota
-// própria com a regra 1, e este arquivo é a prova de que atravessaram inteiras. As regras 1 (a
-// lista não hospeda mais nada) e a existência da rota são cercadas em
-// `WeightCurve/index.test.tsx` e `src/__tests__/formulario-em-rota-propria.test.tsx`.
 describe('WeightEntryFormScreen (#404, o formulário canônico agora em rota própria)', () => {
   beforeEach(() => {
     mockParams = { petId: 'pet-1' };
@@ -85,11 +75,6 @@ describe('WeightEntryFormScreen (#404, o formulário canônico agora em rota pr�
     await fireEvent.changeText(screen.getByTestId('weight-value-input'), '999');
     await fireEvent.press(screen.getByTestId('weight-save'));
 
-    // `weight-value-input-error` e não `weight-value-error`: o erro deixou de ser um `FieldError`
-    // solto ao lado do campo e passou a ser a fatia de erro do próprio `TextField`
-    // (`padroes-de-tela.md` §6), que deriva o testID do campo — a mesma regra que o `DateField` já
-    // seguia. A cerca não afrouxou: além da mensagem, agora o campo inteiro ganha o perímetro de
-    // atenção, e é o `TextField.test.tsx` que prende isso.
     const fieldError = screen.getByTestId('weight-value-input-error');
     expect(fieldError.props.children).toBe('Digite um peso válido, até 200 kg.');
     expect(fieldError.props.className).toContain('accent');
@@ -122,8 +107,6 @@ describe('WeightEntryFormScreen (#404, o formulário canônico agora em rota pr�
   });
 });
 
-// A metade nova da regra 1 que NÃO existia quando o form morava na lista: como o dado atravessa a
-// fronteira da rota. Só `petId`/`id` viajam; o registro sai do cache do React Query.
 describe('WeightEntryFormScreen (#404 regra 1, o dado atravessa por id + cache)', () => {
   beforeEach(() => {
     mockEntries = [{ id: 'w1', weightKg: 4.2, measuredAt: '2026-07-01', notes: 'pesado em casa' }];
@@ -165,8 +148,6 @@ describe('WeightEntryFormScreen (#404 regra 1, o dado atravessa por id + cache)'
     expect(screen.getByTestId('weight-value-input').props.value).toBe('');
   });
 
-  // O formulário NÃO nasce antes do registro chegar. Semear por `useEffect` depois da montagem
-  // sobrescreveria o que o tutor já digitou — num app de saúde, um peso errado registrado.
   it('em cold start (cache vazio, query em voo) espera o registro em vez de montar vazio', async () => {
     mockParams = { petId: 'pet-1', id: 'w1' };
     mockEntries = [];

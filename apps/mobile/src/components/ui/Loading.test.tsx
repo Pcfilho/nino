@@ -12,9 +12,6 @@ describe('Loading', () => {
     expect(getByTestId('vaccination-wallet-loading-indicator')).toBeTruthy();
   });
 
-  // Metade das 20 chamadas cruas passa `color={colors.primary}` e a outra metade não — a mesma
-  // espera muda de cor conforme a tela. A cerca compara com o TOKEN, não com um hex digitado:
-  // um hex literal aqui passaria mesmo se o token mudasse.
   it('usa o token primary, e não a cor default do sistema', async () => {
     const { getByTestId } = await render(<Loading testID="loading" />);
 

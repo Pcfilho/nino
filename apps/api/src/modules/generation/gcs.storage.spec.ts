@@ -47,8 +47,8 @@ describe('FakeGcsStorage', () => {
   it('rejeita quando o upload responde não-ok', async () => {
     const fetchMock = jest
       .fn()
-      .mockResolvedValueOnce({ ok: true, status: 200 }) // ensureBucket
-      .mockResolvedValueOnce({ ok: false, status: 500 }); // upload
+      .mockResolvedValueOnce({ ok: true, status: 200 })
+      .mockResolvedValueOnce({ ok: false, status: 500 });
     global.fetch = fetchMock as unknown as typeof fetch;
 
     const storage = new FakeGcsStorage('http://bucket.host', 'nino-assets');

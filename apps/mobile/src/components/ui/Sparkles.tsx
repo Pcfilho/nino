@@ -6,12 +6,10 @@ import { colors } from '@/constants/tokens';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 
 const POINT_SIZE = 6;
-const CYCLE_MS = 2600; // dentro da janela 2.2-3s da spec-01 §3
-const REPEAT_COUNT = 3; // 3 × 2.6s ≈ 7.8s — assenta "após ~6s", finito (não -1: nunca solta timer pendente)
+const CYCLE_MS = 2600;
+const REPEAT_COUNT = 3;
 const DEFAULT_COUNT = 3;
 
-// Posições relativas fixas perto do herói (não aleatórias — sempre o mesmo desenho, só o timing
-// de cada ponto varia via stagger).
 const POSITIONS = [
   { top: 8, left: 12 },
   { top: 18, left: 82 },
@@ -69,14 +67,10 @@ function SparklePoint({ config, active, testID }: { config: SparklePointConfig; 
 }
 
 export interface SparklesProps extends Pick<ViewProps, 'testID'> {
-  /** Dispara o twinkle quando passa de false → true — mesma gating do Confetti (onLoad da imagem). */
   active: boolean;
-  /** @default 3 */
   count?: number;
 }
 
-// Sparkles do reveal (spec-01 §3) — 2-3 pontos twinkle perto do herói, assentam sozinhos após
-// ~6s (repeat finito, não solto). Some por completo com Reduce Motion.
 export function Sparkles({ active, count = DEFAULT_COUNT, testID }: SparklesProps) {
   const reduceMotion = useReduceMotion();
   const points = useMemo(

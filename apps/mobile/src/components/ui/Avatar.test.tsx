@@ -20,8 +20,6 @@ describe('Avatar', () => {
     expect(queryByTestId('avatar-fallback')).toBeNull();
   });
 
-  // Doutrina "nunca vazio" (spec-03) num slot de 48pt: sem retrato entra o Arquétipo — nunca
-  // uma silhueta cinza nem um círculo vazio.
   it('cai no mascote de marca quando não há uri', async () => {
     const { getByTestId, queryByTestId } = await render(<Avatar testID="avatar" />);
 
@@ -35,9 +33,6 @@ describe('Avatar', () => {
     expect(getByTestId('avatar-fallback')).toBeTruthy();
   });
 
-  // Duas asserções e não uma: `props.source` existir não prova nada (uma chave errada no mapa
-  // de poses devolve `undefined` em silêncio — defeito real do #515). O que prova é a fonte
-  // MUDAR entre duas poses.
   it('respeita a pose de fallback pedida', async () => {
     const { getByTestId, rerender } = await render(
       <Avatar testID="avatar" fallbackPose="resting" />,

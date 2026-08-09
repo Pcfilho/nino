@@ -36,9 +36,6 @@ describe('cerca do userInterfaceStyle: metade nativa (Info.plist gerado)', () =>
     writeFileSync(path.join(iosRoot, name, 'Info.plist'), infoPlist(style));
   }
 
-  // O defeito real: `expo prebuild` rodado ANTES do #577 deixou `Automatic` no Info.plist, e o
-  // app.json corrigido depois não reescreve `ios/` sozinho (CNG é gitignorado). É esse valor —
-  // não o do app.json — que o UIKit lê, então é ele que precisa ficar vermelho.
   it('lê Automatic de um prebuild velho', () => {
     expect(readUserInterfaceStyleFromInfoPlist(infoPlist('Automatic'))).toBe('Automatic');
   });
@@ -57,8 +54,6 @@ describe('cerca do userInterfaceStyle: metade nativa (Info.plist gerado)', () =>
     expect(findGeneratedInfoPlists(iosRoot)).toEqual([path.join(iosRoot, 'Nino', 'Info.plist')]);
   });
 
-  // Sem esta exclusão a cerca reprovaria por causa de um Info.plist de dependência, que não tem
-  // nada a ver com a aparência do app — falso vermelho é cerca que o time aprende a ignorar.
   it('ignora Pods/ e build/, que não são o alvo do app', () => {
     writeTarget('Nino', 'Light');
     writeTarget('Pods', 'Automatic');
@@ -67,7 +62,6 @@ describe('cerca do userInterfaceStyle: metade nativa (Info.plist gerado)', () =>
     expect(findGeneratedInfoPlists(iosRoot)).toEqual([path.join(iosRoot, 'Nino', 'Info.plist')]);
   });
 
-  // Em CI e em clone novo não existe `ios/` — a metade nativa precisa se calar, não explodir.
   it('não encontra nada quando o projeto nativo não foi gerado', () => {
     expect(existsSync(iosRoot)).toBe(false);
     expect(findGeneratedInfoPlists(iosRoot)).toEqual([]);

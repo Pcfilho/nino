@@ -2,9 +2,6 @@ import { z } from 'zod';
 
 import type { PetSizeCategory } from '../domain';
 
-// #404: teto compartilhado com a UI (WeightCurve `notes` TextInput usa o mesmo valor em
-// `maxLength`) — a amarração schema↔UI da issue quer que o limite do campo venha de UMA fonte,
-// não de um número repetido à mão na tela que dessincroniza do schema.
 export const WEIGHT_KG_MAX = 200;
 export const WEIGHT_NOTES_MAX_LENGTH = 500;
 

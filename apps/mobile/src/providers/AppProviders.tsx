@@ -24,10 +24,6 @@ import { ModuleProviders } from './module-providers';
 export function AppProviders({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     initAnalytics();
-    // #403: a mesma anon_session_id que o PostHog já recebe (trackWithSession) vira tag do
-    // Sentry aqui — é o que deixa uma sessão do device do Paulo rastreável nos dois sistemas por
-    // um id só. Tag, não breadcrumb/extra: precisa estar presa em TODO evento daquela sessão,
-    // não só no próximo capture. Falha lendo o Keychain não pode impedir o boot do app.
     void getAnonSessionId()
       .then((anonSessionId) => Sentry.setTag('anon_session_id', anonSessionId))
       .catch(() => undefined);
@@ -65,8 +61,6 @@ function MedicationReminderCoordinator({ children }: { children: React.ReactNode
         source,
       });
 
-      // Cold start não tem contexto anterior para revelar ao fechar a tarefa. A lei dos quatro
-      // baldes fixa Hoje como aterrissagem; em background, preservamos a tela que já estava aberta.
       if (source === 'initial') {
         router.replace({ pathname: '/daily-digest', params: { petId: medication.petId } });
       }

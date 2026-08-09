@@ -36,8 +36,6 @@ export const coreVaccinationStatusSchema = z.union([
 ]);
 export type CoreVaccinationStatus = z.infer<typeof coreVaccinationStatusSchema>;
 
-// #404: mesma amarração schema↔UI do `WEIGHT_NOTES_MAX_LENGTH` (weight.ts) — a tela de vacinas
-// usa estas constantes no `maxLength` dos campos de texto, uma fonte só.
 export const IMMUNIZATION_NAME_MAX_LENGTH = 120;
 export const IMMUNIZATION_PRODUCT_MAX_LENGTH = 160;
 export const IMMUNIZATION_NOTES_MAX_LENGTH = 1000;
@@ -110,8 +108,6 @@ export const immunizationCareEventSchema = z.object({
 export type ImmunizationCareEvent = z.infer<typeof immunizationCareEventSchema>;
 
 export function immunizationReminderAt(nextDueAt: string, reminderDaysBefore: number): Date {
-  // Notificação é uma promessa no fuso local do tutor (09:00); status usa UTC abaixo para
-  // comparar datas civis de forma estável no backend. Não unificar os dois sem mudar a UX.
   const [year, month, day] = nextDueAt.split('-').map(Number) as [number, number, number];
   const reminder = new Date(year, month - 1, day, 9);
   reminder.setDate(reminder.getDate() - reminderDaysBefore);

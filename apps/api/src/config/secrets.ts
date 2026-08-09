@@ -16,7 +16,6 @@ type Environment = Record<string, string | undefined>;
 const referencePattern = /^projects\/[^/]+\/secrets\/[^/]+\/versions\/[^/]+$/;
 const cacheByClient = new WeakMap<SecretManagerPort, Map<string, Promise<string>>>();
 
-/** Resolve referências antes do ConfigModule validar o ambiente. Nunca loga valores/referências. */
 export async function resolveSecretReferences(
   input: Environment,
   client: SecretManagerPort,

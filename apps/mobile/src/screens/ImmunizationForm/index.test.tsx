@@ -1,18 +1,11 @@
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'pt' }] }));
 
 let mockParams: { petId?: string; id?: string; coreVaccineKey?: string } = { petId: 'pet-1' };
-// As `jest.fn()` nascem DENTRO da fábrica de propósito: `babel-plugin-jest-hoist` sobe o
-// `jest.mock` acima dos imports, então uma referência a um `const` do módulo de teste é lida antes
-// de existir e o mock entrega `router: undefined`. Recuperamos as mesmas funções pelo import.
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn() },
   useLocalSearchParams: () => mockParams,
 }));
 
-// O estado da query é MUTÁVEL de propósito (docs/agents/cercas-de-teste.md): o defeito que a regra
-// 4 do padrão previne é TEMPORAL — "o formulário montou antes de o registro chegar". Um mock que
-// devolvesse a lista pronta e imutável apagaria a janela de carregamento junto com o defeito, e a
-// cerca do cold start abaixo seria impossível de escrever.
 const mockList: { data: unknown[] | undefined; isLoading: boolean; error: unknown } = {
   data: [],
   isLoading: false,
@@ -37,8 +30,6 @@ const mockRouter = { back: jest.mocked(router.back), push: jest.mocked(router.pu
 
 import { ImmunizationFormScreen } from './index';
 
-// Conta nós de um tipo nativo na árvore de `toJSON()` — mesmo helper de `WeightCurve/index.test.tsx`
-// e `DateField.test.tsx` (RNTL v14 removeu UNSAFE_queryAllByType, não há test-utils no repo).
 function countNodes(tree: unknown, type: string): number {
   const nodes = Array.isArray(tree) ? tree : [tree];
   let total = 0;
@@ -94,10 +85,6 @@ describe('ImmunizationFormScreen (#404 regra 1, o formulário da carteira em rot
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
-  // A semente do NÚCLEO é o param a mais que esta tela precisa e o piloto não tinha. A cerca é
-  // sobre o par: a CHAVE viaja, e o NOME é resolvido aqui pelo i18n. Trocar o param para carregar
-  // `name` deixaria este teste verde — o que ele proíbe é o inverso: a chave não chegar ao registro
-  // gravado, que é o que faz a linha do núcleo duplicar como vacina "extra" (#266).
   it('com coreVaccineKey, o nome nasce da chave canônica (o nome NÃO viaja por param) e a chave vai pro registro', async () => {
     mockParams = { petId: 'pet-1', coreVaccineKey: 'dog_polyvalent' };
 
@@ -141,8 +128,6 @@ describe('ImmunizationFormScreen (#404 regra 1, o formulário da carteira em rot
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
-  // Regra 4 do padrão: com `id`, o formulário NÃO monta antes do registro. Cold start (deep link,
-  // ou volta pra rota depois de o app ser descartado) é exatamente quando a lista ainda está em voo.
   it('cold start com `id`: enquanto o registro não chegou, mostra spinner e NÃO monta o formulário', async () => {
     mockParams = { petId: 'pet-1', id: 'immunization-1' };
     mockList.data = undefined;
@@ -166,8 +151,6 @@ describe('ImmunizationFormScreen (#404 regra 1, o formulário da carteira em rot
     expect(screen.queryByTestId('vaccination-form')).toBeNull();
   });
 
-  // Deep link é entrada não confiável, e `coreVaccineNameKeys[chave-inventada]` é `undefined`:
-  // `t(undefined)` derruba a tela. A cerca é o pior caso benigno — cai em "adicionar outra vacina".
   it('coreVaccineKey inventado (deep link) não derruba a tela: cai em registro sem núcleo', async () => {
     mockParams = { petId: 'pet-1', coreVaccineKey: 'vacina-inventada' };
 
@@ -182,8 +165,6 @@ describe('ImmunizationFormScreen (#404 regra 1, o formulário da carteira em rot
     );
   });
 
-  // Excluir é o único caminho de exclusão da carteira (a lista não tem afordância por linha), então
-  // ele atravessou junto — e depois de excluir a tela não tem mais registro pra mostrar: volta.
   it('excluir o registro aberto volta pela pilha', async () => {
     mockParams = { petId: 'pet-1', id: 'immunization-1' };
     mockList.data = [rabiesRecord];
@@ -202,8 +183,6 @@ describe('ImmunizationFormScreen (#404 regra 1, o formulário da carteira em rot
   });
 });
 
-// #404, regras 2 a 8 — vieram da lista junto com o formulário (mesmas cercas, mesmo alvo). Cada
-// `it` prova UMA regra da issue pelo COMPORTAMENTO, não pela existência de um elemento qualquer.
 describe('ImmunizationFormScreen (#404, formulário canônico)', () => {
   beforeEach(() => {
     mockParams = { petId: 'pet-1' };
@@ -216,9 +195,6 @@ describe('ImmunizationFormScreen (#404, formulário canônico)', () => {
   it('regra 2 — a data de aplicação não é mais um TextInput de texto livre', async () => {
     const screen = await render(<ImmunizationFormScreen />);
 
-    // Reverta `administeredAt` pro TextInput antigo e esta conta sobe pra 6 (nome, produto, data,
-    // próxima dose, dias de lembrete, observações) — a cerca não afirma "existe um campo de data",
-    // afirma que ele não é MAIS um TextInput.
     expect(countNodes(screen.toJSON(), 'TextInput')).toBe(5);
     expect(screen.getByTestId('vaccination-administered-input')).toBeTruthy();
   });
@@ -230,9 +206,6 @@ describe('ImmunizationFormScreen (#404, formulário canônico)', () => {
     await fireEvent.changeText(screen.getByTestId('vaccination-notes-input'), 'a'.repeat(1001));
     await fireEvent.press(screen.getByTestId('vaccination-save'));
 
-    // `…-notes-input-error` e não `…-notes-error`: o erro deixou de ser um `FieldError` solto ao
-    // lado do campo e passou a ser a fatia de erro do próprio `TextField` (`padroes-de-tela.md`
-    // §6), que deriva o testID do campo — mesma regra que o `DateField` já seguia.
     const fieldError = screen.getByTestId('vaccination-notes-input-error');
     expect(fieldError.props.children).toBe('As observações não podem passar de 1000 caracteres.');
     expect(fieldError.props.className).toContain('accent');

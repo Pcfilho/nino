@@ -17,20 +17,10 @@ export function dayPeriodFor(now: Date): DayPeriod {
 
 export interface DigestGreetingProps {
   period: DayPeriod;
-  /** O fato do dia, já resolvido pela tela — muda com o estado do digest (spec-11 §3). */
   fact: string;
   testID?: string;
 }
 
-/**
- * A saudação por período que substitui o par estático título/subtítulo em TODOS os estados
- * (spec-11 §3), e o cabeçalho desenhado que faz `/daily-digest` dispensar o header nativo
- * (`docs/design/navegacao.md` §4.3 — ligar o do sistema empilharia dois títulos).
- *
- * A spec pede "{período}, {tutor}" quando o Clerk fornecer o nome. O `AuthProvider` deste app
- * expõe só `{ id }`, e a própria spec proíbe placeholder — então hoje a saudação é só o período.
- * Trazer o nome é mexer no contrato do provider, não nesta tela.
- */
 export function DigestGreeting({
   period,
   fact,

@@ -12,9 +12,6 @@ import '@/i18n';
 
 import { ErrorBoundary } from '@/screens/ErrorBoundary';
 
-// #277 — `ErrorBoundary` vive fora de `src/app/_layout.tsx` de propósito (ver comentário no
-// componente): importar o layout raiz puxa AppProviders → billing → react-native-purchases →
-// um pacote transitivo que o transform do Jest deste repo não parseia.
 describe('ErrorBoundary raiz (#277)', () => {
   beforeEach(() => {
     mockCaptureException.mockClear();

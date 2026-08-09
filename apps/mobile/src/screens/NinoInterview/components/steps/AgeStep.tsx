@@ -11,9 +11,7 @@ export interface AgeStepProps {
   onSelect: (band: AgeBand) => void;
   onSkip: () => void;
   onBack?: () => void;
-  /** O que ele já tinha respondido, pra quem voltou ver no que tocou. */
   selected?: AgeBand | null;
-  /** Slot de curiosidade de raça (#348). Devolve `null` quando não há nada curado. */
   slot?: ReactNode;
 }
 

@@ -6,16 +6,11 @@ import { Button, NinoGuide } from '@/components/ui';
 
 export interface PhotoConfirmProps {
   dataUrl: string;
-  /** Define a copy do CTA secundário — cada origem volta pro próprio modo de captura (#291). */
   source: 'camera' | 'library';
   onConfirm: () => void;
   onRetake: () => void;
 }
 
-// Etapa de confirmação entre a foto pronta e o generate() (#291) — likeness é crítico e cada
-// geração tem custo real, então o tutor confere a MESMA imagem que vai pro pipeline (sem crop
-// próprio: o app não recorta a foto hoje, então "mesmo enquadramento" é o dataUrl inteiro,
-// contentFit="contain") antes de gastar a geração.
 export function PhotoConfirm({ dataUrl, source, onConfirm, onRetake }: PhotoConfirmProps) {
   const { t } = useTranslation();
 

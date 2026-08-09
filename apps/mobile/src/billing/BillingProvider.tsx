@@ -5,39 +5,25 @@ import Purchases, { type CustomerInfo, type PurchasesOfferings } from 'react-nat
 import { computeIsPro, DEFAULT_ENTITLEMENT } from './isPro';
 
 interface BillingContextValue {
-  /** `true` quando o usuário tem o entitlement Pro ativo. */
   isPro: boolean;
-  /** `true` enquanto a primeira sincronização com o RevenueCat não termina. */
   loading: boolean;
-  /** Ofertas configuradas no RevenueCat (ou `null` se ainda não carregadas / sem chave). */
   offerings: PurchasesOfferings | null;
-  /** Estado atual do cliente (entitlements, assinaturas). `null` se sem chave. */
   customerInfo: CustomerInfo | null;
-  /** Compra um pacote pelo `identifier` (de `offerings.current.availablePackages`). Retorna `false` se o usuário cancelar. */
   purchasePackage: (packageId: string) => Promise<boolean>;
-  /** Restaura compras anteriores (troca de aparelho, reinstalação). */
   restorePurchases: () => Promise<void>;
-  /** Recarrega `customerInfo` + `offerings` do RevenueCat. */
   refresh: () => Promise<void>;
 }
 
 const BillingContext = createContext<BillingContextValue | null>(null);
 
-/** Lê a chave do RevenueCat por plataforma. Retorna `undefined` se não houver chave configurada. */
 function getApiKey(): string | undefined {
   const key = Platform.OS === 'ios' ? process.env.EXPO_PUBLIC_RC_IOS : process.env.EXPO_PUBLIC_RC_ANDROID;
   return key && key.length > 0 ? key : undefined;
 }
 
-/**
- * Provedor de billing (RevenueCat). Standalone: configura o SDK sem amarrar a um usuário
- * (anonymous app user id). Se não houver chave de API, vira no-op: `isPro` fica `false`,
- * nada quebra e nenhuma chamada de rede é feita.
- */
 export function BillingProvider({ children }: { children: ReactNode }) {
   const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null);
   const [offerings, setOfferings] = useState<PurchasesOfferings | null>(null);
-  // Sem chave = modo no-op: já começa `false` (evita setState síncrono no effect).
   const [loading, setLoading] = useState(() => getApiKey() != null);
   const configuredRef = useRef(false);
 
@@ -50,7 +36,7 @@ export function BillingProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const apiKey = getApiKey();
-    if (!apiKey) return; // Sem chave: modo no-op; `loading` já nasce `false`.
+    if (!apiKey) return;
 
     let active = true;
     const onUpdate = (info: CustomerInfo) => {
@@ -63,7 +49,6 @@ export function BillingProvider({ children }: { children: ReactNode }) {
 
     refresh()
       .catch(() => {
-        // Falha silenciosa: mantém estado free, não derruba o app.
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -85,7 +70,6 @@ export function BillingProvider({ children }: { children: ReactNode }) {
         setCustomerInfo(info);
         return true;
       } catch (error) {
-        // Cancelamento do usuário é fluxo normal — não é erro.
         if ((error as { userCancelled?: boolean }).userCancelled) return false;
         throw error;
       }
@@ -109,7 +93,6 @@ export function BillingProvider({ children }: { children: ReactNode }) {
   return <BillingContext.Provider value={value}>{children}</BillingContext.Provider>;
 }
 
-/** Acessa o contexto de billing. Deve ser usado dentro de `<BillingProvider>`. */
 export function useBilling(): BillingContextValue {
   const ctx = useContext(BillingContext);
   if (!ctx) throw new Error('useBilling deve ser usado dentro de <BillingProvider>');

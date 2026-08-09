@@ -17,13 +17,6 @@ export interface CurrentStepProps {
   onOpenCarePlanItem: (id: CarePlanItemId) => void;
 }
 
-/**
- * O passo da vez. Existe para que a tela não seja uma escada de seis ternários: aqui a conversa
- * é uma tabela de casos, e a tela volta a ser o palco (shell + trilho + este switch).
- *
- * Nenhuma decisão mora aqui — quem sabe qual passo vem, o que sobrevive a um skip e o que a
- * resposta faz é o `useInterviewFlow`. Este componente só liga cada caso ao seu passo.
- */
 export function CurrentStep({ flow, onFinish, onOpenCarePlanItem }: CurrentStepProps) {
   switch (flow.step) {
     case 'name':
@@ -62,9 +55,6 @@ export function CurrentStep({ flow, onFinish, onOpenCarePlanItem }: CurrentStepP
           onBack={flow.goBack}
           selected={flow.answers.ageBand}
           onSelect={(ageBand: AgeBand) => flow.answer({ ageBand }, { step: 'age', value: ageBand })}
-          // TODO(#348): com uma curiosidade por raça, o slot aparece uma vez só — logo depois
-          // da confirmação da identidade, que é a resposta que o alimenta. Quando a curadoria
-          // do Paulo tiver mais de uma por raça, dá pra distribuir uma por passo.
           slot={<BreedCuriosity breed={flow.curiosityBreed} species={flow.answers.species} />}
         />
       );
@@ -79,8 +69,6 @@ export function CurrentStep({ flow, onFinish, onOpenCarePlanItem }: CurrentStepP
           selected={flow.answers.weightBand}
           selectedWeightKg={flow.answers.weightKg}
           onSelect={(weightBand: WeightBand) =>
-            // Mutuamente exclusivo com o número (decisão do Paulo): tocar a faixa depois de
-            // ter digitado um valor substitui um pelo outro, nunca acumula os dois.
             flow.answer({ weightBand, weightKg: null }, { step: 'weight', value: weightBand })
           }
           onSubmitWeight={(weightKg: number) =>

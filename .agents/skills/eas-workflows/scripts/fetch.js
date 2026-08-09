@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import process from 'node:process';
 
 const CACHE_DIRECTORY = resolve(import.meta.dirname, '.cache');
-const DEFAULT_TTL_SECONDS = 15 * 60; // 15 minutes
+const DEFAULT_TTL_SECONDS = 15 * 60;
 
 export async function fetchCached(url) {
   await mkdir(CACHE_DIRECTORY, { recursive: true });
@@ -17,8 +17,6 @@ export async function fetchCached(url) {
     return cached.data;
   }
 
-  // Make request, with conditional If-None-Match if we have an ETag.
-  // Cache-Control: max-age=0 overrides Node's default 'no-cache' to allow 304 responses.
   const response = await fetch(url, {
     headers: {
       'Cache-Control': 'max-age=0',
@@ -27,7 +25,6 @@ export async function fetchCached(url) {
   });
 
   if (response.status === 304 && cached) {
-    // Refresh expiration and return cached data
     const entry = { ...cached, expires: getExpires(response.headers) };
     await saveCacheEntry(cacheFile, entry);
     return cached.data;
@@ -65,13 +62,11 @@ async function saveCacheEntry(cacheFile, entry) {
 function getExpires(headers) {
   const now = Math.floor(Date.now() / 1000);
 
-  // Prefer Cache-Control: max-age
   const maxAgeSeconds = parseMaxAge(headers.get('cache-control'));
   if (maxAgeSeconds != null) {
     return now + maxAgeSeconds;
   }
 
-  // Fall back to Expires header
   const expires = headers.get('expires');
   if (expires) {
     const expiresTime = Date.parse(expires);
@@ -80,7 +75,6 @@ function getExpires(headers) {
     }
   }
 
-  // Default TTL
   return now + DEFAULT_TTL_SECONDS;
 }
 

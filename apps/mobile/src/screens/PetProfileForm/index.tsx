@@ -19,9 +19,6 @@ import { cn } from '@/lib/cn';
 import { approximateAgeFromBirthdate, approximateBirthdateFromAge } from '@/lib/pets/birthdate';
 import { useOnboardingStore } from '@/stores/useOnboardingStore';
 
-// O `notFound` desta tela não é "não encontrei o registro" e sim "não consegui saber se existe" —
-// por isso ele é `-form-error` e não `-not-found`: com contrato de params VAZIO, falhar a query é
-// falhar em decidir o MODO, e mostrar um formulário de criação ali criaria um segundo pet.
 const IDS: FormScreenIds = {
   screen: 'pet-profile-form-screen',
   scroll: 'pet-profile-form-scroll',
@@ -59,23 +56,6 @@ function profileToForm(profile: PetProfile): FormState {
   return form;
 }
 
-// #404 (regra 1, decisão do Paulo de 26/07/2026 — PUSH, e o canon foi emendado junto):
-// o formulário de cadastro do pet é ROTA PRÓPRIA, empurrada dentro do stack da tab Perfil. A tela
-// de perfil (`/pet-profile`) volta a ser só o documento do pet e as ações de identidade, e o gesto
-// de sair daqui é o "voltar" nativo. Sai o par `editing`/`creating`, que era o `showForm` desta tela
-// com dois nomes.
-//
-// A ruga desta tela é o CONTRATO DE PARAMS: ele é VAZIO, e não `petId` + `id` como nas outras cinco.
-// `usePetProfile()` é query de SINGULAR — bate em `/pets` e devolve `pets[0]` (um pet por tutor,
-// hoje) —, então não há identidade para carregar: "criar" e "editar" se distinguem pelo próprio
-// cache. O que a regra 2 do padrão proíbe (o registro viajando por param) continua valendo, e aqui
-// vale por vacuidade.
-//
-// Consequência que ISSO cria, e que não existia nas outras: o portão de espera vale para os DOIS
-// modos, não só para editar. Se o formulário montasse com a query em voo, ele nasceria em modo
-// "criar" (cache vazio) semeado pelo onboarding, e quando o perfil chegasse ninguém o corrigiria —
-// salvar chamaria `create` para um tutor que JÁ TEM pet, criando um segundo. Esperar é mais barato
-// que desduplicar.
 export function PetProfileFormScreen() {
   const { t } = useTranslation();
   const profile = usePetProfile();
@@ -94,10 +74,6 @@ export function PetProfileFormScreen() {
 
 function PetProfileForm({ profile }: { profile: PetProfile | null }) {
   const { t } = useTranslation();
-  // Seletores primitivos separados (não um objeto `{ name, species }` montado no seletor) —
-  // um selector que sempre retorna referência nova faz o Zustand parecer mudado a cada render
-  // sob `useSyncExternalStore`, disparando loop infinito (#185). Mesmo padrão já usado em
-  // OnboardingSteps.tsx.
   const petName = useOnboardingStore((state) => state.petName);
   const species = useOnboardingStore((state) => state.species);
   const create = useCreatePetProfile();
@@ -133,8 +109,6 @@ function PetProfileForm({ profile }: { profile: PetProfile | null }) {
       form.birthdateIsEstimated && Number.isFinite(age)
         ? { ...form, birthdate: approximateBirthdateFromAge(age) }
         : form;
-    // #404 (regra 8, mesmo espírito das outras 5 telas): valida contra o MESMO schema Zod que a
-    // API usa, em vez de reimplementar faixa/limite na tela.
     const parsed = createPetProfileSchema.safeParse(input);
     if (!parsed.success) {
       const next: FieldErrors = {};
@@ -217,12 +191,6 @@ function PetProfileForm({ profile }: { profile: PetProfile | null }) {
         </Pressable>
       </View>
 
-      {/* #573: "pequeno/médio/grande" não se explica sozinho, e a referência em quilos já
-          existe versionada (`weightBenchmark`, `nino-static-species-size-v1`) — a curva de
-          peso consome a mesma função. A espécie viaja como param porque é o que decide a
-          tabela (as faixas de gato não são as de cão); o `petId` não é necessário aqui, o
-          sheet só informa. O sheet continua sendo alcançado por PUSH daqui mesmo depois de o
-          formulário virar rota: sheet não pertence a stack nenhum (§4.2). */}
       <FormField
         label={t('petProfile.size.label')}
         action={
@@ -239,9 +207,6 @@ function PetProfileForm({ profile }: { profile: PetProfile | null }) {
             }}
             className="rounded-full border border-border bg-card px-4 py-2"
           >
-            {/* SF Symbol é iOS-only; sem `fallback` o botão nasce VAZIO em Android/web, e aqui
-                o ícone é o único sinal visível da affordance (mesma razão do `fallback` em
-                `DrPetDisclaimer.tsx`). O glifo passa pela i18n como qualquer outro texto. */}
             <SFSymbol
               name="questionmark.circle"
               size={16}
@@ -281,13 +246,6 @@ function PetProfileForm({ profile }: { profile: PetProfile | null }) {
         error={fieldErrors.baseColor}
       />
 
-      {/* #404 (regra 2) — DECISÃO DO DONO de 26/07/2026, registrada em `gh issue view 404
-          --comments`: `birthdate` é OPCIONAL (`null` = "não informado") e limpar o campo é uma
-          resposta válida ("não sei"), mas o `DateField` não tem estado vazio nem affordance de
-          limpar — o picker nativo sempre mostra um dia. Este é um dos TRÊS campos de data
-          opcional que continuam texto por decisão tomada (com `VaccinationWallet.nextDueAt` e
-          `MedicationCalendar.endsAt`). O mesmo vale pro campo de idade aproximada, que não é nem
-          data (é a entrada que a tela converte em `birthdate` no `save()`). */}
       <View className="gap-2">
         {form.birthdateIsEstimated ? (
           <TextField
@@ -365,15 +323,6 @@ function PetProfileForm({ profile }: { profile: PetProfile | null }) {
         </View>
       </FormField>
 
-      {/* #575 (decisão do Paulo, 26/07/2026): avatar É o cartoon que a IA gerou, então não
-          existe campo de texto para ele. Os dois `TextInput` de URL que moravam aqui eram os
-          ÚNICOS escritores de `photoUri`/`avatarUri` em todo o app — e digitar neles nunca
-          funcionou de verdade: `avatarUri` é URL de ENTREGA assinada com TTL de 1h (ver
-          `usePetProfile.ts`), logo qualquer URL digitada morre em uma hora. Trocar o avatar é
-          gerar outro cartoon, e esse caminho existe na tela de perfil
-          (`pet-profile-new-cartoon`), de onde esta rota é empurrada.
-          Os valores continuam viajando no `save()` (`profileToForm` os preserva): o campo
-          saiu, o dado não. */}
       <FormField label={t('petProfile.avatarUri')}>
         <Text className="text-muted-foreground" testID="pet-profile-avatar-note">
           {t('petProfile.avatarFromCartoon')}

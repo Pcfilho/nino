@@ -8,8 +8,6 @@ describe('isNetworkFailure (spec-07 §7)', () => {
   });
 
   it('não confunde resposta do servidor com falta de conexão', () => {
-    // Um 503 PROVA que a rede funciona: quem respondeu foi o backend. Chamar isso de "sem
-    // conexão" desabilitaria o input mentindo pro tutor sobre o que aconteceu.
     expect(isNetworkFailure(new ApiRequestError(503, { code: 'drpet_kill_switch_enabled' }))).toBe(false);
     expect(isNetworkFailure(new ApiRequestError(429, { code: 'drpet_rate_limit_exceeded' }))).toBe(false);
   });

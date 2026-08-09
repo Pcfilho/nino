@@ -18,20 +18,15 @@ export interface PlanStepProps {
   petName: string;
   answers: InterviewAnswers;
   onFinish: () => void;
-  /** Abre o destino real do item (a carteira de vacinação, hoje). Quem navega é a tela. */
   onAction?: (id: CarePlanItemId) => void;
 }
 
-/** O fecho: cada pergunta respondida vira uma linha visível aqui (spec-06 §10.2). */
 export function PlanStep({ petName, answers, onFinish, onAction }: PlanStepProps) {
   const { t, i18n } = useTranslation();
   const items = buildCarePlan(answers);
   const echo = [answers.traits.breed, answers.traits.color, answers.traits.coat]
     .filter((value): value is string => Boolean(value))
     .join(' · ');
-  // O rótulo entra como veio ("Até 10 kg", "Mais de 45 kg"): a copy do plano agora é "Peso do
-  // Bidu: {{band}}.", que lê bem com as quatro faixas — a versão anterior ("está na faixa
-  // {{band}}") só lia bem com as duas do meio.
   const params = {
     name: petName,
     band: answers.weightBand ? t(weightBandLabelKey(answers.species, answers.weightBand)) : '',
@@ -53,10 +48,6 @@ export function PlanStep({ petName, answers, onFinish, onAction }: PlanStepProps
         {items.map((item) => (
           <CarePlanCard key={item.id} item={item} params={params} onAction={onAction} />
         ))}
-        {/* Disclaimer CFMV CANÔNICO, não uma frase nova: é a mesma constante do contrato que o
-            Dr. Pet renderiza (`DrPetDisclaimer.tsx`). Dois disclaimers regulatórios diferentes no
-            mesmo app é exatamente a deriva que a regra existe pra impedir — por isso vem do
-            `@nino/shared` e não do `t()`. */}
         <Text className="mt-1 text-center text-xs text-sage-ink" testID="care-plan-disclaimer">
           {DRPET_DISCLAIMER}
         </Text>

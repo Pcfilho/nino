@@ -20,7 +20,6 @@ import { ChatThrottleGuard } from './chat-throttle.guard';
     ChatThrottleGuard,
     ChatRepository,
     { provide: CHAT_REPOSITORY, useExisting: ChatRepository },
-    // Mesmo adapter inicial da geração; produção troca por Cloud Tasks conforme ADR 0005.
     { provide: CHAT_QUEUE, useClass: InProcessChatQueue },
     {
       provide: CHAT_PROVIDER,

@@ -26,8 +26,6 @@ import { GenerationCampaignRepository } from './generation-campaign.repository';
 import { GenerationCampaignService } from './generation-campaign.service';
 
 @Module({
-  // SpendModule entra porque o teto de gasto da campanha (#399) precisa saber quanto a conta já
-  // gastou na janela — imagem E chat, que dividem o mesmo budget (#359).
   imports: [StorageDeletionModule, ProviderBalanceModule, SpendModule],
   controllers: [GenerationController],
   providers: [
@@ -45,8 +43,6 @@ import { GenerationCampaignService } from './generation-campaign.service';
     PromptRegistryRepository,
     { provide: PROMPT_REGISTRY_REPOSITORY, useExisting: PromptRegistryRepository },
     PromptRegistryService,
-    // GENERATION_MODE=real → pipeline genai/Recraft (API paga); default 'stub' (sem custo).
-    // prod troca QUEUE por Cloud Tasks (ADR 0005).
     {
       provide: GENERATOR,
       inject: [ConfigService, PromptRegistryService, STORAGE],
@@ -73,7 +69,6 @@ import { GenerationCampaignService } from './generation-campaign.service';
     STORAGE,
     PromptRegistryService,
     GenerationService,
-    // Exportados para o script de ops `campaign` (#399), que sobe o contexto Nest sem HTTP.
     GenerationCampaignRepository,
     GenerationCampaignService,
   ],

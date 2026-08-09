@@ -15,8 +15,6 @@ jest.mock('@/lib/analytics', () => ({
   track: (...args: unknown[]) => mockTrack(...args),
 }));
 
-// @sentry/react-native publica ESM puro — o transform padrão do Jest não parseia (mesmo padrão
-// de mock de error-boundary.test.tsx/capture.test.tsx, #277).
 const mockSetTag = jest.fn();
 jest.mock('@sentry/react-native', () => ({
   setTag: (...args: unknown[]) => mockSetTag(...args),
@@ -84,8 +82,6 @@ describe('AppProviders — respostas de notificação', () => {
     );
 
     await waitFor(() => expect(mockSetTag).toHaveBeenCalledWith('anon_session_id', 'anon-session-test'));
-    // Exatamente essa chamada — nunca o objeto de identidade inteiro nem qualquer outro campo
-    // (trava de privacidade #403: tag carrega SÓ a id de sessão, nunca payload extra).
     expect(mockSetTag).toHaveBeenCalledTimes(1);
   });
 

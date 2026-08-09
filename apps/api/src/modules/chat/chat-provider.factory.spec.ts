@@ -17,11 +17,6 @@ describe('createChatProvider', () => {
     expect(provider).toBeInstanceOf(AnthropicChatProvider);
   });
 
-  /**
-   * O registry é allowlist: um ID fora dela não pode virar chamada ao provider. `gemini-3.1-pro`
-   * chegou a morar no registry e NÃO existe no catálogo vivo — a chamada falharia no provider,
-   * independentemente de crédito, e o erro apareceria como problema de IA em vez de configuração.
-   */
   it('recusa ID fora da allowlist em vez de tentar adivinhar o provider', () => {
     const provider = createChatProvider({
       get: (key) => ({ DRPET_MODEL: 'gemini-3.1-pro', GOOGLE_API_KEY: 'paid-google-key' }[key]),

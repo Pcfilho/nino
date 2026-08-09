@@ -9,11 +9,6 @@ import { PET_HEALTH_EXPORT_CLOCK, PetHealthExportService } from './pet-health-ex
 import { PetHealthExportThrottleGuard } from './pet-health-export-throttle.guard';
 
 @Module({
-  // `GenerationModule` entra por causa do `STORAGE`, que o serviço injeta para resolver o avatar
-  // durável do pet (#522). Importar aqui quem PROVÊ é o caminho certo: reexportar o token pela
-  // `PetsModule` derruba o app no boot (o Nest só deixa reexportar provider do próprio módulo), e
-  // reexportar a `GenerationModule` inteira vazaria tudo o que ela exporta para os cinco módulos
-  // que importam a `PetsModule`.
   imports: [PetsModule, GenerationModule],
   controllers: [PetHealthExportController],
   providers: [

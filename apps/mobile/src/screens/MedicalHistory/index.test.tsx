@@ -1,9 +1,5 @@
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'pt' }] }));
 
-// As `jest.fn()` nascem DENTRO da fábrica de propósito: `babel-plugin-jest-hoist` sobe o
-// `jest.mock` acima dos imports, então uma referência a um `const` do módulo de teste é lida antes
-// de existir e o mock entrega `router: undefined` (medido aqui: "Cannot read properties of
-// undefined (reading 'push')"). Recuperamos as mesmas funções pelo próprio import.
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn() },
   useLocalSearchParams: () => ({ petId: 'pet-1' }),
@@ -72,9 +68,6 @@ const mockRouter = { back: jest.mocked(router.back), push: jest.mocked(router.pu
 
 import { MedicalHistoryScreen } from './index';
 
-// Conta nós de um tipo nativo na árvore de `toJSON()` — mesmo helper duplicado em
-// `WeightCurve/index.test.tsx`, `VaccinationWallet/index.test.tsx` e `DateField.test.tsx` (RNTL
-// v14 removeu UNSAFE_queryAllByType, não há test-utils compartilhado no repo).
 function countNodes(tree: unknown, type: string): number {
   const nodes = Array.isArray(tree) ? tree : [tree];
   let total = 0;
@@ -102,23 +95,12 @@ describe('MedicalHistoryScreen', () => {
   });
 });
 
-// #404 (regra 1, decisão do Paulo de 26/07/2026 — PUSH): o formulário saiu daqui e virou a rota
-// `/medical-record`. Esta era a mais simples das quatro telas com `showForm` (o estado do form era
-// todo local, e a semente de edição é só o `id` do registro), e é por isso que ela é a segunda do
-// piloto: prova o padrão no extremo oposto ao WeightCurve.
-//
-// A metade "a rota existe e renderiza" está em `src/__tests__/formulario-em-rota-propria.test.tsx`
-// e em `src/screens/MedicalRecordForm/index.test.tsx` (as regras 2 a 8, que vieram junto).
 describe('MedicalHistoryScreen (#404 regra 1, a lista voltou a ser só lista)', () => {
   beforeEach(() => {
     mockUseMedicalRecords.mockClear();
     mockRouter.push.mockClear();
   });
 
-  // A asserção é DEPOIS do toque em "adicionar", e isso não é detalhe: medido ao reverter, um
-  // teste que só renderizava a lista passava com o `showForm` de volta no lugar — porque `showForm`
-  // nasce `false` e o form só aparece no segundo render. Cerca vacuamente verde é o defeito que a
-  // #371 documentou. O toque é o que separa "não existe" de "ainda não apareceu".
   it('nem depois de tocar em "adicionar" a lista mostra formulário: não há mais estado inline', async () => {
     const screen = await render(<MedicalHistoryScreen />);
 

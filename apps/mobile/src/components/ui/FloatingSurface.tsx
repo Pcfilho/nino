@@ -16,13 +16,6 @@ const DEFAULT_RADIUS = parseInt(radius.card, 10);
 const DEFAULT_TINT = colors.card;
 const BLUR_INTENSITY = 40;
 
-// Árvore de fallback do Liquid Glass (nota design-liquid-glass-nino-g, Maestro):
-// 1. isGlassEffectAPIAvailable() === false → nunca monta GlassView (crasha em betas do iOS 26,
-//    expo/expo#40911) → cai pro fallback.
-// 2. isLiquidGlassAvailable() === false (iOS<26 ou Android) → cai pro fallback.
-// 3. fallback: iOS → BlurView (expo-blur); Android → sólido nos tokens (nunca simular glass).
-// 4. só quando 1 e 2 passam: AccessibilityInfo.isReduceTransparencyEnabled() === true → sólido
-//    mesmo com glass disponível (valor pode mudar em runtime, daí o listener).
 function useFloatingSurfaceMode(): FloatingSurfaceMode {
   const glassCapable = Platform.OS === 'ios' && isGlassEffectAPIAvailable() && isLiquidGlassAvailable();
   const [reduceTransparency, setReduceTransparency] = useState(false);
@@ -49,22 +42,13 @@ function useFloatingSurfaceMode(): FloatingSurfaceMode {
 
 export interface FloatingSurfaceProps extends Omit<ViewProps, 'style' | 'children'> {
   children?: ViewProps['children'];
-  /** Cor da superfície — única via de cor deste componente (nunca `bg-*`/`opacity-*`). */
   tintColor?: string;
   glassStyle?: GlassStyle;
   isInteractive?: boolean;
-  /** Raio dos cantos em px, aplicado junto com `borderCurve: 'continuous'`. @default tokens.radius.card */
   radius?: number;
   style?: ViewProps['style'];
 }
 
-// Painel flutuante com Liquid Glass e fallback blur/sólido — ver nota design-liquid-glass-nino-g.
-// Estiliza só via `style`/`tintColor` (não NativeWind `className`): GlassView e BlurView são
-// componentes nativos de terceiros sem `cssInterop` registrado neste repo, então `className`
-// seria um no-op silencioso neles. borderRadius + borderCurve sempre juntos no mesmo objeto de
-// style — misturar com `rounded-*` do Tailwind dessincronizaria o valor do GlassView nativo.
-// `isInteractive` só é lido na montagem do GlassView nativo; a `key` abaixo força remontagem se
-// mudar em runtime.
 export function FloatingSurface({
   children,
   tintColor = DEFAULT_TINT,

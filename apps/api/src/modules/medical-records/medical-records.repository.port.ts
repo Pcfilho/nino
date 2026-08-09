@@ -22,9 +22,6 @@ export interface MedicalRecordsRepositoryPort {
     petId: string,
     userId: string,
     patch: MedicalRecordPatch,
-    // URLs de anexos anteriores que a troca desta linha torna órfãos. Precisa chegar até aqui
-    // porque o agendamento da exclusão (#392) tem que viver na MESMA transação do UPDATE — só o
-    // repositório abre essa transação.
     replacedAttachmentUrls?: readonly string[]
   ): Promise<MedicalRecordRow | null>;
   softDelete(id: string, petId: string, userId: string): Promise<MedicalRecordRow | null>;

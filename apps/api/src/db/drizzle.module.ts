@@ -9,9 +9,6 @@ export const DRIZZLE = Symbol('DRIZZLE');
 export const PG_POOL = Symbol('PG_POOL');
 export type Database = NodePgDatabase<typeof schema>;
 
-// Provê o `db` (Drizzle + pg.Pool) por token. Pool LAZY: conecta no 1º query,
-// então a api sobe mesmo sem DB (health não depende). Pool pequeno (Cloud Run + Cloud SQL).
-// O pool é fechado no destroy do módulo (drain gracioso no SIGTERM do Cloud Run / fim dos testes).
 @Global()
 @Module({
   providers: [

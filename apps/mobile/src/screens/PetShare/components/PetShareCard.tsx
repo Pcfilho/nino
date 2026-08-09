@@ -10,10 +10,6 @@ import {
 } from '@/screens/Capture/components/ShareCard';
 import { type PetShareTemplate } from '@/stores/useSheetReturnStore';
 
-// Reexportado, não redeclarado: `PetShareTemplate` é canônico em `useSheetReturnStore` desde a
-// conversão do `SharePickerSheet` em rota — o marcador de retorno do sheet carrega este mesmo
-// tipo (ver `PetShareChoice`), e dois tipos `'identity' | 'birthday'` de nomes iguais em arquivos
-// diferentes divergem silenciosamente no primeiro refactor.
 export type { PetShareTemplate };
 
 interface PetShareCardProps {

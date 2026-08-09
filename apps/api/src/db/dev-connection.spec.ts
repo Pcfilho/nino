@@ -11,23 +11,16 @@ describe('db/dev-connection', () => {
   });
 
   it('cai no default de dev quando a env não traz nada', () => {
-    // Este é o caminho do repo recém-clonado (#500): sem `.env`, `pnpm api db:seed` precisa
-    // funcionar contra o Postgres do docker-compose, que é o que toda a documentação manda subir.
     expect(resolveDatabaseUrl({})).toBe(DEV_DATABASE_URL);
   });
 
   it('trata string vazia como ausente, e não como URL válida', () => {
-    // `DATABASE_URL=` num `.env` produz string vazia, que passaria por um `??` e chegaria ao `pg`
-    // como connection string inválida — erro de driver em vez do default que funciona.
     expect(resolveDatabaseUrl({ DATABASE_URL: '' })).toBe(DEV_DATABASE_URL);
     expect(resolveDatabaseUrl({ DATABASE_URL: '   ' })).toBe(DEV_DATABASE_URL);
   });
 
   describe('describeConnectionFailure', () => {
     it('reconhece o ECONNREFUSED ANINHADO, que é a forma real que o drizzle produz', () => {
-      // Medido rodando o seed sem Postgres: o drizzle devolve um erro cuja `cause` é que carrega
-      // o `code`. Procurar `code` só no erro de cima deixaria a dica muda exatamente no caso
-      // comum — e a cerca ficaria verde se ela testasse a forma conveniente em vez da real.
       const real = Object.assign(new Error('Failed query: insert into "users" ...'), {
         cause: Object.assign(new AggregateError([], ''), { code: 'ECONNREFUSED' }),
       });
@@ -41,8 +34,6 @@ describe('db/dev-connection', () => {
     });
 
     it('não chuta "suba o compose" para um erro que não é de conexão', () => {
-      // Dar o palpite errado com confiança manda a pessoa depurar o docker por causa de, digamos,
-      // uma migration faltando.
       const outro = Object.assign(new Error('relation "users" does not exist'), { code: '42P01' });
 
       expect(describeConnectionFailure(outro, DEV_DATABASE_URL)).toBeNull();
@@ -58,12 +49,6 @@ describe('db/dev-connection', () => {
     });
   });
 
-  /**
-   * A cerca que importa: o default só serve porque casa com a stack local. Se alguém trocar a
-   * senha do Postgres no `docker-compose.yml`, o default vira uma URL que não conecta — e o
-   * sintoma apareceria como "seed não funciona", longe da causa. Esta cerca lê o compose DE
-   * VERDADE, então ela cai no commit que causa a divergência, não meses depois.
-   */
   it('o default de dev casa com o Postgres que o docker-compose sobe', () => {
     const compose = readFileSync(join(__dirname, '../../../../docker-compose.yml'), 'utf8');
     const value = (key: string): string => {

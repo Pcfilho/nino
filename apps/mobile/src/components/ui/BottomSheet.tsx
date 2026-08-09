@@ -43,10 +43,6 @@ export function BottomSheet({ visible, onClose, children, height }: BottomSheetP
   const backdropStyle = useAnimatedStyle(() => ({ opacity: backdropOpacity.value }));
 
   if (!visible) return null;
-  // Modal nativo (#186): um header nativo (react-native-screens, `headerLargeTitle`) vive numa
-  // camada UIKit/View separada da árvore JS da tela — nenhum z-index de View a derruba. `Modal`
-  // renderiza numa janela nativa própria, sempre acima de qualquer header, sem tocar na
-  // animação/gesto (que continua 100% no reanimated/gesture-handler de dentro do Modal).
   return (
     <Modal transparent visible animationType="none" onRequestClose={onClose} testID="bottom-sheet-modal">
       <View className="absolute inset-0 z-50" pointerEvents="box-none">

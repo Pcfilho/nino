@@ -1,10 +1,3 @@
-/**
- * Composição real do harness comparativo da #217 — `pnpm api eval:compare`. PAGO e OPT-IN: chama
- * de verdade os dois modelos Gemini sob teste E o judge Anthropic Haiku, nunca roda em `pnpm test`
- * nem em CI. `run-compare.ts` (a orquestração) tem cerca própria com fakes; este arquivo é só fiação
- * e não é exercitado por teste — o mesmo tradeoff que `eval/generate-drpet-prompt.ts` já aceita
- * para o seu `main()`.
- */
 import { DRPET_DISCLAIMER } from '@nino/shared';
 
 import { EMBEDDED_PROMPTS } from '../../src/modules/generation/prompt-registry.defaults';

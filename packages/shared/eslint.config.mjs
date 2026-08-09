@@ -1,5 +1,4 @@
 // @ts-check
-// Flat config (ESLint 9) do @nino/shared — lib pura (contratos Zod + tipos). TS estrito.
 import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';

@@ -16,11 +16,6 @@ jest.mock('@/components/ui/NinoMascot', () => {
 
 const MESSAGE_INTERVAL_MS = 2200;
 
-/**
- * A fala da espera mora no BALÃO do `NinoGuide` (spec 13 §3), não num `<Text>` solto abaixo do
- * quadro. Lemos pelo `accessibilityLabel` do balão porque é ele que o VoiceOver anuncia — a mesma
- * string que o tutor vê, pela porta que a spec §6 cobra ("o balão carrega o texto").
- */
 function falaDoNino(utils: { getByTestId: (id: string) => { props: Record<string, unknown> } }) {
   return String(utils.getByTestId('nino-guide-bubble').props.accessibilityLabel);
 }
@@ -54,7 +49,6 @@ describe('GenerationSkeleton', () => {
       const utils = await render(<GenerationSkeleton />);
       const seen: string[] = [];
 
-      // Passa por todos os passos do ciclo (o ciclo é circular: 1 volta + 1 passo).
       for (let step = 0; step < 6; step += 1) {
         seen.push(falaDoNino(utils));
         await act(async () => {
@@ -69,7 +63,6 @@ describe('GenerationSkeleton', () => {
         expect(message.trim()).toBe(message);
         expect(message.length).toBeGreaterThan(0);
       }
-      // A primeira fala volta a aparecer ao fechar a volta — e continua sem nome.
       expect(seen[0]).toBe('Deixa eu olhar bem essa carinha.');
       expect(seen).toContain('Deixa eu olhar bem essa carinha.');
     } finally {
@@ -77,18 +70,11 @@ describe('GenerationSkeleton', () => {
     }
   });
 
-  // #568 (cerca): o mascote tinha `pose="happy"` fixo — nenhum `setInterval` de imagem existia,
-  // só o de texto. Corrigido, o mascote cicla pensando → desenhando → pintando no MESMO tick da
-  // mensagem (sem timer segundo). Contra o código antigo esta cerca falha porque `nino-mascot-happy`
-  // é o único testID que aparece em qualquer step — nunca `nino-mascot-pensando`/`desenhando`/`pintando`.
   it('o mascote cicla pensando → desenhando → pintando durante a espera, nunca fica parado', async () => {
     jest.useFakeTimers();
     try {
       const { queryByTestId } = await render(<GenerationSkeleton />);
       const seenPoses: string[] = [];
-      // `includeHiddenElements`: o `NinoGuide` esconde o mascote do VoiceOver
-      // (`accessibilityElementsHidden`), e o RNTL filtra elementos escondidos por padrão — sem a
-      // opção esta cerca ficaria VACUAMENTE verde, achando `nenhuma-das-3` em todos os passos.
       const visivel = { includeHiddenElements: true } as const;
 
       for (let step = 0; step < 4; step += 1) {
@@ -107,10 +93,6 @@ describe('GenerationSkeleton', () => {
     }
   });
 
-  // #568 (cerca): o quadro de 240pt era um `Animated.View` vazio (`colors.muted`, shimmer de
-  // opacidade) sem NENHUM conteúdo — nem imagem, nem testID. Corrigido, com uma foto em memória o
-  // quadro mostra ELA, esmaecida. Contra o código antigo esta cerca falha porque nem
-  // `capture-generating-frame` nem `capture-generating-photo` existem na árvore.
   it('o quadro mostra a foto do tutor, esmaecida, quando ela está em memória', async () => {
     const { getByTestId, queryByTestId } = await render(
       <GenerationSkeleton photoDataUrl="data:image/jpeg;base64,QUFB" />,
@@ -120,14 +102,9 @@ describe('GenerationSkeleton', () => {
     const photo = getByTestId('capture-generating-photo');
     expect(photo.props.source).toEqual([{ uri: 'data:image/jpeg;base64,QUFB' }]);
     expect(photo.props.style).toMatchObject({ opacity: 0.4 });
-    // Cerca de leitura: nada de "quadrado cinza sem explicação" quando a foto existe.
     expect(queryByTestId('capture-generating-photo')).not.toBeNull();
   });
 
-  // #568 (cerca da borda): quando a foto NÃO está em memória (job retomado, #339), o quadro não
-  // pode virar um `<Image>` quebrado (source undefined) nem desaparecer — cai no retângulo suave
-  // que já existia. Contra o código antigo esta cerca falha porque `capture-generating-frame`
-  // (o testID que a MESMA árvore usa nos dois ramos, com/sem foto) não existe.
   it('sem foto em memória, o quadro cai num fallback são — nunca um <Image> quebrado', async () => {
     const { getByTestId, queryByTestId } = await render(<GenerationSkeleton />);
 

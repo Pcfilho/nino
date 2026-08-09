@@ -22,12 +22,6 @@ import { usePetProfileById } from '@/hooks/queries/usePetProfile';
 import { cn } from '@/lib/cn';
 import { coreVaccineNameKeys } from '@/lib/pets/coreVaccines';
 
-// #404 (regra 1): a lista NÃO hospeda mais o formulário — ele é a rota `/immunization`, empurrada
-// no stack da tab Saúde. `id` presente = editar aquele registro; ausente = criar. O terceiro param
-// existe pelas linhas do NÚCLEO, que são afordância de criar antes de existir registro: elas
-// mandam a CHAVE do núcleo (enum do contrato), e é o formulário que resolve o nome por
-// `coreVaccineNameKeys` + `t()` — o nome já resolvido nunca viaja (ver comentário do
-// `ImmunizationForm`).
 const openForm = (
   petId: string,
   seed: { id?: string; coreVaccineKey?: CoreVaccineKey } = {}
@@ -52,8 +46,6 @@ export function VaccinationWalletScreen() {
 
   return (
     <Screen variant="list" testID="vaccination-wallet-screen" scrollTestID="vaccination-wallet-scroll">
-      {/* #373: header saiu daqui — agora é declarado em `(tabs)/(health)/_layout.tsx` (regra
-          derivada 3, docs/design/navegacao.md §2.1: headerShown é do _layout, nunca da tela). */}
       {list.isLoading || core.isLoading || pet.isLoading ? (
         <Loading testID="vaccination-wallet-loading" />
       ) : null}
@@ -138,14 +130,6 @@ export function VaccinationWalletScreen() {
   );
 }
 
-/**
- * A linha da carteira, sobre o `ListItem` do DS (`padroes-de-tela.md` §7): a LINHA INTEIRA é o
- * alvo, o estado vive num `StatusChip` e a data fica no subtítulo como fato.
- *
- * `CoreVaccinationStatus` já é, campo a campo, o `StatusChipStatus` — os três estados do contrato
- * (`immunizationStatusSchema`) mais o `not_registered` das linhas do núcleo que ainda não têm
- * registro. É por isso que a tela não traduz enum nenhum aqui.
- */
 function VaccineRow({
   testID,
   name,

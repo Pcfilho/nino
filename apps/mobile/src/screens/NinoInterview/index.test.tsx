@@ -15,9 +15,6 @@ jest.mock('@/lib/analytics', () => ({
 }));
 
 const mockPersist = jest.fn();
-// O mock é do MÓDULO FOLHA, nunca do barril `./hooks`: o barril passou a exportar também o
-// `useInterviewFlow` e o `useInterviewOutcome`, e mockar o barril inteiro apagaria os dois em
-// silêncio — a tela montaria sem máquina de passos e o erro apareceria longe da causa.
 jest.mock('./hooks/useInterviewPersistence', () => ({
   useInterviewPersistence: () => mockPersist,
 }));
@@ -42,9 +39,6 @@ const IDENTITY: GenerationPetIdentity = {
   confidence: 0.91,
 };
 
-// RNTL 14 (React 19) ja e async por dentro: `render` e `fireEvent` devolvem promise e cada um
-// abre o SEU act(). Envolver `fireEvent` num `act()` nosso por cima abria um segundo act sobre
-// o primeiro — era dai que saiam os seis avisos de "overlapping act()". Basta aguardar.
 async function press(screen: RenderResult, testID: string) {
   await fireEvent.press(screen.getByTestId(testID));
 }
@@ -53,7 +47,6 @@ function mount(): Promise<RenderResult> {
   return render(<NinoInterviewScreen />);
 }
 
-/** O tipo de elemento que o RNTL devolve, derivado dele mesmo (nao e o `ReactTestInstance`). */
 type Element = ReturnType<RenderResult['getByTestId']>;
 
 interface FiberLike {
@@ -62,14 +55,6 @@ interface FiberLike {
   type?: unknown;
 }
 
-/**
- * O `onPress` REAL do Pressable — mesma busca que o `fireEvent` do RNTL faz por dentro.
- *
- * Precisamos do handler cru so nos testes de reentrancia: eles exigem DOIS toques no MESMO
- * tick, e `fireEvent` abre um act() por chamada, entao duas chamadas se sobrepoem (era dai que
- * saiam os seis avisos de "overlapping act()"). O elemento do `getByTestId` e o host (uma View):
- * o handler mora no FIBER do componente composto acima dele, que o RNTL 14 esconde da arvore.
- */
 function pressHandler(element: Element): () => void {
   for (let node: Element | null = element; node; node = node.parent as Element | null) {
     if (typeof node.props?.onPress === 'function') return node.props.onPress as () => void;
@@ -90,7 +75,7 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
     mockPush.mockClear();
     mockTrack.mockClear();
     mockPersist.mockReset();
-    mockPersist.mockReturnValue(true); // "despachou" — o caminho normal
+    mockPersist.mockReturnValue(true);
     useOnboardingStore.getState().reset();
     useOnboardingStore.getState().setPetName('Bidu');
   });
@@ -109,7 +94,6 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
       expect(screen.getByTestId('interview-trait-coat')).toBeTruthy();
       expect(screen.getByText('vira-lata caramelo')).toBeTruthy();
       expect(screen.getByText('pelo curto')).toBeTruthy();
-      // Confirmacao por TOQUE: a entrevista inteira roda sem teclado.
       expect(screen.queryByTestId('interview-identity-input')).toBeNull();
     });
 
@@ -225,17 +209,13 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
       await press(screen, 'interview-weight-skip');
       await press(screen, 'interview-vaccines-skip');
 
-      // Os tres itens continuam na tela, com copy de convite.
       expect(screen.getByTestId('care-plan-vaccine')).toBeTruthy();
       expect(screen.getByTestId('care-plan-weight')).toBeTruthy();
       expect(screen.getByTestId('care-plan-watch')).toBeTruthy();
       expect(screen.getAllByText(/Quando você quiser me contar/).length).toBe(1);
       expect(screen.getByText(/A carteira de vacinação do Bidu fica aqui/)).toBeTruthy();
-      // A especie veio da vision e sobrevive ao skip, entao "o que acompanhar" nao degrada.
       expect(screen.getByText(/Nos cães, o peso costuma variar junto/)).toBeTruthy();
-      // Nada de cobranca: nenhuma copy de pendencia/falta/obrigacao.
       expect(screen.queryByText(/pendente|pendência|falta preencher|obrigatóri/i)).toBeNull();
-      // Persistiu uma vez so, com o que sobrou de resposta (nada, neste caso).
       expect(mockPersist).toHaveBeenCalledTimes(1);
       expect(mockPersist).toHaveBeenCalledWith(
         expect.objectContaining({ ageBand: null, weightBand: null, vaccineStatus: null })
@@ -268,17 +248,12 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
       await press(screen, 'interview-weight-sm');
       await press(screen, 'interview-vaccines-up-to-date');
 
-      // idade -> o que acompanhar (e NAO o card de vacina: cadencia por idade e fala clinica)
       expect(screen.getByText(/curva de peso costuma ficar bem estável/)).toBeTruthy();
-      // vacina -> status, com a promessa CONDICIONADA ao cadastro da carteira
       expect(screen.getByText(/Que bom que estão em dia/)).toBeTruthy();
       expect(screen.getByText(/Cadastre a carteira do Bidu aqui/)).toBeTruthy();
-      // peso -> faixa + dose/porcao
       expect(screen.getByText('Peso do Bidu: De 10 a 25 kg.')).toBeTruthy();
       expect(screen.getByText(/Guardei o porte dele a partir dessa faixa/)).toBeTruthy();
-      // identidade confirmada -> eco no cabecalho
       expect(screen.getByTestId('care-plan-echo').props.children).toContain('vira-lata caramelo');
-      // nenhuma linha de convite sobrou
       expect(screen.queryByText(/Quando você quiser me contar/)).toBeNull();
     });
 
@@ -298,8 +273,6 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
         weightKg: null,
         vaccineStatus: 'unsure',
         traits: { breed: 'vira-lata caramelo', color: 'caramelo', coat: 'pelo curto' },
-        // #341: `null` porque este tutor JA tinha nome (o passo do nome nem existiu). O campo so
-        // se preenche pra quem pulou o nome no reveal e respondeu aqui.
         name: null,
       });
     });
@@ -344,12 +317,8 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
       await press(screen, 'interview-weight-submit');
       await press(screen, 'interview-vaccines-unsure');
 
-      // O tutor digitou "8,5" duas linhas acima. Ler "8.5" de volta seria o mesmo número escrito
-      // errado, na tela que ele abre logo depois de digitar — e este teste nascia afirmando o
-      // ponto, ou seja, prendendo o defeito.
       expect(screen.getByText('Peso do Bidu: 8,5 kg.')).toBeTruthy();
       expect(screen.getByText(/Comecei a curva de peso do Bidu com esse valor/)).toBeTruthy();
-      // nao e mais tratado como faixa: nenhuma copy de faixa nem de convite sobrou.
       expect(screen.queryByText(/Quando você quiser me contar/)).toBeNull();
     });
 
@@ -370,7 +339,6 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
       await press(screen, 'interview-identity-confirm');
       await press(screen, 'interview-age-adult');
       await fireEvent.changeText(screen.getByTestId('interview-weight-input'), '8,5');
-      // Sem tocar em "confirmar" — muda de ideia e usa a faixa (o atalho) direto.
       await press(screen, 'interview-weight-sm');
       await press(screen, 'interview-vaccines-unsure');
 
@@ -386,7 +354,6 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
       await press(screen, 'interview-age-adult');
       await fireEvent.changeText(screen.getByTestId('interview-weight-input'), '8,5');
       await press(screen, 'interview-weight-submit');
-      // Volta do passo seguinte (vacinas) pro peso pra retratar o que acabou de responder.
       await press(screen, 'interview-vaccines-back');
       await press(screen, 'interview-weight-skip');
       await press(screen, 'interview-vaccines-unsure');
@@ -408,14 +375,12 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
 
       await press(screen, 'interview-identity-confirm');
       await press(screen, 'interview-age-senior');
-      // Errou: volta e corrige.
       await press(screen, 'interview-weight-back');
       expect(screen.getByTestId('interview-age')).toBeTruthy();
       await press(screen, 'interview-age-adult');
       await press(screen, 'interview-weight-skip');
       await press(screen, 'interview-vaccines-skip');
 
-      // A idade corrigida se manifesta em "o que acompanhar", nao mais no card de vacina.
       expect(screen.getByText(/curva de peso costuma ficar bem estável/)).toBeTruthy();
       expect(screen.queryByText(/curva de peso é o que eu mais acompanho/)).toBeNull();
     });
@@ -433,8 +398,6 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
       await press(screen, 'interview-age-senior');
       await press(screen, 'interview-weight-back');
 
-      // Sem isto, voltar levava a uma tela IDENTICA a da primeira vez e o tutor tinha que
-      // lembrar de cabeca no que tinha tocado (§9.5 pela metade).
       expect(screen.getByTestId('interview-age-senior').props.accessibilityState.selected).toBe(
         true
       );
@@ -448,23 +411,19 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
 
       await press(screen, 'interview-identity-confirm');
       await press(screen, 'interview-age-senior');
-      // Se arrepende: volta e pula, em vez de trocar por outra faixa.
       await press(screen, 'interview-weight-back');
       await press(screen, 'interview-age-skip');
       await press(screen, 'interview-weight-skip');
       await press(screen, 'interview-vaccines-skip');
 
-      // A linha de idoso NAO pode sobreviver a retratacao...
       expect(screen.queryByText(/curva de peso é o que eu mais acompanho/)).toBeNull();
       expect(screen.getByText(/Quando você quiser me contar/)).toBeTruthy();
-      // ...e o PATCH nao pode gravar um birthdate de 9 anos atras que o tutor acabou de tirar.
       expect(mockPersist).toHaveBeenCalledWith(expect.objectContaining({ ageBand: null }));
     });
 
     it('a especie da VISION sobrevive ao skip, mas a que o tutor respondeu e retratada', async () => {
       const screen = await mount();
 
-      // Modo `confirm`: a especie veio da vision, o tutor nunca a afirmou.
       await press(screen, 'interview-identity-skip');
       await press(screen, 'interview-age-skip');
       await press(screen, 'interview-weight-skip');
@@ -511,14 +470,12 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
       const screen = await mount();
 
       await press(screen, 'interview-identity-confirm');
-      // Os dois toques tem que cair no MESMO tick, antes do commit — por isso o handler cru.
       const tap = pressHandler(screen.getByTestId('interview-age-adult'));
       await act(async () => {
         tap();
         tap();
       });
 
-      // Sem a trava, o segundo toque avancaria de novo e a pergunta do peso sumiria.
       expect(screen.getByTestId('interview-weight')).toBeTruthy();
       expect(
         mockTrack.mock.calls.filter(([event]) => event === 'nino_interview_answered')
@@ -540,7 +497,7 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
 
   it('nao descarta a entrevista quando o perfil do pet ainda nao chegou', async () => {
     useOnboardingStore.getState().setVisionIdentity(IDENTITY);
-    mockPersist.mockReturnValue(false); // usePetProfile ainda carregando / sem cache
+    mockPersist.mockReturnValue(false);
     const screen = await mount();
 
     await press(screen, 'interview-identity-confirm');
@@ -548,12 +505,9 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
     await press(screen, 'interview-weight-skip');
     await press(screen, 'interview-vaccines-skip');
 
-    // A tentativa fica registrada em vez de sumir calada...
     expect(mockTrack).toHaveBeenCalledWith('nino_interview_persist_deferred');
-    // ...e o plano aparece do mesmo jeito: o valor da entrevista e a devolutiva.
     expect(screen.getByTestId('care-plan-vaccine')).toBeTruthy();
 
-    // Quando o perfil chega, a proxima tentativa despacha e a trava fecha.
     mockPersist.mockReturnValue(true);
     await press(screen, 'interview-plan-finish');
     expect(mockTrack).toHaveBeenCalledWith(
@@ -567,7 +521,6 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
       useOnboardingStore.getState().setVisionIdentity(IDENTITY);
       const screen = await render(<NinoInterviewScreen />);
 
-      // Antes de confirmar, o slot ainda nao esta na tela (ele vive no passo da idade).
       expect(screen.queryByTestId('breed-curiosity')).toBeNull();
 
       await press(screen, 'interview-identity-confirm');
@@ -583,7 +536,6 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
       await press(screen, 'interview-identity-confirm');
 
       expect(screen.queryByTestId('breed-curiosity')).toBeNull();
-      // A entrevista segue igual: as opcoes de idade continuam onde estavam.
       expect(screen.getByTestId('interview-age-adult')).toBeTruthy();
     });
 
@@ -615,12 +567,6 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
     });
   });
 
-  // ── #341: a SEGUNDA chance de dar nome ao pet.
-  //
-  // Quem pula o nome no reveal chega aqui com o pet ja criado, mas chamado de "seu pet". Antes
-  // da revisao do PR #427 esse tutor nem pet tinha (o seed estourava `missing_name`); agora o pet
-  // nasce com o fallback, e sem uma pergunta aqui ele ficaria "seu pet" pra sempre, com o plano
-  // de cuidado inteiro falando assim e nenhuma saida DENTRO do fluxo.
   describe('nome do pet, pra quem pulou no reveal (#341)', () => {
     beforeEach(() => {
       useOnboardingStore.getState().setPetName('');
@@ -631,7 +577,6 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
 
       expect(screen.getByTestId('interview-name')).toBeTruthy();
       expect(screen.getByTestId('interview-name-input')).toBeTruthy();
-      // A pergunta nao cobra o que ele pulou: pular foi um direito, nao uma pendencia (ADR 0007).
       expect(screen.queryByText(/ainda não me disse|você não disse|faltou/i)).toBeNull();
     });
 
@@ -650,7 +595,6 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
       await fireEvent.changeText(screen.getByTestId('interview-name-input'), '  Frajola  ');
       await press(screen, 'interview-name-submit');
 
-      // Passo seguinte ja fala "Frajola", nao "seu pet".
       expect(screen.getByText(/Ainda não consegui reparar direito no Frajola/)).toBeTruthy();
       expect(screen.queryByText(/reparar direito no seu pet/)).toBeNull();
     });
@@ -678,7 +622,6 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
         step: 'name',
         value: 'answered',
       });
-      // Texto livre escrito pelo tutor sobre o pet dele nao vai pro analytics em hipotese nenhuma.
       expect(mockTrack).not.toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({ value: 'Frajola' })
@@ -692,7 +635,6 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
       await press(screen, 'interview-name-submit');
       await press(screen, 'interview-identity-back');
 
-      // §9.5: voltar so serve pra CORRIGIR se ele enxerga o que tinha respondido.
       expect(screen.getByTestId('interview-name-input').props.value).toBe('Frajola');
     });
 
@@ -702,7 +644,6 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
       await fireEvent.changeText(screen.getByTestId('interview-name-input'), '   ');
       await press(screen, 'interview-name-submit');
 
-      // Continua no mesmo passo. Nao e bloqueio: pular segue disponivel logo abaixo.
       expect(screen.getByTestId('interview-name-input')).toBeTruthy();
       expect(screen.getByTestId('interview-name-skip')).toBeTruthy();
     });
@@ -713,7 +654,6 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
       await press(screen, 'interview-name-skip');
 
       expect(mockTrack).toHaveBeenCalledWith('nino_interview_step_skipped', { step: 'name' });
-      // O fallback assume, e a entrevista segue inteira falando "seu pet" sem acusar ninguem.
       expect(screen.getByText(/Ainda não consegui reparar direito no seu pet/)).toBeTruthy();
     });
 
@@ -739,17 +679,11 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
     });
   });
 
-  // ── O TRILHO DA CONVERSA (TODO aberto do #346, fechado aqui).
-  //
-  // A orientação existe; o que ela NÃO pode ser é um stepper. As cercas abaixo são de TOM, não de
-  // pixel: o que reprova é a entrevista voltar a parecer formulário — número na tela, régua sobre
-  // a devolutiva do plano, ou passo pulado marcado como lacuna.
   describe('trilho de passos, sem virar stepper', () => {
     it('tem um ponto por PERGUNTA, e o plano não conta como pergunta', async () => {
       useOnboardingStore.getState().setVisionIdentity(IDENTITY);
       const screen = await mount();
 
-      // identidade + idade + peso + vacinas. O plano é a chegada, não uma pergunta.
       expect(screen.getByTestId('interview-trail-dot-0')).toBeTruthy();
       expect(screen.getByTestId('interview-trail-dot-3')).toBeTruthy();
       expect(screen.queryByTestId('interview-trail-dot-4')).toBeNull();
@@ -779,25 +713,19 @@ describe('NinoInterviewScreen (#346, a entrevista que substitui o formulario pos
       expect(screen.queryByTestId('interview-trail')).toBeNull();
     });
 
-    // ADR 0007 regra 1: pular é direito, não dívida. Um ponto oco/apagado no passo pulado
-    // devolveria à tela a contabilidade do que o tutor "deixou de responder".
     it('não distingue o passo PULADO do RESPONDIDO: pular não vira lacuna visível', async () => {
       useOnboardingStore.getState().setVisionIdentity(IDENTITY);
       const screen = await mount();
 
-      await press(screen, 'interview-identity-skip'); // passo 0 pulado
-      await press(screen, 'interview-age-adult'); // passo 1 respondido
+      await press(screen, 'interview-identity-skip');
+      await press(screen, 'interview-age-adult');
 
       const pulado = screen.getByTestId('interview-trail-dot-0').props.className as string;
       const respondido = screen.getByTestId('interview-trail-dot-1').props.className as string;
       expect(pulado).toBe(respondido);
-      // E o que ainda não veio é o único que se distingue dos dois.
       expect(screen.getByTestId('interview-trail-dot-3').props.className).not.toBe(pulado);
     });
 
-    // A diferença entre trilho e stepper é exatamente esta: nenhum "3 de 7" na tela. O número
-    // existe, e vive no `accessibilityValue` — onde ele orienta quem não enxerga o trilho, em vez
-    // de pressionar quem enxerga.
     it('não põe contagem na tela, e entrega a posição ao leitor de tela', async () => {
       useOnboardingStore.getState().setVisionIdentity(IDENTITY);
       const screen = await mount();

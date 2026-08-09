@@ -18,15 +18,6 @@ export interface NextCareCardProps {
   testID?: string;
 }
 
-/**
- * "Próximo cuidado" — INFORMAÇÃO, não tarefa (spec-11 §5): sem checkbox, sem CTA laranja, sem
- * urgência. Se fosse urgente, o digest teria devolvido `pending` e o Nino estaria `concerned`;
- * a precedência da spec-08 já decidiu isso antes deste card existir.
- *
- * O chevron não é enfeite: é o atalho para a superfície dona (carteira/agenda), e sem ele o card
- * viraria aviso mudo (§10). Não é `ListItem` porque a anatomia da spec pede tile de 46pt e
- * legenda ACIMA do fato — duas coisas que a linha de lista não expressa.
- */
 export function NextCareCard({
   care,
   onPress,
@@ -58,8 +49,6 @@ export function NextCareCard({
       className="flex-row items-center gap-3 rounded-card border border-border bg-card p-4"
       style={{ borderCurve: 'continuous' }}
     >
-      {/* Ícone-tile de 46pt (spec-11 §5) — a mesma medida do slot compacto de identidade já
-          usada no EmptyState e no avatar do Dr. Pet. */}
       <View className="h-[46px] w-[46px] items-center justify-center rounded-full bg-muted">
         <SFSymbol
           name={care.kind === 'medication' ? 'pills.fill' : 'syringe'}

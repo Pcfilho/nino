@@ -30,16 +30,12 @@ import {
 import { isNetworkFailure } from './connectivity';
 import { resolveDrPetQuota } from './quota';
 
-// Item 0 sticky (disclaimer) do ScrollView desta tela — ver comentário em DrPetDisclaimer.tsx
-// sobre por que isso substitui o padding manual de insets.top do #234.
 const STICKY_DISCLAIMER = [0];
 
 const PENDING_STATUSES = new Set(['queued', 'processing']);
 
 export function DrPetChatScreen() {
   const { t } = useTranslation();
-  // #227: petId chega via param (push a partir do Perfil) OU cai pro pet corrente (aberto direto
-  // como raiz da tab "Dr. Pet").
   const { petId: paramPetId } = useLocalSearchParams<{ petId?: string }>();
   const currentProfile = usePetProfile();
   const petId = paramPetId ?? currentProfile.data?.id ?? '';
@@ -65,20 +61,7 @@ export function DrPetChatScreen() {
   const lastMessage = messages.at(-1);
   const pendingReply = lastMessage?.role === 'assistant' && PENDING_STATUSES.has(lastMessage.status);
 
-  // Sem `setOptions({ title })`: o header nativo desta raiz está DESLIGADO no `_layout`, pela mesma
-  // exceção do `/daily-digest` (`navegacao.md` §4.3) — a persona mora no `DrPetHeader`, que carrega
-  // avatar, subtítulo e status, e nada disso cabe num título nativo. Mandar título para um header
-  // que não existe empilhava dois "Dr. {nome}" e enterrava o disclaimer CFMV atrás da barra.
-  // O débito da cerca segue pago: a decisão de header não está aqui, está no `_layout`.
 
-  // Mensagem órfã (Sherlock, review #208): se a resposta nunca resolver (fila in-process do
-  // backend sem reaper — causa raiz é backend, follow-up próprio), o poll para sozinho depois
-  // de MAX_POLL_WAIT_MS mas a tela não pode ficar com o shimmer girando pra sempre como se
-  // ainda estivesse tentando. `replyStuck` troca o shimmer por um estado recuperável.
-  //
-  // O reset ao trocar de mensagem acontece durante o render (padrão "ajustar estado quando uma
-  // prop muda" dos docs do React), não dentro do efeito — o efeito só assina o timer e seta
-  // `true` no callback, nunca chama setState síncrono no corpo dele.
   const [replyStuck, setReplyStuck] = useState(false);
   const [trackedMessageId, setTrackedMessageId] = useState(lastMessage?.id);
   if (lastMessage?.id !== trackedMessageId) {
@@ -91,8 +74,6 @@ export function DrPetChatScreen() {
     return () => clearTimeout(timeout);
   }, [pendingReply, lastMessage?.id]);
 
-  // O relógio é lido no render de propósito: a cota reseta à meia-noite LOCAL e não há evento de
-  // virada de dia: quem reavalia é o próximo render (envio, poll, volta pra tab).
   const quota = resolveDrPetQuota({
     messages,
     isPro,
@@ -109,8 +90,6 @@ export function DrPetChatScreen() {
     }
     if (!isPro || proCapTrackedRef.current) return;
     proCapTrackedRef.current = true;
-    // Calibra o teto com dado real (spec-07 §6b): se quem paga bate no teto com frequência, o
-    // número está baixo — o teto protege custo, não pode virar atrito de assinante.
     trackWithSession('dr_pet_pro_cap_hit', { pet_id: petId });
   }, [isPro, quota.state, petId]);
 
@@ -132,14 +111,10 @@ export function DrPetChatScreen() {
         const detail = parseDrPetError(error);
         const offlineNow = isNetworkFailure(error);
         setSendFailedOffline(offlineNow);
-        // Uma falha, um aviso. Cota estourada vira o CARD (que já diz a mesma coisa com mais
-        // contexto e com a saída) e falta de rede vira o ESTADO OFFLINE do campo — em nenhum dos
-        // dois o banner genérico acrescenta informação, e dois avisos da mesma falha é o drama
-        // que a ADR 0007 proíbe. O banner fica com o que só ele sabe explicar.
         if (offlineNow) setSendError(null);
         else if (detail?.code === 'drpet_daily_message_quota_exhausted') setQuotaClosedByServer(true);
         else setSendError(detail ?? { code: 'generic' });
-        setDraft(trimmed); // devolve o texto pro tutor não perder o que escreveu
+        setDraft(trimmed);
       }
     },
     [conversation.data, petId, send],
@@ -153,9 +128,6 @@ export function DrPetChatScreen() {
     [petId, sendMessage],
   );
 
-  // Os chips somem enquanto a resposta está sendo digitada (spec-07 §4) e enquanto o tutor está
-  // digitando a dele: tocar num chip ENVIA, então deixá-los à mão no meio de uma frase meio
-  // escrita seria oferecer um atalho que descarta o que o tutor já disse.
   const quickQuestionsVisible = !pendingReply && draft.trim().length === 0;
   const quickQuestions = quickQuestionsVisible ? (
     <DrPetQuickQuestions species={pet.data?.species ?? 'dog'} onSelect={handleQuickQuestion} />
@@ -165,18 +137,11 @@ export function DrPetChatScreen() {
   const loadFailed = Boolean(conversation.error) && !conversation.data;
 
   return (
-    // `plain` (`padroes-de-tela.md` §3): o chat gerencia a própria rolagem, então o shell entrega
-    // só a safe area. Um ScrollView só, em todos os ramos — antes eram três, um por estado, e era
-    // por isso que o disclaimer sticky precisava ser remontado (e lembrado) três vezes.
     <Screen variant="plain" testID="dr-pet-chat-screen">
       <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           ref={scrollRef}
           className="flex-1"
-          // #195 (Lupa): disclaimer como item 0 sticky de um ScrollView com
-          // contentInsetAdjustmentBehavior="automatic" — o mesmo mecanismo nativo que já posiciona
-          // o conteúdo de toda tela com headerLargeTitle corretamente, sem padding manual (padding
-          // via insets.top cobria só a status bar, não a altura real do header expandido).
           contentInsetAdjustmentBehavior="automatic"
           stickyHeaderIndices={STICKY_DISCLAIMER}
           keyboardShouldPersistTaps="handled"
@@ -186,8 +151,6 @@ export function DrPetChatScreen() {
           <DrPetDisclaimer />
 
           {loading ? (
-            // Shimmer, não spinner (critério de aceite da #203) — cobre tanto o carregamento
-            // inicial do histórico quanto a espera de resposta (TypingShimmer abaixo).
             <View className="flex-1 items-center justify-center px-6 py-4" testID="dr-pet-loading">
               <TypingShimmer />
             </View>
@@ -206,8 +169,6 @@ export function DrPetChatScreen() {
               />
 
               {messages.length === 0 ? (
-                // O vazio vira "3 caminhos prontos" (spec-07 §5): a bolha de boas-vindas mais os
-                // chips logo abaixo dela, não colados no input.
                 <>
                   <Card testID="dr-pet-empty" className="max-w-[85%] self-start border-sage/40">
                     <Text>
@@ -236,12 +197,6 @@ export function DrPetChatScreen() {
         {sendError ? <DrPetErrorBanner error={sendError} /> : null}
 
         {loading || loadFailed ? null : quota.state === 'exhausted' ? (
-          // Sem `onPressUpgrade`: o convite fica na copy até o paywall ganhar um endereço dentro
-          // do shell. Ele é alcançável só de dentro do funil hoje (`navegacao.md` §5.3, lacuna
-          // DECLARADA como decisão de produto), e a tripwire de
-          // `__tests__/aterrissagem-pos-funil.test.ts` existe justamente pra que a primeira porta
-          // seja aberta por quem for revisitar as aterrissagens do Paywall, não de passagem por
-          // uma tela de chat.
           <DrPetQuotaCard isPro={isPro} personaName={personaName} />
         ) : (
           <DrPetComposer

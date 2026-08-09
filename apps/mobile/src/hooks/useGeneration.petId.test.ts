@@ -3,13 +3,6 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import React from 'react';
 
-// #369: a captura ganhou uma SEGUNDA porta. Pelo funil ela chega sem pet (o aha-first do ADR 0002
-// gera ANTES de existir perfil); pelo Perfil ela chega com o `petId` do pet cujo cartoon o tutor
-// quer refazer. Estas cercas medem o corpo do enqueue nos dois casos.
-//
-// Arquivo separado do useGeneration.test.ts pela MESMA razão registrada no
-// useGeneration.degraded.test.ts e no .identity.test.ts: os testes de poll daquele arquivo deixam
-// o ambiente de act() do React sujo, e qualquer render novo depois deles nunca commita.
 jest.mock('@/lib/anonSession', () => ({
   getAnonSessionId: jest.fn(async () => 'anon-session-test'),
 }));
@@ -50,7 +43,6 @@ describe('useGeneration — petId no enqueue (#369)', () => {
     globalThis.fetch = originalFetch;
   });
 
-  /** Dispara um generate() e devolve o corpo JSON que foi ao POST /generation. */
   async function enqueueBody(petId?: string | null): Promise<Record<string, unknown>> {
     const mockFetch = jest.fn<ReturnType<typeof fetch>, Parameters<typeof fetch>>();
     mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ jobId: 'job-id' }) } as Response);
@@ -78,27 +70,18 @@ describe('useGeneration — petId no enqueue (#369)', () => {
     return body;
   }
 
-  // Sem isto a geração do Perfil nasce ÓRFÃ: `generation_jobs.pet_id` fica nulo e o cartoon novo
-  // não é de pet nenhum — some da dedup do mini-set, da retenção por pet e do reclaim.
   it('manda o petId quando a captura veio do Perfil', async () => {
     const body = await enqueueBody('pet-1');
 
     expect(body.petId).toBe('pet-1');
   });
 
-  // O funil aha-first gera ANTES de existir pet, e o contrato declara `petId` opcional por isso.
-  // Mandar a chave com `undefined`/`null` faria o Zod do servidor recusar o que hoje ele aceita.
   it('não manda a chave petId no funil, onde ainda não existe pet', async () => {
     const body = await enqueueBody(null);
 
     expect('petId' in body).toBe(false);
   });
 
-  // CERCA DE CUSTO (#335/#369): o cliente NÃO escolhe o balde, e não pode. A classificação é do
-  // servidor, por histórico da identidade (`classifyGenerationBucket`, coberto em
-  // `generation-budget.spec.ts`: com geração anterior → `regeneration`). Se algum dia alguém
-  // acrescentar um campo de balde aqui, o teto de aquisição vira sugestão — e é o cliente, a
-  // parte não confiável, que passaria a decidir de qual bolso sai o custo.
   it('não manda balde nenhum no corpo — quem classifica é o servidor', async () => {
     const body = await enqueueBody('pet-1');
 

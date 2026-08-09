@@ -92,15 +92,10 @@ function ConfettiParticle({ config, active, testID }: { config: ParticleConfig; 
 }
 
 export interface ConfettiProps extends Pick<ViewProps, 'testID'> {
-  /** Dispara a rajada quando passa de false → true. Não repete sozinho (once-through, spec-01 §3). */
   active: boolean;
-  /** @default 8 */
   particleCount?: number;
 }
 
-// Confete once-through do reveal (spec-01 §3) — componente reutilizável (spec-02 usa a mesma
-// celebração em camadas). Cores só dos tokens; roda uma vez por transição active=false→true e
-// para (nunca loop); some por completo com Reduce Motion.
 export function Confetti({ active, particleCount = DEFAULT_PARTICLE_COUNT, testID }: ConfettiProps) {
   const reduceMotion = useReduceMotion();
   const particles = useMemo(() => makeParticles(particleCount), [particleCount]);

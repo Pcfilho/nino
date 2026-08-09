@@ -21,16 +21,12 @@ import type { GenerationCampaignService } from './generation-campaign.service';
 import type { StorageDeletionRepository } from '../storage-retention/storage-deletion.repository';
 import sharp from 'sharp';
 
-// Início da janela de contagem do dia (00:00 UTC) — o duplo de GenerationCampaignService devolve
-// isto como `since` quando não há campanha em vigor, igual ao que o repositório calculava
-// internamente antes do #399 separar `since` de `limits`.
 function startOfUtcDay(): Date {
   const d = new Date();
   d.setUTCHours(0, 0, 0, 0);
   return d;
 }
 
-// Repo fake in-memory (sem Postgres) — testes unit do fluxo do service.
 class FakeRepo {
   jobs = new Map<string, GenerationJobRow>();
   retryReservations: number[] = [];
@@ -48,9 +44,6 @@ class FakeRepo {
     return this.create(row);
   }
   signupJobs: GenerationJobRow[] = [];
-  // #494: o motivo que o FAKE devolve quando não há job — configurável por teste, para provar que
-  // o service é um PASSTHROUGH e não decide nada por conta própria. Default realista: sem jobs
-  // configurados, o cenário mais comum do fake é "não há pet elegível".
   signupSkipReason: SignupMiniSetSkipReason | null = 'no_eligible_pet';
   async createSignupMiniSetsWithinDailyLimits() {
     for (const job of this.signupJobs) this.jobs.set(job.id, job);
@@ -59,8 +52,6 @@ class FakeRepo {
       skipReason: this.signupJobs.length > 0 ? null : this.signupSkipReason,
     };
   }
-  // Set completo Pro (#111) — mesmo molde do mini-set acima: o FAKE só devolve o que o teste
-  // configurou, provando que o SERVICE é passthrough (não decide skipReason por conta própria).
   fullSetJobs: GenerationJobRow[] = [];
   fullSetSkipReason: FullExpressionSetSkipReason | null = 'no_eligible_pet';
   lastFullSetLimits: GenerationBudgetLimits | null = null;
@@ -72,10 +63,6 @@ class FakeRepo {
       skipReason: this.fullSetJobs.length > 0 ? null : this.fullSetSkipReason,
     };
   }
-  // Elegibilidade POR TUTOR (#495), com estado em vez de valor fixo. O curto-circuito só existe se
-  // o service devolver o que o REPO disse: um passthrough trocado por constante — ou que perdesse o
-  // `userId` no caminho — passa por baixo de um `mockResolvedValue(true)`, e passou: a mutação
-  // `return Promise.resolve(true)` deixava 361 testes verdes.
   tutoresComPetElegivel = new Set<string>();
   async hasPetEligibleForSignupMiniSet(userId: string) {
     return this.tutoresComPetElegivel.has(userId);
@@ -118,10 +105,6 @@ class FakeRepo {
       ? { allowed: true as const, value: await persist() }
       : { allowed: false as const };
   }
-  // #506: espelha a guarda condicional REAL do repositório (`WHERE status = 'processing'`) — se o
-  // job já saiu de `processing` entre a leitura e esta chamada, é no-op (null), igual ao banco.
-  // `allowMarkStalled = false` simula a corrida perdida (o processor real venceu) sem precisar de
-  // concorrência de verdade num teste síncrono.
   markStalledCalls: string[] = [];
   allowMarkStalled = true;
   async markStalledAsFailed(id: string, failureRequestId: string) {
@@ -135,9 +118,6 @@ class FakeRepo {
 }
 
 const consent = { acceptedAt: '2026-07-19T12:00:00.000Z', policyVersion: 'draft-2026-07-19' };
-// JPEG 2x2 REAL. Desde a #393 o enqueue sanitiza a foto (aplica a orientação do EXIF aos pixels e
-// descarta os metadados) e falha FECHADO no que não decodifica — então uma fixture de bytes falsos
-// deixaria de exercitar o caminho de verdade e passaria a testar só a rejeição.
 const REAL_JPEG_DATA_URL =
   'data:image/jpeg;base64,' +
   '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAACAAIBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==';
@@ -172,16 +152,12 @@ function makeService(configValues: Record<string, unknown> = {}) {
       schema: detectedSchema,
     }),
   };
-  const queue: QueuePort = { schedule: jest.fn() }; // no-op: não dispara processNext sozinho
+  const queue: QueuePort = { schedule: jest.fn() };
   const storage = new InMemoryStorage('http://bucket.local');
   const analytics = { track: jest.fn() } as unknown as GenerationAnalyticsService;
-  // Fake do outbox de exclusão (#392) — schedule() só precisa ser espionável; quem exercita o
-  // comportamento real do outbox é a suíte do StorageDeletionRepository.
   const storageDeletions = {
     schedule: jest.fn().mockResolvedValue(1),
   } as unknown as StorageDeletionRepository;
-  // Duplo do #399: sem campanha em vigor, devolve os tetos base intocados e a janela padrão
-  // (00:00 UTC), reproduzindo o comportamento de antes de a campanha existir.
   const campaigns = {
     resolve: jest.fn(async (limits: GenerationBudgetLimits) => ({
       limits, since: startOfUtcDay(), campaign: null,
@@ -199,7 +175,6 @@ function makeService(configValues: Record<string, unknown> = {}) {
     storage,
     analytics,
     storageDeletions,
-    // Saldo da Recraft (#357) é observabilidade fora do caminho: o duplo só precisa não explodir.
     { refreshIfStale: jest.fn().mockResolvedValue({ credits: null, checkedAt: null, low: false, error: null }) } as never,
     campaigns,
   );
@@ -279,10 +254,6 @@ describe('GenerationService', () => {
     );
   });
 
-  // #494: o seam service→repo, do mesmo jeito que a #495 cobriu para `hasPetEligibleForSignupMiniSet`
-  // logo abaixo. Sem esta cerca, `enqueueSignupMiniSets` poderia SILENCIAR o motivo do repo (não
-  // repassar o campo) ou reescrevê-lo, e nenhum teste do controller pegaria — o controller spec
-  // mocka o SERVICE inteiro, então nunca atravessa este método de verdade.
   it.each<SignupMiniSetSkipReason>(['no_eligible_pet', 'no_consented_source', 'daily_quota', 'already_delivered'])(
     'repassa o skipReason "%s" do repo sem reescrever', async (reason) => {
       const { svc, repo } = makeService();
@@ -297,10 +268,6 @@ describe('GenerationService', () => {
   );
 
   it('a checagem barata do mini-set devolve o que o REPO disse, para o TUTOR que perguntou (#495)', async () => {
-    // O seam entre controller e repository era cego: o controller spec mocka o service, o
-    // repository spec testa o repo, e ninguém provava que o service liga um no outro. Dava para
-    // desligar o curto-circuito inteiro aqui — e com ele a proteção do `pg_advisory_xact_lock(117)`
-    // — sem uma cerca sequer ficar vermelha.
     const { svc, repo } = makeService();
     const comPet = '01900000-0000-7000-8000-000000000040';
     const semPet = '01900000-0000-7000-8000-000000000041';
@@ -378,8 +345,6 @@ describe('GenerationService', () => {
       );
     });
 
-    // Mesmo seam que a #494 provou para o mini-set: sem esta cerca, `enqueueFullExpressionSets`
-    // poderia silenciar ou reescrever o motivo que o REPOSITÓRIO calculou.
     it.each<FullExpressionSetSkipReason>(['no_eligible_pet', 'no_consented_source', 'daily_quota', 'already_delivered'])(
       'repassa o skipReason "%s" do repo sem reescrever', async (reason) => {
         const { svc, repo } = makeService();
@@ -447,10 +412,6 @@ describe('GenerationService', () => {
   it('processNext: queued → done com result', async () => {
     const { svc, generator, analytics, storage } = makeService();
     const job = await svc.enqueue(req);
-    // Desde a #393 os bytes GRAVADOS não são os bytes enviados: a foto é normalizada e os
-    // metadados descartados antes do primeiro `put`. Comparar com o upload cru cimentaria
-    // justamente o comportamento que a issue removeu — então o que se afirma aqui é que o objeto
-    // armazenado é uma imagem válida e SEM EXIF.
     const guardado = await storage.read(job.inputPhotoRef);
     expect(guardado.contentType).toBe('image/jpeg');
     const meta = await sharp(guardado.bytes).metadata();
@@ -555,9 +516,6 @@ describe('GenerationService', () => {
     expect(r?.failureRequestId).toEqual(expect.any(String));
   });
 
-  // A foto ruim é a falha nº1 e a única acionável pelo usuário. Se ela voltar a colapsar em
-  // `generation_failed`, a tela perde a informação que decide entre "tira outra foto" e
-  // "tenta de novo" (#342) — e o funil volta a errar no ponto mais caro.
   it.each([
     ['pet não identificado na imagem', 'guard_no_pet'],
     ['blurry photo, pet too small', 'guard_pet_not_identifiable'],
@@ -680,9 +638,6 @@ describe('GenerationService', () => {
     expect(job.consentPolicyVersion).toBe(consent.policyVersion);
   });
 
-  // #392: a lifecycle rule do bucket com que o código antigo contava NÃO existe em produção
-  // (medido via `gcloud storage buckets describe`), então toda falha de delete vazava a foto
-  // original para sempre. Agora a falha vira intenção durável no outbox.
   describe('limpeza do input após conclusão (#392)', () => {
     it('quando o delete do input falha, agenda a ref no outbox e o job permanece done', async () => {
       const { svc, storage, storageDeletions } = makeService();
@@ -720,8 +675,6 @@ describe('GenerationService', () => {
     });
 
     it('ref que não é o input deste job não é apagada nem agendada no outbox', async () => {
-      // Cerca já coberta por "preserva o cartoon reutilizado como input de mini-set" (delete
-      // direto); aqui só confirma que a mesma cerca vale para o caminho novo do outbox.
       const { svc, repo, storage, storageDeletions } = makeService();
       const sourceRef = await storage.put('jobs/source/heroi.png', Buffer.from('cartoon'), 'image/png');
       repo.signupJobs = [{
@@ -742,11 +695,6 @@ describe('GenerationService', () => {
   });
 });
 
-// #506: sem Cloud Tasks (#509), o poll (`getView`) é o ÚNICO ponto que já roda sem intervalo
-// enquanto o tutor espera — então é ele que detecta um job `processing` morto e o fecha como
-// `failed`, em vez de deixá-lo girar pra sempre. Estas cercas provam a DECISÃO (quando cruza o
-// teto) e a guarda (quando outra escrita já resolveu o job), não o SQL — isso já está coberto em
-// `generation.repository.spec.ts`.
 describe('job travado vira failed no poll (#506)', () => {
   function jobProcessandoHa(ms: number): Partial<GenerationJobRow> {
     return { status: 'processing', updatedAt: new Date(Date.now() - ms) };
@@ -776,13 +724,7 @@ describe('job travado vira failed no poll (#506)', () => {
     expect(view?.status).toBe('failed');
     expect(view?.error).toBe('generation_stalled');
     expect(repo.markStalledCalls).toEqual([job.id]);
-    // O app trata QUALQUER `error` fora dos códigos de guard como o balde `job-pipeline`
-    // (retry + retake) — não precisou de copy nova, mas o evento de analytics precisa continuar
-    // saindo com o MESMO nome (`generation_failed`) que todo dashboard de funil já espera.
     expect(analytics.track).toHaveBeenCalledWith(
-      // `null`, não `undefined`: é o valor que `enqueue` grava em `requested_by` pra um job
-      // anônimo (`requestedBy ?? null`), e `healIfStalled` lê o CAMPO PERSISTIDO, não o parâmetro
-      // solto que `enqueue` recebeu — mesma convenção de `job.requestedBy` em `processNext`.
       { userId: null, anonSessionId: 'session-1' },
       'generation_failed',
       expect.objectContaining({ generation_job_id: job.id, reason: 'generation_stalled' }),
@@ -790,9 +732,6 @@ describe('job travado vira failed no poll (#506)', () => {
   });
 
   it('bem dentro do teto continua processing; exatamente NO teto já está travado — o corte é >=', async () => {
-    // Margem generosa (5s) pro "dentro do teto", de propósito: comparar contra o mesmo `Date.now()`
-    // que o teste usa pra montar a fixture deixaria o caso "quase no limite" flaky sob CI lento —
-    // o que importa aqui é a direção da comparação (`>=`), não cravar o milissegundo exato.
     const { svc, repo } = makeService({ GENERATION_STALL_TIMEOUT_MS: 10_000 });
     const dentroDoTeto = await svc.enqueue(req);
     await repo.update(dentroDoTeto.id, jobProcessandoHa(5_000));
@@ -815,9 +754,6 @@ describe('job travado vira failed no poll (#506)', () => {
   });
 
   it('corrida perdida: o processor real já tinha terminado — o poll devolve o job SEM sobrescrever', async () => {
-    // `markStalledAsFailed` devolvendo null (guarda condicional do repo, ver
-    // `generation.repository.spec.ts`) é o sinal de que a escrita foi no-op. `healIfStalled` tem
-    // que degradar pro job como leu, e NUNCA inventar um `failed` que o banco não gravou.
     const { svc, repo, analytics } = makeService({ GENERATION_STALL_TIMEOUT_MS: 10_000 });
     const job = await svc.enqueue(req);
     await repo.update(job.id, jobProcessandoHa(10_001));
@@ -832,9 +768,8 @@ describe('job travado vira failed no poll (#506)', () => {
   });
 
   it('default do env: sem configurar nada, o teto é o `DEFAULT_GENERATION_STALL_TIMEOUT_MS`', async () => {
-    const { svc, repo } = makeService(); // sem GENERATION_STALL_TIMEOUT_MS
+    const { svc, repo } = makeService();
     const job = await svc.enqueue(req);
-    // Bem abaixo do default (10min): não pode travar mesmo sem configuração nenhuma.
     await repo.update(job.id, jobProcessandoHa(5_000));
 
     const view = await svc.getView(job.id);
@@ -844,11 +779,6 @@ describe('job travado vira failed no poll (#506)', () => {
 });
 
 describe('cota global e modo de geração (#126)', () => {
-  /**
-   * O cap global existe para proteger DINHEIRO. Em `stub` não há provider nem centavo em risco,
-   * mas o contador subia igual: depois de 25 execuções o ambiente de teste ficava morto até o dia
-   * virar em UTC. Isso cobrava o preço da proteção exatamente onde ela não protege nada.
-   */
   it('em stub o teto global não limita — o funil segue exercitável', async () => {
     const { svc, repo } = makeService({ GENERATION_MODE: 'stub', GENERATION_DAILY_GLOBAL_LIMIT: 1 });
     await svc.enqueue(req);
@@ -875,8 +805,6 @@ describe('cota global e modo de geração (#126)', () => {
   });
 
   it('a janela da campanha chega ao repositório: teto elevado E contagem adiantada (#399)', async () => {
-    // Sem este teste, todo o resto do spec continua exercitando o mundo pré-#399: o duplo devolve
-    // sempre "sem campanha", e nada provaria que a alavanca atravessa o serviço até a admissão.
     const { svc, repo, campaigns } = makeService({ GENERATION_MODE: 'real', GENERATION_DAILY_GLOBAL_LIMIT: 7 });
     const countsFrom = new Date();
     countsFrom.setUTCHours(12, 0, 0, 0);

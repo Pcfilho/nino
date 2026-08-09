@@ -11,10 +11,6 @@ export const weightEntries = pgTable(
     weightKg: numeric('weight_kg', { precision: 6, scale: 2 }).notNull(),
     measuredAt: date('measured_at').notNull(),
     notes: text('notes'),
-    // Nullable + SET NULL (#392): quando um tutor exclui a conta, o pet COMPARTILHADO sobrevive
-    // porque o histórico de saúde é do co-tutor também. Apagar a linha destruiria dado de
-    // terceiro; manter o user_id reteria o identificador de quem pediu exclusão. Some o autor,
-    // fica o registro.
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

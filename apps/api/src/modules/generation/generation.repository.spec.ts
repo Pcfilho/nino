@@ -7,9 +7,6 @@ import { GcsStorage } from './cloud-storage';
 import { GenerationRepository } from './generation.repository';
 import type { GenerationQuotaWindow } from './generation-budget';
 
-// Início da janela de contagem do dia (00:00 UTC) — igual ao que o repositório calculava
-// internamente antes do #399 separar `since` do `limits`. Os specs fixam este instante para que o
-// comportamento testado continue idêntico ao de antes da mudança de contrato.
 function startOfUtcDay(): Date {
   const d = new Date();
   d.setUTCHours(0, 0, 0, 0);
@@ -34,8 +31,6 @@ function query(result: unknown[], whereValues: unknown[]) {
   return chain;
 }
 
-// Hoisted (era local ao describe do #494) para o describe do set completo Pro (#111) reusar sem
-// duplicar: os dois exercitam a mesma forma de `tx` fake, só com filas de `selectResults` diferentes.
 function storageFake() {
   return new GcsStorage('nino-assets', 3600, {
     save: jest.fn(), download: jest.fn(), signedReadUrl: jest.fn(), delete: jest.fn(),
@@ -113,14 +108,6 @@ describe('GenerationRepository signup mini-set', () => {
   });
 });
 
-/**
- * #494: o `skipReason` que acompanha `enqueued: 0`. A cerca aqui não pode se contentar em ver
- * "existe um campo motivo" — tem que provar que CADA motivo distinto sai de um `continue`/`break`
- * diferente do laço, e que quando dois ocorrem na MESMA chamada a prioridade certa vence (cota,
- * porque é a única saída em que esperar resolve). Um mock que sempre devolvesse o mesmo literal
- * apagaria o defeito que a issue existe para consertar — "tenta depois" e "nunca vai sair"
- * voltando a chegar iguais, só que com um campo a mais para mentir.
- */
 describe('GenerationRepository signup mini-set · skipReason (#494)', () => {
   const GENEROUS_LIMITS = { global: 10_000, acquisitionReserve: 1, regeneration: 9_999 };
 
@@ -141,7 +128,7 @@ describe('GenerationRepository signup mini-set · skipReason (#494)', () => {
     const tx = txWith([
       [{ units: 0 }], [{ units: 0 }], [{ count: 0 }],
       [{ id: 'pet-a', avatarUri: 'gs://nino-assets/jobs/a/portrait.png' }],
-      [{ id: 'existing-set-job' }], // o `existing` do laço encontra um set já criado
+      [{ id: 'existing-set-job' }],
     ]);
     const db = { transaction: (op: (v: typeof tx) => unknown) => op(tx) } as unknown as Database;
     const repo = new GenerationRepository(db, storageFake());
@@ -158,8 +145,8 @@ describe('GenerationRepository signup mini-set · skipReason (#494)', () => {
     const tx = txWith([
       [{ units: 0 }], [{ units: 0 }], [{ count: 0 }],
       [{ id: 'pet-a', avatarUri: 'gs://nino-assets/jobs/a/portrait.png' }],
-      [], // sem set existente
-      [], // sem geração-fonte com consentimento
+      [],
+      [],
     ]);
     const db = { transaction: (op: (v: typeof tx) => unknown) => op(tx) } as unknown as Database;
     const repo = new GenerationRepository(db, storageFake());
@@ -176,12 +163,11 @@ describe('GenerationRepository signup mini-set · skipReason (#494)', () => {
     const tx = txWith([
       [{ units: 0 }], [{ units: 0 }], [{ count: 0 }],
       [{ id: 'pet-a', avatarUri: 'gs://nino-assets/jobs/a/portrait.png' }],
-      [], // sem set existente — o teto é o que barra, não a dedupe
+      [],
     ]);
     const db = { transaction: (op: (v: typeof tx) => unknown) => op(tx) } as unknown as Database;
     const repo = new GenerationRepository(db, storageFake());
 
-    // sessionLimit=0: `sessionCount(0) >= sessionLimit` é verdade já no primeiro pet.
     const { jobs, skipReason } = await repo.createSignupMiniSetsWithinDailyLimits(
       'user-1', 0, quotaWindow(GENEROUS_LIMITS),
     );
@@ -190,10 +176,6 @@ describe('GenerationRepository signup mini-set · skipReason (#494)', () => {
     expect(skipReason).toBe('daily_quota');
   });
 
-  // A CERCA CENTRAL da prioridade: dois pets, dois motivos diferentes NA MESMA chamada. Uma
-  // implementação ingênua que guardasse só "o último motivo visto", ou "o primeiro", devolveria
-  // `already_delivered` aqui — e o cliente esperaria para sempre por um pet que nunca vai render
-  // set porque a cota do dia (que SIM resolve amanhã) venceu num pet diferente do que já tinha set.
   it('pet-A já entregue + pet-B estourou cota, na mesma chamada → daily_quota vence', async () => {
     const tx = txWith([
       [{ units: 0 }], [{ units: 0 }], [{ count: 0 }],
@@ -201,8 +183,8 @@ describe('GenerationRepository signup mini-set · skipReason (#494)', () => {
         { id: 'pet-a', avatarUri: 'gs://nino-assets/jobs/a/portrait.png' },
         { id: 'pet-b', avatarUri: 'gs://nino-assets/jobs/b/portrait.png' },
       ],
-      [{ id: 'existing-set-job' }], // pet-A: já tem set → continue
-      [], // pet-B: sem set — mas sessionLimit=0 barra antes de chegar na fonte
+      [{ id: 'existing-set-job' }],
+      [],
     ]);
     const db = { transaction: (op: (v: typeof tx) => unknown) => op(tx) } as unknown as Database;
     const repo = new GenerationRepository(db, storageFake());
@@ -216,14 +198,6 @@ describe('GenerationRepository signup mini-set · skipReason (#494)', () => {
   });
 });
 
-/**
- * Set completo Pro (#111). A cerca de DINHEIRO aqui é a separação de balde: o lote pago vive em
- * `pro_full`, nunca em `regeneration` — o achado do Sherlock era exatamente que herdar o pool
- * compartilhado zeraria, num único dia, o orçamento que sustenta o mini-set de signup e a
- * aquisição anônima. Um mock que só verificasse "o job foi criado" apagaria esse defeito junto
- * com a dependência — por isso os testes abaixo inspecionam o `where` da query de agregação (o
- * mesmo padrão que a suíte do mini-set já usa para a foto-fonte), não só o resultado final.
- */
 describe('GenerationRepository set completo Pro (#111)', () => {
   const GENEROUS_LIMITS = { global: 10_000, acquisitionReserve: 1, regeneration: 1, proFull: 9_999 };
 
@@ -242,10 +216,10 @@ describe('GenerationRepository set completo Pro (#111)', () => {
     const signedAvatar = 'https://storage.googleapis.com/nino-assets/jobs/source/heroi.png?X-Goog-Signature=abc';
     const canonicalAvatar = 'gs://nino-assets/jobs/source/heroi.png';
     const tx = txWith([
-      [{ units: 0 }], // global
-      [{ units: 0 }], // pro_full usage
-      [{ id: 'pet-a', avatarUri: signedAvatar }], // eligiblePets
-      [], // existing full-set job: nenhum
+      [{ units: 0 }],
+      [{ units: 0 }],
+      [{ id: 'pet-a', avatarUri: signedAvatar }],
+      [],
       [{
         style: 'pixar', portraitUrl: signedAvatar,
         consentAcceptedAt: new Date('2026-07-22T00:00:00Z'), consentPolicyVersion: 'v1',
@@ -270,8 +244,6 @@ describe('GenerationRepository set completo Pro (#111)', () => {
     });
   });
 
-  // A CERCA de dinheiro: a query que soma o uso do balde Pro filtra por `pro_full`, nunca por
-  // `regeneration`/`acquisition` — senão o lote pago contaria (ou seria contado) na régua ERRADA.
   it('a agregação do balde Pro filtra por pro_full — nunca por regeneration/acquisition', async () => {
     const whereValues: unknown[] = [];
     const selectResults = [[{ units: 0 }], [{ units: 0 }], []];
@@ -285,8 +257,6 @@ describe('GenerationRepository set completo Pro (#111)', () => {
 
     await repo.createFullExpressionSetsWithinDailyLimits('user-1', quotaWindow(GENEROUS_LIMITS));
 
-    // whereValues[0] = soma GLOBAL (sem filtro de balde, de propósito — ela soma TODOS os baldes).
-    // whereValues[1] = soma do balde `pro_full`.
     const proFullFilter = serialize(whereValues[1]);
     expect(proFullFilter).toContain('pro_full');
     expect(proFullFilter).not.toContain('"regeneration"');
@@ -314,8 +284,8 @@ describe('GenerationRepository set completo Pro (#111)', () => {
     const tx = txWith([
       [{ units: 0 }], [{ units: 0 }],
       [{ id: 'pet-a', avatarUri: 'gs://nino-assets/jobs/a/portrait.png' }],
-      [], // sem set existente
-      [], // sem fonte consentida
+      [],
+      [],
     ]);
     const db = { transaction: (op: (v: typeof tx) => unknown) => op(tx) } as unknown as Database;
     const repo = new GenerationRepository(db, storageFake());
@@ -328,18 +298,12 @@ describe('GenerationRepository set completo Pro (#111)', () => {
     expect(skipReason).toBe('no_consented_source');
   });
 
-  /**
-   * O teto que MORDE (achado do Sherlock): mesmo com o balde `pro_full` configurado, o headroom
-   * reservado para aquisição/regeração some primeiro. `effectiveProFullLimit` = min(proFull,
-   * global - acquisitionReserve - regeneration); aqui isso dá 0, então QUALQUER pet elegível é
-   * barrado antes de tocar a fonte — a régua que protege o mini-set nunca é escrita por este lote.
-   */
   it('sem headroom (global já reservado para aquisição/regeração) → daily_quota, sem custo', async () => {
     const APERTADOS_LIMITS = { global: 25, acquisitionReserve: 15, regeneration: 10, proFull: 20 };
     const tx = txWith([
       [{ units: 0 }], [{ units: 0 }],
       [{ id: 'pet-a', avatarUri: 'gs://nino-assets/jobs/a/portrait.png' }],
-      [], // sem set existente — o teto barra antes da dedupe importar
+      [],
     ]);
     const db = { transaction: (op: (v: typeof tx) => unknown) => op(tx) } as unknown as Database;
     const repo = new GenerationRepository(db, storageFake());
@@ -350,15 +314,13 @@ describe('GenerationRepository set completo Pro (#111)', () => {
 
     expect(jobs).toHaveLength(0);
     expect(skipReason).toBe('daily_quota');
-    // Nunca chegou a consultar (nem pagar) a fonte: só 4 selects rodaram (global, pro_full,
-    // eligiblePets, existing) — nenhum quinto select para a foto-fonte.
     expect(tx.select).toHaveBeenCalledTimes(4);
   });
 
   it('respeita o teto GLOBAL mesmo com o balde pro_full livre', async () => {
     const tx = txWith([
       [{ units: 24 }], // global quase no teto
-      [{ units: 0 }], // pro_full livre
+      [{ units: 0 }],
       [{ id: 'pet-a', avatarUri: 'gs://nino-assets/jobs/a/portrait.png' }],
       [],
     ]);
@@ -426,16 +388,6 @@ describe('GenerationRepository budget identity', () => {
 });
 
 describe('GenerationRepository reclaim pós-signup (#366)', () => {
-  /**
-   * As duas cercas do reclaim são condições SQL, então testá-las contra um fake que devolve o que
-   * o teste espera não provaria nada. Aqui o objeto `where` que o código realmente monta é
-   * COMPILADO para SQL pelo dialeto do Drizzle — sem banco — e o SQL INTEIRO é comparado.
-   *
-   * A comparação é do texto completo, e não `toContain` de fragmentos, por um motivo medido: com
-   * fragmentos, trocar `and(...)` por `or(...)` PASSA — os três pedaços continuam presentes — e
-   * `or` é a pior mutação possível aqui, porque reclamaria toda linha órfã da tabela para quem
-   * chamasse. Fragmento prova presença; só o texto inteiro prova a estrutura.
-   */
   function compiledWhere(where: unknown): { sql: string; params: unknown[] } {
     const query = new PgDialect().sqlToQuery(where as never);
     return { sql: query.sql, params: query.params };
@@ -460,7 +412,6 @@ describe('GenerationRepository reclaim pós-signup (#366)', () => {
     const db = {
       transaction: (operation: (value: typeof tx) => unknown) => operation(tx),
     } as unknown as Database;
-    // O reclaim não toca em storage; um duplo vazio basta e evita amarrar o teste ao adapter.
     return { repo: new GenerationRepository(db, {} as never), captured };
   }
 
@@ -476,8 +427,6 @@ describe('GenerationRepository reclaim pós-signup (#366)', () => {
         ' and "generation_jobs"."created_at" >= $2)',
     );
     expect(params[0]).toBe('sess-abc');
-    // A janela precisa ser uma data recente, não o começo dos tempos: sem esta asserção, ignorar
-    // `withinDays` passava despercebido.
     const notBefore = params[1] as Date | string;
     const notBeforeMs = new Date(notBefore).getTime();
     const esperado = Date.now() - 30 * 24 * 60 * 60 * 1000;
@@ -492,10 +441,6 @@ describe('GenerationRepository reclaim pós-signup (#366)', () => {
     expect(captured.set).toMatchObject({ requestedBy: 'user-1' });
   });
 
-  /**
-   * `claimed: 0` sozinho é ambíguo — significa tanto "não havia nada" quanto "outra conta já
-   * levou". `matched` é o que separa os dois casos e torna o segundo visível.
-   */
   it('reporta matched > claimed quando a sessão existe mas já pertence a outra conta', async () => {
     const { repo } = repoWith([], 2);
 
@@ -508,19 +453,14 @@ describe('GenerationRepository reclaim pós-signup (#366)', () => {
 
 
 describe('GenerationRepository isenção da segunda tentativa guiada (#361)', () => {
-  /**
-   * A isenção é decidida INTEIRAMENTE no servidor, a partir do rating já gravado. Se pudesse ser
-   * pedida no corpo da requisição, bastaria mandar a flag para regerar de graça para sempre.
-   * Estes testes fixam o que o servidor deriva; nenhum deles passa nada pelo `row`.
-   */
   function repoQueDeriva(negatives: number, exemptions: number) {
     const inserted: Array<Record<string, unknown>> = [];
     const selectResults = [
-      [{ count: 1 }], // já gerou antes → candidato a regeração
-      [{ negatives, exemptions }], // deservesGuidedRetry
-      [{ units: 0 }], // global
-      [{ units: 99 }], // balde (regeração já estourada de propósito)
-      [{ count: 0 }], // sessão
+      [{ count: 1 }],
+      [{ negatives, exemptions }],
+      [{ units: 0 }],
+      [{ units: 99 }],
+      [{ count: 0 }],
     ];
     const whereValues: unknown[] = [];
     const tx = {
@@ -557,14 +497,9 @@ describe('GenerationRepository isenção da segunda tentativa guiada (#361)', ()
 
     await repo.createWithinDailyLimits(row, 3, window);
 
-    // Passou mesmo com o balde de regeração em 99: a isenção dispensa o contador de regeração.
     expect(inserted[0]).toMatchObject({ budgetBucket: 'exempt' });
   });
 
-  /**
-   * Sem esta cerca, todo rating negativo abriria uma regeração grátis — bastaria continuar
-   * avaliando mal para nunca pagar cota.
-   */
   it('isenção já gasta na mesma sessão: volta a ser regeração e o teto volta a valer', async () => {
     const { repo } = repoQueDeriva(1, 1);
 
@@ -583,14 +518,6 @@ describe('GenerationRepository isenção da segunda tentativa guiada (#361)', ()
 });
 
 describe('GenerationRepository chave de cota (#126)', () => {
-  /**
-   * O achado do review do #124: `anonSessionId` vem do CORPO da requisição. Quem o rotaciona a cada
-   * chamada zerava o contador de sessão e o throttle de uma vez — e um único ator com token App
-   * Check válido queimava o orçamento do dia inteiro, negando serviço a todo mundo.
-   *
-   * A asserção é sobre o SQL compilado do filtro de identidade, porque é ele que decide de quem é
-   * a cota; um teste sobre o retorno do fake provaria o fake.
-   */
   function capturaFiltroDeIdentidade(row: Record<string, unknown>) {
     const whereValues: unknown[] = [];
     const selectResults = [[{ count: 0 }], [{ units: 0 }], [{ units: 0 }], [{ count: 0 }]];
@@ -634,7 +561,6 @@ describe('GenerationRepository chave de cota (#126)', () => {
     const { run, whereValues } = capturaFiltroDeIdentidade({ appInstanceId: 'instalacao-1' });
     await run();
 
-    // O último `where` é o da contagem de sessão (identityFilter).
     const filtroDeSessao = sqlDe(whereValues.at(-1));
     expect(filtroDeSessao).toContain('"app_instance_id" =');
     expect(filtroDeSessao).not.toContain('"anon_session_id" =');
@@ -661,14 +587,6 @@ describe('GenerationRepository chave de cota (#126)', () => {
 });
 
 describe('GenerationRepository falha sem custo não queima cota (#399)', () => {
-  /**
-   * O Paulo bateu em "Limite de gerações atingido" na PRIMEIRA geração de teste do build 14: as
-   * tentativas anteriores tinham falhado e mesmo assim consumiram o teto. Proteger o orçamento
-   * contra dinheiro que nunca saiu é proteger nada, e o preço era testabilidade.
-   *
-   * A regra é sobre CUSTO REGISTRADO, não sobre estágio do pipeline — o que a torna estável quando
-   * o pipeline ganhar passos novos. Por isso a asserção é sobre o SQL compilado.
-   */
   function sqlDasSomas() {
     const whereValues: unknown[] = [];
     const selectResults = [[{ count: 0 }], [{ units: 0 }], [{ units: 0 }], [{ count: 0 }]];
@@ -705,18 +623,12 @@ describe('GenerationRepository falha sem custo não queima cota (#399)', () => {
       global: 25, acquisitionReserve: 15, regeneration: 10,
     }));
 
-    // whereValues[1] é a soma GLOBAL, que é o teto que protege dinheiro.
     const somaGlobal = new PgDialect().sqlToQuery(whereValues[1] as never).sql;
     expect(somaGlobal).toContain("not (");
     expect(somaGlobal).toContain("\"status\" = 'failed'");
     expect(somaGlobal).toContain('"total_cost_usd" = 0');
   });
 
-  /**
-   * A ressalva de custo da issue: uma geração que já pagou a chamada do Gemini (~US$0,13) e quebrou
-   * depois, no recorte ou no storage, custou de verdade. Perdoá-la seria abrir um caminho para
-   * gastar sem contar. O `and` é o que garante isso — com `or`, toda falha seria perdoada.
-   */
   it('a condição é conjuntiva: falha COM custo continua contando', async () => {
     const { repo, whereValues } = sqlDasSomas();
     await repo.createWithinDailyLimits(row as never, 3, quotaWindow({
@@ -729,28 +641,11 @@ describe('GenerationRepository falha sem custo não queima cota (#399)', () => {
   });
 });
 
-/**
- * A checagem barata existe para NÃO abrir a transação que toma o `pg_advisory_xact_lock(117)` — o
- * mesmo lock global do caminho de geração PAGA. O risco que ela cria é divergir da transação:
- * barata mais ESTRITA que a real faz o presente de signup parar de sair, e o sintoma ("o mini-set
- * não veio") fica longe da causa. Mock não pega divergência de SQL; só SQL compilado pega.
- *
- * Por isso a cerca compara o TEXTO e os PARÂMETROS que os dois caminhos emitem, pelo dialeto do
- * Drizzle e sem Postgres. Mutação provada: trocar `isNotNull(pets.avatarUri)` por `isNull(...)` em
- * UM dos lados derruba a primeira cerca; trocar nos DOIS lados derruba a segunda, que fixa qual é
- * a regra — sem ela, dois caminhos igualmente errados passariam de mãos dadas.
- */
 describe('GenerationRepository curto-circuito do mini-set (#495)', () => {
   const USER_ID = '018f47e2-7d9a-7f21-a506-4b6be6f27ac4';
 
   type Filtro = { from?: unknown; on?: unknown; where?: unknown };
 
-  /**
-   * Captura, por query, a tabela do `from`, o `on` do join e o `where` — que é onde mora o
-   * predicado de elegibilidade. `leftJoin` entra junto de propósito: sem ele, trocar o join por
-   * `leftJoin` (mutação que faria a checagem devolver `true` para pet de qualquer tutor) derrubava
-   * a cerca por `TypeError`, e erro ilegível esconde qual invariante quebrou.
-   */
   function capturaFiltros(filtros: Filtro[], resultados: unknown[][]) {
     return () => {
       const filtro: Filtro = {};
@@ -772,8 +667,6 @@ describe('GenerationRepository curto-circuito do mini-set (#495)', () => {
   }
 
   function compilado(node: unknown, rotulo: string): { sql: string; params: unknown[] } {
-    // `sqlToQuery(undefined)` estoura em `toQuery` — ilegível justamente quando a cerca mais
-    // precisa explicar o que sumiu (um `where` que deixou de existir, por exemplo).
     if (node === undefined) throw new Error(`sem nó SQL para compilar: ${rotulo}`);
     const compiled = new PgDialect().sqlToQuery(node as never);
     return { sql: compiled.sql, params: compiled.params };
@@ -808,9 +701,6 @@ describe('GenerationRepository curto-circuito do mini-set (#495)', () => {
       USER_ID, 3, quotaWindow({ global: 25, acquisitionReserve: 15, regeneration: 10 }),
     );
 
-    // Selecionada por IDENTIDADE da tabela, não por "é a única com join" nem por posição no
-    // `Promise.all`: as duas alternativas acoplam esta cerca à forma das OUTRAS queries, e um dia
-    // uma delas ganha um join e a cerca acusa um defeito que não existe.
     const dePets = filtros.filter((filtro) => filtro.from === pets);
     expect(dePets).toHaveLength(1);
     return dePets[0] as Filtro;
@@ -841,11 +731,6 @@ describe('GenerationRepository curto-circuito do mini-set (#495)', () => {
   });
 
   it('a query inteira é um SELECT ... LIMIT 1 com INNER join — não só o predicado certo', async () => {
-    // Comparar só os nós `where`/`on` apaga dimensões que são a promessa literal da issue: o
-    // `.limit(1)` (o que torna a checagem BARATA — sem ele vira varredura de todos os pets do
-    // tutor) e o tipo do join (com `leftJoin`, todo pet do banco casaria e o curto-circuito nunca
-    // dispararia). Aqui a query é compilada INTEIRA, pelo Drizzle de verdade sobre um pool falso —
-    // sem Postgres — e a asserção falha com diff de texto, não com `TypeError`.
     let emitido = '';
     const pool = {
       query: (config: { text: string }) => {
@@ -863,8 +748,6 @@ describe('GenerationRepository curto-circuito do mini-set (#495)', () => {
   });
 
   it('o curto-circuito não abre transação nem toma lock — é SELECT puro', async () => {
-    // O critério de aceite da issue. Se algum dia esta checagem virar transacional, ela deixa de
-    // ser um atalho: passa a disputar exatamente o lock de que estava fugindo.
     const execute = jest.fn();
     const transaction = jest.fn();
     const db = {
@@ -889,18 +772,6 @@ describe('GenerationRepository curto-circuito do mini-set (#495)', () => {
   });
 });
 
-/**
- * A adoção do retrato anônimo (#522).
- *
- * O defeito medido no device: o tutor gera o cartoon sem conta, cria a conta, e o pet nasce sem
- * retrato — o RG PET mostra o mascote e "RG e cards do pet" não abre. O que faltava era alguém
- * escrever `pets.avatar_uri` com a referência do job reclamado.
- *
- * Esta cerca compara o SQL COMPILADO, pelo dialeto do Drizzle e sem Postgres, porque as três
- * decisões que essa correção precisa acertar são todas predicado: qual pet recebe, qual job vale, e
- * o que o UPDATE se recusa a sobrescrever. Um dublê de repositório devolvendo string fixa apagaria
- * exatamente isso.
- */
 describe('GenerationRepository · adoção do retrato anônimo (#522)', () => {
   const USER_ID = '018f47e2-7d9a-7f21-a506-4b6be6f27ac9';
   const PET_ID = '018f47e2-7d9a-7f21-a506-4b6be6f27aca';
@@ -962,8 +833,6 @@ describe('GenerationRepository · adoção do retrato anônimo (#522)', () => {
 
     const adotado = await new GenerationRepository(db, storage).adoptAnonymousPortrait(USER_ID);
 
-    // Gravar a URL assinada quebraria a imagem no vencimento do TTL E tiraria o job do alcance da
-    // exclusão por titular, que casa `pets.avatar_uri` com `result->>'portraitUrl'` cru.
     expect(escritas[0]?.set?.avatarUri).toBe(RETRATO_DURAVEL);
     expect(escritas[0]?.set?.avatarUri).not.toContain('X-Goog-Signature');
     expect(adotado).toEqual({ petId: PET_ID, portraitRef: RETRATO_DURAVEL });
@@ -978,9 +847,6 @@ describe('GenerationRepository · adoção do retrato anônimo (#522)', () => {
     await new GenerationRepository(db, storage).adoptAnonymousPortrait(USER_ID);
 
     expect(sqlDe(selects[0])).toContain('"pets"."avatar_uri" is null');
-    // A guarda no UPDATE não é redundância: entre o SELECT e ele cabe uma chamada concorrente
-    // (`POST /pets` e o signup-mini-set podem estar em voo juntos), e sobrescrever avatar é apagar
-    // escolha do tutor.
     expect(sqlDe(escritas[0]?.where)).toContain('"avatar_uri" is null');
   });
 
@@ -1106,9 +972,6 @@ describe('GenerationRepository · job travado vira failed no teto (#506)', () =>
   });
 
   it('devolve null e NÃO lê de novo quando o processor real já tinha terminado — corrida perdida de propósito', async () => {
-    // `returning: []` reproduz o Postgres de verdade quando o WHERE não casa nenhuma linha (job já
-    // não está mais `processing`): 0 linhas afetadas. Sem a guarda condicional, este UPDATE
-    // sobrescreveria um `done`/`failed` que o processor real já tinha gravado.
     const { db, storage, escritas } = ambiente([], []);
 
     const healed = await new GenerationRepository(db, storage).markStalledAsFailed(JOB_ID, FAILURE_REQUEST_ID);

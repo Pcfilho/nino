@@ -12,11 +12,6 @@ export interface DigestReminderCardProps {
   petVoiceEnabled: boolean;
 }
 
-/**
- * O lembrete único diário, intocado pela spec-11 (§2: "existente, mantém como está") — inclusive
- * a superfície flutuante, que é a única do palco: ele não é conteúdo do dia, é um controle que
- * paira sobre o resumo.
- */
 export function DigestReminderCard({ reminder, petVoiceEnabled }: DigestReminderCardProps) {
   const { t } = useTranslation();
   const title = t(petVoiceKey('dailyDigest.reminderTitle', petVoiceEnabled));

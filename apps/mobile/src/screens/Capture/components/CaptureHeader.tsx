@@ -12,21 +12,6 @@ interface CaptureHeaderProps {
   title: string;
 }
 
-/**
- * Cabeçalho compartilhado pelos DOIS retornos de tela cheia da captura (normal e degradado,
- * #371) — duplicar o JSX nos dois lugares foi como a #569 sobreviveu escondida no segundo.
- *
- * #569 (decisão do Paulo, 26/07/2026): "Agora não" na ESQUERDA, título CENTRALIZADO, MESMA linha
- * — não duas colunas empilhadas com espaçamento entre elas. `flex-1 text-center` no título só
- * entra quando a saída está visível: ele reparte o que sobra da linha DEPOIS do botão de saída e
- * centraliza dentro disso, não contra a largura inteira da tela (um espelho invisível do lado
- * direito, do tamanho exato da saída, resolveria isso — mas exigiria inventar uma largura que
- * ninguém mediu). Chamado pro gate de device: com "Agora não" (mais largo que um ícone solo) o
- * título fica perceptivelmente à direita do centro geométrico.
- *
- * A saída NÃO vira `Button`: ela é afordância de chrome (ícone + rótulo pequeno, encostada na
- * margem por `-ml-2`), não pílula de ação. `hierarquia-de-botoes.md` só reivindica as pílulas.
- */
 export function CaptureHeader({
   showExit,
   showTitle,

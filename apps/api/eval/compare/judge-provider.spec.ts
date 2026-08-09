@@ -1,9 +1,3 @@
-/**
- * Cerca central da #217: "chama o judge de OUTRO fornecedor" precisa ser provado no ARGUMENTO que
- * chega no SDK — não só "alguma coisa foi chamada". Mocka o `@anthropic-ai/sdk` (o cliente HTTP do
- * judge) no mesmo nível que `gemini-chat.provider.spec.ts` já mocka `geminiClient`, e lê o `model`
- * que efetivamente chegou em `messages.create`.
- */
 const create = jest.fn();
 jest.mock('@anthropic-ai/sdk', () =>
   jest.fn().mockImplementation((options: { apiKey: string }) => ({
@@ -31,7 +25,6 @@ describe('createJudgeProvider', () => {
     });
     await judge.provider.complete({ system: 'rubrica', healthContext: '{}', messages: [{ role: 'user', content: 'avalie' }] });
 
-    // O argumento REAL que chega no cliente HTTP do fornecedor — não só "foi chamado".
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({ model: JUDGE_MODEL }),
     );
@@ -41,8 +34,6 @@ describe('createJudgeProvider', () => {
   });
 
   it('recusa julgar um modelo sob teste que é do MESMO fornecedor do judge (guarda contra apagar a cerca)', () => {
-    // Simula alguém trocando o modelo sob teste para o próprio judge — cenário em que a #217
-    // deixaria de existir se o guard não existisse.
     expect(() => createJudgeProvider(JUDGE_MODEL, 'sk-ant-teste')).toThrow(/ambos do fornecedor/i);
     expect(create).not.toHaveBeenCalled();
   });

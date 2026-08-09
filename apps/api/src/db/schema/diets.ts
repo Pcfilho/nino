@@ -17,7 +17,6 @@ export const dietPlans = pgTable(
     times: jsonb('times').$type<string[]>().notNull(),
     notes: text('notes'),
     active: boolean('active').notNull().default(true),
-    // Nullable + SET NULL (#392) — ver weights.ts: some o autor, fica o registro do co-tutor.
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

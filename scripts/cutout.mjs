@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Remove background via Recraft (endpoint validado no pipeline v7).
-// Uso: node scripts/cutout.mjs in.png out.png   — devolve WebP disfarçado; sips converte.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import path from 'node:path';

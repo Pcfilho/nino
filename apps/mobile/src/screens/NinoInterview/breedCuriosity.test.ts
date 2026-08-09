@@ -42,7 +42,6 @@ describe('curiositySlugForBreed (#348, lista curada local)', () => {
   });
 
   it('nenhuma curiosidade faz afirmacao clinica (spec-06 §10.5, territorio do Dr. Pet)', () => {
-    // Cerca mecanica: a lei mora no comentario junto da lista; este teste a torna cobravel.
     const clinical =
       /doen[çc]|sa[úu]de|veterin[áa]ri|rem[ée]di|medica|vacina|s[íi]ndrome|displasia|al[ée]rgi|expectativa de vida|vive em m[ée]dia|problema respirat|disease|health|vet |medicine|vaccine|syndrome|allerg|life expectancy|lives on average/i;
     for (const slug of CURIOSITY_SLUGS) {

@@ -19,11 +19,6 @@ describe('buttonContainer', () => {
   });
 });
 
-// A variante `primary-gradient` (colheita do padrão que o SingleReveal.tsx já montava à mão duas
-// vezes) pinta a pílula com o par canônico de ação. tokens.js é explícito sobre o risco: "texto
-// grafite garante AA (~5.6:1), NUNCA branco" — e o stop inicial do gradiente é MAIS CLARO que
-// `primary`, então quem trocasse o rótulo por branco "porque botão colorido pede branco" quebraria
-// o contraste onde a pílula é mais clara. A cerca mede as duas pontas do gradiente, não uma.
 describe('primary-gradient mantém AA nas duas pontas do gradiente', () => {
   const GRAFITE = hexToRgb(colors['primary-foreground']);
 
@@ -46,11 +41,6 @@ describe('primary-gradient mantém AA nas duas pontas do gradiente', () => {
   });
 });
 
-// #470: o tratamento `secondary` (fill branco + hairline) falhava WCAG 1.4.11 (limite de
-// componente, piso 3:1) em TODO o app — não só nos dois botões de share que o review mediu. A
-// cerca é aritmética (calcula a razão), não de identidade de cor: uma cerca que só afirma
-// "border é #XYZ" passaria com qualquer tom, acessível ou não. Ela precisa provar as DUAS pontas —
-// o valor novo atinge o piso, o valor antigo não — senão não prova que corrigiu nada.
 describe('secondary bg-secondary+border garante 3:1 de componente (#470)', () => {
   const PAPEL = hexToRgb(colors.background);
   const CARD = hexToRgb(colors.card);
@@ -81,9 +71,6 @@ describe('secondary bg-secondary+border garante 3:1 de componente (#470)', () =>
   });
 });
 
-// `hierarquia-de-botoes.md` §1: o token `confirm` existia em tokens.js "o tempo todo, com um
-// comentário descrevendo um botão que não existe em lugar nenhum" — a lei do teal (confirmação de
-// cuidado em `confirm`) nunca chegou a uma tela porque a variante não existia. Esta é a porta.
 describe('confirm — a variante que faltava pra lei do teal chegar numa tela', () => {
   const GRAFITE = hexToRgb(colors.foreground);
   const TEAL = hexToRgb(colors.confirm);
@@ -93,8 +80,6 @@ describe('confirm — a variante que faltava pra lei do teal chegar numa tela', 
     expect(buttonContainer('confirm', false)).not.toContain('bg-primary');
   });
 
-  // `confirm` e `success` têm o MESMO hex hoje, então trocar um pelo outro não muda um pixel e o
-  // erro fica invisível — por isso a cerca é de NOME (qual token a variante cita), não de cor.
   it('confirm e success dividem o hex hoje: a cerca precisa ser de nome, não de valor', () => {
     expect(colors.confirm).toBe(colors.success);
     expect(buttonContainer('confirm', false)).not.toContain('bg-success');
@@ -107,9 +92,6 @@ describe('confirm — a variante que faltava pra lei do teal chegar numa tela', 
   });
 });
 
-// N2 do §4: o `lg` existe pra dar NÚMERO (56pt) ao "CTA gigante" que a spec 02 só descrevia em
-// prosa. Sem altura declarada, o critério de aceite 5 ("todo botão tem 48pt") não era conferível
-// pra tela dedicada — e foi assim que 7 paddings avulsos nasceram em 8 arquivos (§1 daquele doc).
 describe('tamanho — dois, e só dois (N2 do §4)', () => {
   it('md é o padrão de 48pt e continua sendo o que sai sem pedir tamanho', () => {
     expect(buttonContainer('primary', false)).toContain('h-12');
@@ -127,10 +109,6 @@ describe('tamanho — dois, e só dois (N2 do §4)', () => {
   });
 });
 
-// N1 do §4: decisão nova, não conserto — MUDA PIXEL em telas já aprovadas (os 15 `variant="ghost"`
-// do app). O argumento do doc é de hierarquia (ghost laranja ao lado de um primary preenchido lê
-// como um segundo CTA laranja, achado do #280); a medição abaixo achou o segundo argumento, que a
-// N1 não citava: o rótulo laranja sobre o papel reprovava AA.
 describe('ghost perde o laranja (N1 do §4)', () => {
   const PAPEL = hexToRgb(colors.background);
 
@@ -147,10 +125,6 @@ describe('ghost perde o laranja (N1 do §4)', () => {
   });
 });
 
-// Os dois mapas são paralelos e podem divergir em silêncio: o rótulo é classe Tailwind, o ícone é
-// hex cru (SFSymbol tinta por `color`). Uma variante nova que só atualize um dos dois renderiza
-// ícone de uma cor e texto de outra, e nada quebra. A cerca varre TODAS as variantes de propósito
-// — inclusive as que ainda não existem.
 describe('ícone e rótulo não podem divergir de cor', () => {
   const HEX_DO_ROTULO: Record<string, string> = {
     'text-primary-foreground': colors['primary-foreground'],

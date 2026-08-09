@@ -98,7 +98,6 @@ describe('useSetRating', () => {
     unmount();
     client.clear();
   });
-  // Revisão do PR #419: mesma lei do useRating. /set-rating carrega o mesmo @Throttle.
   it.each([
     [429, 'rating.error.tooFast'],
     [500, 'generation.error.server'],

@@ -15,7 +15,6 @@ export interface OpenCampaignInput {
   dailyGlobalLimit: number;
   dailyRegenerationLimit?: number | null;
   hardCapUsd: number;
-  /** Adianta o início da contagem do dia — o "reset" sob demanda. */
   countsFrom?: Date | null;
 }
 
@@ -26,19 +25,10 @@ export class CampaignAlreadyOpenError extends Error {
   }
 }
 
-/**
- * Leitura e escrita da campanha de geração (#399).
- *
- * Sem rota HTTP, de propósito — o mesmo critério do `spend:report`: isto é controle de gasto real,
- * e a proteção dele é o acesso ao banco (Cloud SQL), não um token novo pendurado numa rota nova.
- * Uma rota administrativa exigiria segredo próprio, rotação e vigilância; a alavanca não vale
- * essa superfície.
- */
 @Injectable()
 export class GenerationCampaignRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
-  /** Campanha valendo AGORA: janela aberta e não encerrada à mão. */
   async active(now: Date): Promise<GenerationCampaignRow | null> {
     const rows = await this.db
       .select()
@@ -50,18 +40,11 @@ export class GenerationCampaignRepository {
           isNull(generationCampaigns.closedAt),
         ),
       )
-      // Só uma pode estar aberta (ver `open`), mas ordenar mantém a leitura determinística caso
-      // alguém insira uma linha na mão no banco.
       .orderBy(desc(generationCampaigns.startsAt))
       .limit(1);
     return rows[0] ?? null;
   }
 
-  /**
-   * Abre uma campanha. Recusa se já houver outra valendo: duas campanhas simultâneas fariam o
-   * teto efetivo depender de qual linha o `active()` devolvesse primeiro — teto de dinheiro não
-   * pode depender de ordenação. A trava serializa duas aberturas concorrentes.
-   */
   async open(input: OpenCampaignInput, now: Date): Promise<GenerationCampaignRow> {
     return this.db.transaction(async (transaction) => {
       const tx = transaction as Database;
@@ -85,7 +68,6 @@ export class GenerationCampaignRepository {
     });
   }
 
-  /** Encerra a campanha aberta. Devolve `null` quando não havia nenhuma. */
   async close(now: Date, reason: string): Promise<GenerationCampaignRow | null> {
     const current = await this.active(now);
     if (!current) return null;

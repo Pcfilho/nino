@@ -1,9 +1,6 @@
 const generateContent = jest.fn();
 const GoogleGenAI = jest.fn(() => ({ models: { generateContent } }));
 
-// Mocka a FRONTEIRA paga (o SDK), não o módulo sob teste: a lógica de degradação, de ordem das
-// partes e de parse do JSON continua sendo a de verdade. `lib/gemini.ts` tinha 16% de cobertura de
-// funções porque todo consumidor mockava o módulo inteiro (#482).
 jest.mock('@google/genai', () => ({ GoogleGenAI }));
 
 import { DEFAULT_GENERATION_VISION_MODEL } from '../config/env';
@@ -44,9 +41,6 @@ describe('lib/gemini', () => {
 
   describe('generatePortrait', () => {
     it('manda IMAGEM 1 = foto e IMAGEM 2 = style-ref, nessa ordem', async () => {
-      // A ordem não é estética: o prompt do reveal fala de "IMAGEM 1" e "IMAGEM 2". Trocar as duas
-      // não quebra tipo nenhum, não gera erro, e destrói o likeness do pet — que é o hook do
-      // produto inteiro.
       generateContent.mockResolvedValue(imageResponse('cartoon'));
 
       await generatePortrait({
@@ -65,17 +59,11 @@ describe('lib/gemini', () => {
     });
 
     it('usa o Pro por default e o Flash só quando pedido', async () => {
-      // Diferença de ~US$0,13 para ~US$0,04 por imagem, e de qualidade de likeness. Um default
-      // trocado por engano é caro nos dois sentidos.
       generateContent.mockResolvedValue(imageResponse('cartoon'));
 
       await generatePortrait({ photoBase64: 'f', styleRefBase64: 's', prompt: 'p' });
       await generatePortrait({ photoBase64: 'f', styleRefBase64: 's', prompt: 'p', model: 'flash' });
 
-      // Literais de propósito, e não `IMAGE_MODELS.pro`/`.flash`: comparar a saída com a mesma
-      // constante que a produz prova o mapeamento e não o VALOR. Com as constantes, trocar `pro` e
-      // `flash` no `IMAGE_MODELS` passava verde — e o reveal, a única imagem que o tutor vê,
-      // passaria a sair no Flash enquanto os sprites derivados iriam no Pro (~2x o custo do set).
       expect(generateContent.mock.calls.map(([request]) => request.model)).toEqual([
         'gemini-3-pro-image-preview',
         'gemini-2.5-flash-image',
@@ -83,7 +71,6 @@ describe('lib/gemini', () => {
     });
 
     it('degrada para uma chamada sem aspectRatio quando o modelo rejeita o imageConfig', async () => {
-      // A segunda chamada é PAGA. Ela só se justifica quando o erro é sobre o `imageConfig`.
       generateContent
         .mockRejectedValueOnce(new Error('INVALID_ARGUMENT: imageConfig not supported'))
         .mockResolvedValueOnce(imageResponse('cartoon'));
@@ -99,8 +86,6 @@ describe('lib/gemini', () => {
     });
 
     it('NÃO paga uma segunda chamada quando o erro não é sobre o imageConfig', async () => {
-      // O outro lado da mesma moeda: quota estourada, chave inválida, provider fora do ar — repetir
-      // não conserta e dobra o custo do que já falhou.
       generateContent.mockRejectedValue(new Error('RESOURCE_EXHAUSTED: quota'));
 
       await expect(
@@ -110,11 +95,6 @@ describe('lib/gemini', () => {
     });
 
     it('NÃO paga uma segunda chamada num INVALID_ARGUMENT genérico sem menção ao campo (#487)', async () => {
-      // Este era o defeito: a regex antiga casava `INVALID_ARGUMENT` sozinho, e esse termo cobre
-      // TODO erro 400 do Gemini — inclusive foto que o modelo não processa, que não tem nada a ver
-      // com o `imageConfig`. Cada retry nesse caso é uma segunda imagem PAGA (~US$0,13) fadada a
-      // falhar pelo mesmo motivo. A asserção que importa é a CONTAGEM de chamadas, não o que a
-      // função devolve — um teste que só checasse o retorno passaria mesmo pagando duas vezes.
       generateContent.mockRejectedValue(new Error('INVALID_ARGUMENT: Unable to process input image'));
 
       await expect(
@@ -124,10 +104,6 @@ describe('lib/gemini', () => {
     });
 
     it('degrada mesmo quando o campo rejeitado vem em snake_case (#487)', async () => {
-      // A incerteza que travou o conserto original: erros de "campo desconhecido" do Google podem
-      // ecoar tanto a chave JSON que o SDK manda (`imageConfig`, camelCase) quanto o nome do campo
-      // no proto (`image_config`, snake_case). Sem essa cobertura, a correção do teste anterior
-      // quebraria o reveal de verdade sempre que a API respondesse na segunda grafia.
       generateContent
         .mockRejectedValueOnce(new Error('Invalid JSON payload: Unknown name "image_config"'))
         .mockResolvedValueOnce(imageResponse('cartoon'));
@@ -174,8 +150,6 @@ describe('lib/gemini', () => {
     });
 
     it('anuncia o mime real da foto, e não um jpeg fixo', async () => {
-      // `vision.ts` passa o tipo de verdade (jpeg/png/webp). Anunciar JPEG para um PNG é errar o
-      // primeiro passo PAGO do funil, com a foto do tutor já enviada.
       generateContent.mockResolvedValue(textResponse(['{}']));
 
       await geminiVisionJson('analise', 'foto', 'image/png');
@@ -192,8 +166,6 @@ describe('lib/gemini', () => {
     });
 
     it('junta múltiplas partes de texto antes de parsear', async () => {
-      // O modelo pode fatiar a resposta. Parsear só a primeira parte dá JSON inválido a partir de
-      // uma resposta que estava correta — e a geração morre com a foto já paga.
       generateContent.mockResolvedValue(textResponse(['{"species":', '"dog"}']));
 
       await expect(geminiVisionJson('analise', 'foto')).resolves.toEqual({ species: 'dog' });
@@ -201,9 +173,6 @@ describe('lib/gemini', () => {
 
     it('reporta o consumo de tokens — é o que alimenta o monitoramento de gasto', async () => {
       const onUsage = jest.fn();
-      // O total NÃO é a soma: o `totalTokenCount` do Gemini inclui os tokens de raciocínio, e o
-      // modelo de visão é thinking. Uma fixture com 10+3=13 deixaria passar um código que
-      // recalculasse o total somando — e o relatório de gasto subnotificaria em silêncio.
       generateContent.mockResolvedValue(
         textResponse(['{}'], { promptTokenCount: 10, candidatesTokenCount: 3, totalTokenCount: 20 }),
       );

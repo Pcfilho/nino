@@ -12,11 +12,6 @@ import { renderHook, waitFor } from '@testing-library/react-native';
 
 import { useAnonReturn } from './useAnonReturn';
 
-// #347 · spec-06 §9.6 — a decisão de rota do ANÔNIMO, isolada do portão que a consome.
-//
-// Precedência medida aqui: job em voo > cartoon salvo > nada. E a garantia de que "nada" ainda
-// é o welcome: quebrar a primeira visita para consertar a volta seria trocar um vazamento por
-// outro pior.
 describe('useAnonReturn (#347)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -51,10 +46,6 @@ describe('useAnonReturn (#347)', () => {
     expect(result.current.destination).toBe('/capture');
   });
 
-  // CERCA do §9.5 (nunca a única porta é pra frente): o portão redireciona com <Redirect>, que
-  // REPLACE a rota. Mandar direto pra /capture com um cartoon salvo no disco faria da captura a
-  // raiz da pilha; se o poll retomado falhasse (e ele falha CALADO, por lei), o cartoon dele e a
-  // casa inteira ficariam inalcançáveis até o próximo cold start.
   it('job em voo COM cartoon salvo: casa anônima, que é quem empilha a captura', async () => {
     mockGetPendingGeneration.mockResolvedValue({
       jobId: 'job-2',
@@ -85,7 +76,6 @@ describe('useAnonReturn (#347)', () => {
   });
 
   it('enquanto o device não responde, segue resolvendo (o portão não redireciona)', async () => {
-    // Leitura pendurada: é o instante em que o portão NÃO pode ter chutado o welcome.
     mockGetLatestCartoon.mockReturnValue(new Promise(() => undefined));
     const { result } = await renderHook(() => useAnonReturn());
     expect(result.current.resolving).toBe(true);

@@ -1,15 +1,4 @@
 #!/usr/bin/env node
-// Invariante de INTERIOR da família do mascote (#328, pedido do Sherlock).
-//
-// As réguas existentes (enquadramento por contorno alfa; IoU/XOR da Frida) operam
-// sobre a máscara de alfa e são cegas a cor por construção. Este script mede o
-// pixel DENTRO do alfa: pelagem e points do siamês, contra `nino-resting.png`.
-//
-// uso:
-//   node scripts/mascot-color.mjs                    # mede a família toda
-//   node scripts/mascot-color.mjs a.png b.png        # mede arquivos avulsos
-//
-// sai 1 se alguma peça estourar a tolerância.
 
 import sharp from 'sharp';
 import { readdirSync } from 'node:fs';
@@ -19,26 +8,16 @@ import { fileURLToPath } from 'node:url';
 const ASSET_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'apps', 'mobile', 'assets', 'mascot');
 const ANCHOR = 'nino-resting.png';
 
-// Bandas derivadas da distribuição dos 6 canônicos: a pelagem e os points do
-// siamês têm a MESMA saturação baixa (~25) e se separam por luminância.
 const OPAQUE = 250;
 const MAX_SAT = 45;
 const FUR_MIN_LUM = 150;
 const POINT_LUM = [85, 135];
 
-// Tolerância derivada dos 6 canônicos mergeados (maior desvio observado: 6).
 const TOL = { fur: 12, warmth: 6 };
 
-// Terceiro termo (achado do Sherlock no #328, remedição do pensando): pelagem e points
-// filtram por MAX_SAT<=45, e a íris azul é exatamente o pixel mais saturado da peça —
-// os dois primeiros termos são cegos a ela por construção, na mesma direção em que eram
-// cegos a cor. Mede o oposto: pixels saturados de azul (b-r>=IRIS_WARM_MIN), sem filtro
-// de saturação. Uma peça pode legitimamente ter zero (olhos fechados) — não dá pra
-// distinguir "perdeu a íris" de "está de olhos fechados" só pelo pixel, então exige
-// registro explícito em vez de inferir.
 const IRIS_WARM_MIN = 25;
-const IRIS_FLOOR = 800; // bem abaixo do menor caso aberto observado (duvida: 2665)
-const EYES_CLOSED = new Set(['celebrating']); // conferido visualmente por peça — não é dedução
+const IRIS_FLOOR = 800;
+const EYES_CLOSED = new Set(['celebrating']);
 
 const lum = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
 const sat = (r, g, b) => Math.max(r, g, b) - Math.min(r, g, b);
@@ -83,8 +62,6 @@ for (const f of files) {
   const dFur = dist(m.fur, anchor.fur);
   const w = warmth(m.points);
   const dW = Math.abs(w - warmth(anchor.points));
-  // nome canônico (nino-<pose>.png) decide o allowlist; arquivo avulso (nb-output/...)
-  // não tem pose conhecida, então cai na regra padrão (olho aberto exigido).
   const pose = basename(f).match(/^nino-(.+)\.png$/)?.[1];
   const eyesClosedOk = pose && EYES_CLOSED.has(pose);
   const irisOk = eyesClosedOk || m.iris >= IRIS_FLOOR;

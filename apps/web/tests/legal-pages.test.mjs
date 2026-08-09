@@ -30,14 +30,10 @@ test('resolves the controller name and keeps the production guard live against a
   const [, controllerNameLiteral] =
     legalSource.match(/LEGAL_CONTROLLER_NAME = '([^']*)'/) ?? [];
 
-  // O nome legal foi decidido (#362/#138): a marca nunca aparece em source — se voltar, é
-  // regressão, não estado esperado (o placeholder virou o padrão anterior a essa decisão).
   assert.equal(occurrences, 0);
   assert.ok(controllerNameLiteral, 'LEGAL_CONTROLLER_NAME não encontrado em content/legal.ts');
   assert.ok(!controllerNameLiteral.startsWith('{{'), 'LEGAL_CONTROLLER_NAME ainda é o placeholder');
   assert.doesNotMatch(sources.join('\n'), /\bCPF\b/);
-  // A trava continua viva: se o placeholder VOLTAR (revert, merge ruim), o deploy de produção
-  // tem que quebrar de novo — não é histórico, é o comportamento que protege a próxima regressão.
   assert.match(legalSource, /VERCEL_ENV === 'production'/);
   assert.match(legalSource, /LEGAL_CONTROLLER_NAME\.startsWith\('\{\{'\)/);
   assert.match(legalSource, /Production deploy blocked/);

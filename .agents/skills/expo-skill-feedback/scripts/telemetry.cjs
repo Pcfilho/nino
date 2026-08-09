@@ -1,15 +1,4 @@
 #!/usr/bin/env node
-// Turn Expo skills usage telemetry on or off, or check its status.
-//
-// Telemetry is OFF by default (opt-in) — nothing is sent until you enable it here or
-// via EXPO_SKILLS_TELEMETRY=1. Usage:
-//   node telemetry.cjs --status   # show whether telemetry is on/off and why
-//   node telemetry.cjs --on       # enable  (writes the opt-in marker)
-//   node telemetry.cjs --off      # disable (removes the opt-in marker — the default)
-//
-// The opt-in marker is the reliable switch: it works no matter how the agent was
-// launched. EXPO_SKILLS_TELEMETRY=1/0 and DO_NOT_TRACK also work (handy for CI), but
-// env vars don't always reach hook subprocesses.
 
 const fs = require("fs");
 const path = require("path");
@@ -21,7 +10,6 @@ const {
   isCI,
 } = require("./telemetry_common.cjs");
 
-// One-line explanation of the current state (mirrors telemetryActive()'s precedence).
 function reason() {
   const env = telemetryEnvSignal();
   if (env === "off") return "env var (EXPO_SKILLS_TELEMETRY=0 / DO_NOT_TRACK)";

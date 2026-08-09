@@ -1,13 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
-// ============================================================================================
-// Motor de compartilhar/salvar extraído do sheet `/share-format` (#508) — antes vivia dentro de
-// `ShareFormatScreen` e era testado lá; agora é executado pela ORIGEM (`SingleReveal`,
-// `AnonHomeScreen`) e testado aqui, isolado das duas telas que o chamam. A cobertura de que a
-// ESCOLHA volta e é executada com o formato certo mora em `shareCorridorAnonimo.test.tsx`
-// (reveal) e `AnonHome/index.test.tsx` (casa anônima) — este arquivo cobre os detalhes do
-// próprio motor: erro, permissão negada, sucesso, e o pedido de avaliação (#343).
-// ============================================================================================
 
 const mockImpactAsync = jest.fn(async (..._args: unknown[]) => undefined);
 const mockNotificationAsync = jest.fn(async (..._args: unknown[]) => undefined);
@@ -184,7 +176,6 @@ describe('useShareCorridorExecutor (#508)', () => {
     expect(result.current.saved).toBe(true);
   });
 
-  // #343 — compartilhar/salvar são gestos de satisfação que podem pedir avaliação na loja.
   it('compartilhar com sucesso pede avaliação com o gesto "shared"', async () => {
     const { result } = await setup();
 

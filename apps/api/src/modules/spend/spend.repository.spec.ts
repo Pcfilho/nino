@@ -48,11 +48,6 @@ describe('SpendRepository', () => {
     });
   });
 
-  /**
-   * Só a resposta do assistente carrega custo. Contar a mensagem do usuário dobraria o denominador
-   * do custo por mensagem sem mudar o numerador — e o número por mensagem é justamente o que a
-   * #359 pede para reavaliar `DRPET_DAILY_GLOBAL_LIMIT`.
-   */
   it('conta apenas mensagens do assistente no lado do chat', async () => {
     const { repo, wheres } = repoWith(
       { usd: '0', calls: 0, estimated: '0' },
@@ -77,10 +72,6 @@ describe('SpendRepository', () => {
     });
   });
 
-  /**
-   * `numeric` do Postgres volta como STRING no driver. Somar sem converter concatenaria
-   * ("1.5" + "0.25" = "1.50.25") e o relatório mentiria de um jeito difícil de notar.
-   */
   it('converte numeric (string) para número antes de somar', async () => {
     const { repo } = repoWith(
       { usd: '1.500000', calls: 1, estimated: '0' },

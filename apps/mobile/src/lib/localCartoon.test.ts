@@ -1,16 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// Filesystem em memória: o contrato de `localCartoon` é sobre BYTES no device (a signed URL
-// expira em 1h, guardar a URL não guarda o cartoon), então o mock precisa distinguir "arquivo
-// existe" de "registro existe" — é exatamente essa diferença que os testes de exclusão medem.
 jest.mock('expo-file-system', () => {
   const files = new Map<string, string>();
   const directories = new Set<string>();
-  // `failMidStream` reproduz o Android: o corpo da resposta vai direto pro destino
-  // (`FileOutputStream(destination)`, que trunca no lugar) e SÓ ENTÃO a conexão cai. É a diferença
-  // entre "não salvou" e "destruiu o que estava lá".
-  // `downloadTargets` guarda a uri NO MOMENTO da chamada: `move()` muda a uri da instância, então
-  // ler `mock.calls` depois mostraria o destino final e apagaria justamente o que se quer medir.
   const state = { failDownload: false, failMidStream: false, downloadTargets: [] as string[] };
 
   function toUri(part: unknown): string {
@@ -68,7 +60,6 @@ jest.mock('expo-file-system', () => {
       state.downloadTargets.push(destination.uri);
       if (state.failDownload) throw new Error('UnableToDownload: 403');
       if (state.failMidStream) {
-        // Android: os bytes parciais JÁ estão escritos quando o erro sobe.
         files.set(destination.uri, 'bytes-parciais');
         throw new Error('UnableToDownload: conexão caiu');
       }
@@ -125,7 +116,6 @@ describe('saveCartoon', () => {
       uri: 'file:///document/cartoons/job-1.png',
       createdAt: expect.any(String),
     });
-    // Bytes, não a URL: o arquivo existe no disco depois da chamada.
     expect(fs.__fs.files.get('file:///document/cartoons/job-1.png')).toContain('bytes-of:');
     await expect(getCartoon('job-1')).resolves.toEqual(record);
     await expect(getLatestCartoon()).resolves.toEqual(record);
@@ -160,21 +150,15 @@ describe('saveCartoon', () => {
     await expect(listCartoons()).resolves.toEqual([]);
   });
 
-  // No Android o corpo da resposta vai direto pro destino: uma falha no meio deixa um arquivo
-  // truncado fora do índice, invisível para a exclusão de consentimento.
   it('não deixa arquivo órfão no disco quando o download falha', async () => {
     fs.__fs.state.failMidStream = true;
 
     await saveCartoon('job-1', 'https://storage/a.png');
 
-    // Nem os bytes parciais (que caem no `.tmp`) nem o nome final sobram.
     expect(fs.__fs.files.has('file:///document/cartoons/job-1.png')).toBe(false);
     expect([...fs.__fs.files.keys()]).toEqual([]);
   });
 
-  // A promessa "idempotente por jobId" só é verdade se o destino for substituído por um arquivo
-  // COMPLETO. Baixando direto no nome final, o Android trunca no lugar e a única cópia do tutor
-  // vira lixo — e pior, continua no índice, com `fileExists()` jurando que está viva.
   it('falha no meio de um RE-save não destrói o cartoon que já estava salvo', async () => {
     const original = await saveCartoon('job-1', 'https://storage/a.png');
     expect(original).not.toBeNull();
@@ -182,7 +166,6 @@ describe('saveCartoon', () => {
 
     await expect(saveCartoon('job-1', 'https://storage/a.png')).resolves.toBeNull();
 
-    // O arquivo bom continua bom, e o registro continua apontando pra ele.
     expect(fs.__fs.files.get('file:///document/cartoons/job-1.png')).toBe(
       'bytes-of:https://storage/a.png',
     );
@@ -190,7 +173,6 @@ describe('saveCartoon', () => {
     expect([...fs.__fs.files.keys()].filter((key) => key.endsWith('.tmp'))).toEqual([]);
   });
 
-  // O download nunca aponta para o nome final — é isso que dá a atomicidade.
   it('baixa para um temporário e só então promove ao nome final', async () => {
     await saveCartoon('job-1', 'https://storage/a.png');
 
@@ -234,8 +216,6 @@ describe('exclusão (retirada de consentimento)', () => {
     await expect(AsyncStorage.getItem(INDEX_KEY)).resolves.toBeNull();
   });
 
-  // Sem isto, apagar tudo com uma geração em voo faria a próxima abertura retomar o job e
-  // baixar de volta exatamente o cartoon que o tutor mandou apagar.
   it('deleteAllCartoons derruba também o marcador de job em voo', async () => {
     await markGenerationPending('job-em-voo');
 
@@ -248,15 +228,12 @@ describe('exclusão (retirada de consentimento)', () => {
 describe('índice', () => {
   it('descarta registro cujo arquivo sumiu do disco, e reescreve o índice', async () => {
     await saveCartoon('job-1', 'https://storage/a.png');
-    // Usuário limpou os dados do app / restaurou backup sem os arquivos.
     fs.__fs.files.delete('file:///document/cartoons/job-1.png');
 
     await expect(listCartoons()).resolves.toEqual([]);
     await expect(AsyncStorage.getItem(INDEX_KEY)).resolves.toBeNull();
   });
 
-  // Contrato explícito pra #347: a ordem sai do `createdAt`, não da posição no índice. Sem isso,
-  // "o cartoon mais recente" seria "o último que alguém escreveu primeiro na lista".
   it('ordena por createdAt, não pela posição no índice', async () => {
     await AsyncStorage.setItem(
       INDEX_KEY,

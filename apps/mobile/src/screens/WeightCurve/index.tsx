@@ -21,15 +21,9 @@ import {
 import { useDeleteWeight, useWeights } from '@/hooks/queries/useWeights';
 import { usePetProfileById } from '@/hooks/queries/usePetProfile';
 
-// #232: `measuredAt` chegava cru em ISO ("2026-07-20") direto no texto da tela. Mesma primitiva
-// já usada em PetHealthExport (`toLocaleDateString`) — só com `timeZone: 'UTC'` porque
-// `measuredAt` é uma data pura (sem hora): sem isso, `toLocaleDateString` converte pro fuso
-// local e pode empurrar a data pro dia anterior.
 const formatMeasuredAt = (isoDate: string) =>
   new Date(isoDate).toLocaleDateString(undefined, { timeZone: 'UTC' });
 
-// #404 (regra 1): a lista NÃO hospeda mais o formulário — ele é a rota `/weight-entry`, empurrada
-// no stack da tab Saúde. `id` ausente = registrar; presente = editar aquele registro.
 const openForm = (petId: string, id?: string) =>
   router.push({ pathname: '/weight-entry', params: id ? { petId, id } : { petId } });
 
@@ -58,8 +52,6 @@ export function WeightCurveScreen() {
 
   return (
     <Screen variant="list" testID="weight-curve-screen" scrollTestID="weight-curve-scroll">
-      {/* #373: header saiu daqui — agora é declarado em `(tabs)/(health)/_layout.tsx` (regra
-          derivada 3, docs/design/navegacao.md §2.1: headerShown é do _layout, nunca da tela). */}
       <Text className="text-muted-foreground">{t('weights.subtitle')}</Text>
 
       {weights.isLoading || profile.isLoading ? <Loading testID="weight-curve-loading" /> : null}
@@ -67,10 +59,6 @@ export function WeightCurveScreen() {
         <Banner tone="error" testID="weight-curve-error" message={t('weights.error')} />
       ) : null}
 
-      {/* EmptyState no topo (achado da Frida no #266): o convite do Nino é o palco pequeno do
-          Companheiro (spec-03 §2) — no fim da lista ele virava rodapé, fora da dobra. O CTA entrou
-          com o #404 (regra 1): antes o form permanente logo abaixo ERA a ação, e agora a ação é
-          empurrar a rota do formulário. */}
       {!entries.length ? (
         <EmptyState
           testID="weight-empty"
@@ -108,8 +96,6 @@ export function WeightCurveScreen() {
                     accessibilityLabel={t('weights.pointLabel', { date: formatMeasuredAt(entry.measuredAt), weight: entry.weightKg })}
                   >
                     <Text className="text-xs">{entry.weightKg}</Text>
-                    {/* `bg-primary` sólido aqui NÃO é botão: barra de gráfico, sem `onPress`
-                        (exceção nomeada em `hierarquia-de-botoes.md` §3/§5). */}
                     <View className="w-8 rounded-t-card bg-primary" style={{ height: Math.max(8, (entry.weightKg / maxWeight) * 120) }} />
                     <Text className="text-xs text-muted-foreground">{entry.measuredAt.slice(5)}</Text>
                   </View>
@@ -123,9 +109,6 @@ export function WeightCurveScreen() {
               <>
                 <Text>{t('weights.benchmarkRange', benchmark)}</Text>
                 {outside ? (
-                  // Saliência médica sem teto, mas pêssego de ATENÇÃO e nunca `destructive`
-                  // (ADR 0007 regra 2 + spec-02 §5): o fato é do pet e vem com uma ação
-                  // ("converse com o veterinário"), jamais um julgamento do tutor.
                   <Banner
                     tone="attention"
                     testID="weight-outside-range"

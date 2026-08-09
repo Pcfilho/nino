@@ -25,19 +25,6 @@ describe('primitivas de contraste WCAG', () => {
   });
 });
 
-// #284: o card de identidade e o de aniversário (PetShareCard.tsx) desenham um scrim `bg-night/NN`
-// por baixo de texto claro (token `background`), sobre um retrato ARBITRÁRIO — a cor do pet foge
-// do nosso controle,
-// então "o scrim é escuro" não garante nada sozinho. O pior caso é o retrato mais claro possível
-// (branco puro): é quando a composição alfa fica mais perto do texto claro por cima e o contraste
-// mais colapsa. Medido no PR #280 (FRIDA-CONFORMIDADE): `/25` dava só 3.46:1 sobre pelagem clara
-// real — abaixo do AA de 4.5:1. Este teste é a cerca de regressão: se alguém clarear o scrim de
-// volta (ou escurecer o token `background`, ou clarear `night`), ele quebra.
-//
-// #385: os botões "reveal-share"/"reveal-save" ERAM o outro call-site citado aqui. Eles saíram de
-// cima do retrato (viraram `secondary` sobre papel), então perderam o scrim e saíram desta cerca —
-// a aritmética abaixo NÃO mudou, só deixou de ter aquele consumidor. A metade-componente da cerca
-// mudou de endereço junto: hoje ela mora em `PetShareCard.test.tsx`.
 describe('scrim dos cards de share garante AA no pior caso (#284)', () => {
   const WHITE_PORTRAIT = hexToRgb('#FFFFFF');
   const SCRIM_COLOR = hexToRgb(colors.night);

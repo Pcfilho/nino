@@ -4,10 +4,6 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
 jest.mock('@/lib/analytics', () => ({ track: jest.fn() }));
 
-// #246: cerca de IDENTIDADE — a doutrina (docs/design/native-ios-liquid-glass.md §4) proíbe
-// glass no núcleo emocional em QUALQUER estado. Espiona o componente em si (não um efeito
-// visual indireto) para pegar uma regressão que reintroduza <FloatingSurface> no ramo
-// resting/paused, mesmo que a tela continue "parecendo" opaca no snapshot.
 const mockFloatingSurface = jest.fn((props: { children?: React.ReactNode }) => {
   const { View } = require('react-native');
   return <View testID="floating-surface-mock">{props.children}</View>;
@@ -19,16 +15,12 @@ jest.mock('@/components/ui', () => {
 
 import type { DailyDigest, NinoEvolution } from '@nino/shared';
 
-// #248: "Marco de vínculo: 1 cuidados" — a chave usava a forma plural fixa mesmo com count=1.
-// mockData é reatribuído por teste para exercitar milestone=1 e milestone>=2 sem duplicar mocks.
 let mockData: NinoEvolution | null = null;
 
 jest.mock('@/hooks/queries/useNinoEvolution', () => ({
   useNinoEvolution: () => ({ data: mockData }),
 }));
 
-// O card lê o digest de hoje para saber se há um cuidado esperando (gatilho de `concerned`,
-// spec-08 §1). É a MESMA query da tela Hoje, deduplicada pelo React Query.
 const mockDigest: { value: DailyDigest | undefined } = { value: undefined };
 jest.mock('@/hooks/queries/useDailyDigest', () => ({
   useDailyDigest: () => ({ data: mockDigest.value }),
@@ -72,8 +64,6 @@ const lateDoseDigest = (): DailyDigest => ({
 });
 
 beforeAll(() => {
-  // Só a `Date`: a janela noturna (22h-6h) da spec-08 troca a expressão, então um teste com
-  // relógio real passaria de dia e reprovaria de madrugada.
   jest.useFakeTimers({
     doNotFake: [
       'setTimeout',
@@ -166,8 +156,6 @@ describe('NinoBondCard (#246, núcleo emocional nunca é glass)', () => {
     expect(screen.queryByTestId('nino-bond-card-solid')).toBeNull();
   });
 
-  // spec-08 §1: com um cuidado esperando, o card fica NEUTRO-QUENTE. Nem festivo (o gradient
-  // menta de "em dia") nem vermelho — a cor da urgência mora no chip, não na superfície.
   it('estado "concerned" não usa o gradient de comemoração', async () => {
     mockData = evolution({ expression: 'happy', careCount: 2 });
     mockDigest.value = lateDoseDigest();
@@ -179,9 +167,6 @@ describe('NinoBondCard (#246, núcleo emocional nunca é glass)', () => {
   });
 });
 
-// A precedência da spec-08 §1: celebrating > concerned > happy > sleeping > resting. Ela é
-// invisível para tipo e lint — o backend manda UMA expressão, e quem decide o que aparece na
-// tela é este componente.
 describe('NinoBondCard — precedência de expressão (spec-08 §1)', () => {
   it('uma dose atrasada há mais de 2h vence o "happy" do backend e explica o motivo no chip', async () => {
     mockData = evolution({ expression: 'happy' });
@@ -205,8 +190,6 @@ describe('NinoBondCard — precedência de expressão (spec-08 §1)', () => {
     expect(screen.queryByText('Estou de olho num cuidado')).toBeNull();
   });
 
-  // O digest marca `due_soon` pelo `reminderDaysBefore` do registro, que o tutor pode ter posto
-  // em 30 ou 60 dias. Herdar aquele limiar deixaria o Nino preocupado por dois meses.
   it('vacina para daqui a 30 dias não preocupa: o teto é o da spec-08 (7 dias), não o do lembrete', async () => {
     mockData = evolution({ expression: 'happy' });
     mockDigest.value = {
@@ -281,8 +264,6 @@ describe('NinoBondCard — precedência de expressão (spec-08 §1)', () => {
   });
 });
 
-// ADR 0007 regra 1: falha do tutor PAUSA a evolução, nunca a regride e nunca vira cara triste.
-// `paused` é estado de EVOLUÇÃO (spec-08 §1) e por isso COEXISTE com a expressão ativa.
 describe('NinoBondCard — paused coexiste com a expressão, e acolhe na volta', () => {
   it('pausado e feliz ao mesmo tempo: a cara é a do cuidado de hoje, a nota é a da volta', async () => {
     mockData = evolution({ expression: 'happy', paused: true });

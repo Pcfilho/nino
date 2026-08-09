@@ -6,14 +6,7 @@ import type { DrPetErrorDetail } from '@/lib/drPetErrors';
 
 export type DrPetSendError = DrPetErrorDetail | { code: 'generic' };
 
-// Copy gentil e recuperável pra cada erro estruturado do backend (#203) — nunca um código cru
-// nem um "tente de novo" genérico que esconde o motivo (rate limit vs. quota diária vs. quota
 // global vs. kill switch pedem explicações diferentes). Este componente é o mapa código→copy; a
-// superfície é o `Banner` do design system, que nasceu generalizando exatamente este banner.
-//
-// `tone="info"` e não `error`: `info` É a superfície que este banner já tinha (`bg-secondary` +
-// hairline `ink-mute`, ver `Banner.tsx`), e o tom vermelho de `error` num contratempo recuperável
-// contraria a ADR 0007 regra 1 — a saliência aqui não é médica, é de sistema.
 export function DrPetErrorBanner({ error }: { error: DrPetSendError }) {
   const { t } = useTranslation();
 

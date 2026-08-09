@@ -50,8 +50,6 @@ export function appCheckProviderOptions(
 export function initializeNinoAppCheck(): Promise<AppCheck> {
   if (appCheckInitialization) return appCheckInitialization;
 
-  // A async IIFE converte também throws síncronos de getApp/provider.configure em rejeição.
-  // Assim o bootstrap consegue anexar .catch e um build sem plist nunca derruba o app inteiro.
   appCheckInitialization = (async () => {
     const debugToken = Constants.expoConfig?.extra?.firebaseAppCheckDebugToken as string | undefined;
     const provider = new ReactNativeFirebaseAppCheckProvider();
@@ -62,8 +60,6 @@ export function initializeNinoAppCheck(): Promise<AppCheck> {
       isTokenAutoRefreshEnabled: true,
     });
   })().catch((error: unknown) => {
-    // Init pode falhar transitoriamente (ex.: cold start offline). Não cachear a rejeição:
-    // a próxima mutação deve poder reinicializar sem exigir que o usuário mate o app.
     appCheckInitialization = null;
     throw new AppCheckAttestationError(error);
   });

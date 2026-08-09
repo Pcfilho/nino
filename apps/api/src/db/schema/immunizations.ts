@@ -17,7 +17,6 @@ export const immunizations = pgTable(
     nextDueAt: date('next_due_at'),
     reminderDaysBefore: integer('reminder_days_before').notNull().default(7),
     notes: text('notes'),
-    // Nullable + SET NULL (#392) — ver weights.ts: some o autor, fica o registro do co-tutor.
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

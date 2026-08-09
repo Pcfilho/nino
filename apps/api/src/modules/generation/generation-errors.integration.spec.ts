@@ -33,9 +33,6 @@ describe('Generation HTTP errors + requestId', () => {
   const ratingService = { submit: jest.fn(), submitSet: jest.fn() };
   const appCheck = { canActivate: jest.fn(() => true) };
   const throttle = { canActivate: jest.fn(() => true) };
-  // #510: este arquivo cobre o pipeline de erro genérico (401/404/500), não o atalho de teste —
-  // esse tem cerca própria em `generation-force-throttle.guard.spec.ts`. Aqui ele fica sempre
-  // desarmado (`canActivate` sempre `true`) pra não interferir nas asserções deste arquivo.
   const forceThrottle = { canActivate: jest.fn(() => true) };
 
   beforeAll(async () => {

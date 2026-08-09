@@ -3,15 +3,6 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import React from 'react';
 
-// #341 / contrato §2 + §7 item 5: a identidade da vision (#333) atravessando o poll até o hook.
-// Antes desta issue o hook nem devolvia `identity` — o campo existia na API e no tipo
-// compartilhado e nenhum código de mobile o lia. Estes testes fixam as regras MEDIDAS do
-// contrato, não as adivinhadas.
-//
-// Arquivo separado do useGeneration.test.ts pela MESMA razão registrada no
-// useGeneration.degraded.test.ts: os testes de poll daquele arquivo deixam o ambiente de act()
-// do React sujo, e qualquer render novo depois deles nunca commita (result.current fica null).
-// Isolar é mais barato que consertar aquele legado.
 jest.mock('@/lib/anonSession', () => ({
   getAnonSessionId: jest.fn(async () => 'anon-session-test'),
 }));
@@ -98,9 +89,6 @@ describe('useGeneration — identity da vision (#333/#341)', () => {
   });
 
   it('aceita identidade com só os dois campos garantidos, sem quebrar nos opcionais nulos', async () => {
-    // O stub da API entrega exatamente esta forma (contrato §9): `species` + `confidence`, todo o
-    // resto `null`. É o caminho "tem identidade" mais pobre que produção pode devolver, e ele
-    // precisa atravessar inteiro — quem consome trata campo a campo, nunca assume o conjunto.
     const { identity } = await pollOnce({
       id: 'job-id',
       status: 'done',
@@ -127,9 +115,6 @@ describe('useGeneration — identity da vision (#333/#341)', () => {
   });
 
   it('devolve null quando a API não mandou identidade num job done (confiança abaixo do piso)', async () => {
-    // `identity` é tudo-ou-nada (§2): confiança < 0.55, vision sem pet ou espécie nula fazem a
-    // API devolver `null` INTEIRA. O mobile não recalcula o piso nem monta identidade parcial —
-    // fazer isso seria inventar pet.
     const { identity } = await pollOnce({
       id: 'job-id',
       status: 'done',

@@ -1,22 +1,3 @@
-/**
- * Smoke da geração — exercita o pipeline REAL de ponta a ponta sem device e sem App Attest (#401).
- *
- * O selo "vale instalar" era o Paulo tocando o botão num telefone. Este script é esse selo virando
- * comando. Ele NÃO é um teste de unidade: fala HTTP com uma API de verdade, e só declara sucesso
- * quando o retrato existe como imagem — não quando o enqueue devolve 202.
- *
- * Uso (ver docs/backend/generation-smoke.md):
- *   pnpm api generation:smoke
- *
- * Configuração por env:
- *   SMOKE_API_ORIGIN        default http://localhost:8080
- *   SMOKE_PHOTO             caminho local, gs://… ou https://…  (default: gs://nino-assets/smoke/pet-fixture.jpg)
- *   SMOKE_APP_CHECK_TOKEN   valor do header X-Firebase-AppCheck (local: APP_CHECK_DEV_BYPASS_TOKEN)
- *   SMOKE_STYLE             pixar (default) | anime | aquarela | super-heroi
- *   SMOKE_MODE              single (default) | set
- *   SMOKE_TIMEOUT_MS        default 300000 (5 min — o pipeline real é lento)
- *   SMOKE_MIN_DIMENSION     default 256 (espelha GENERATION_QC_MIN_DIMENSION)
- */
 import { readFile } from 'node:fs/promises';
 
 import { Storage } from '@google-cloud/storage';
@@ -39,11 +20,6 @@ function log(message: string): void {
   process.stdout.write(`[${stamp}] ${message}\n`);
 }
 
-/**
- * O fixture é a única peça que um humano precisa colocar uma vez: a vision tem que enxergar um pet
- * de verdade, e nenhuma imagem sintética passa pelo guard. Mantê-lo no GCS (e não no repo) evita
- * carregar foto de alguém no git e faz todos os agentes rodarem contra exatamente a mesma entrada.
- */
 async function loadPhotoAsDataUrl(source: string): Promise<string> {
   if (source.startsWith('data:')) return source;
 
@@ -118,7 +94,6 @@ async function enqueue(photo: string, anonSessionId: string): Promise<string> {
   return jobId;
 }
 
-/** Os modos de falha do enqueue são poucos e conhecidos; cada um tem uma saída diferente. */
 function explainEnqueueFailure(status: number, body: Record<string, unknown> | undefined): string {
   const raw = JSON.stringify(body);
   if (status === 401) {
@@ -158,11 +133,6 @@ async function pollUntilSettled(jobId: string): Promise<JobView> {
   );
 }
 
-/**
- * A asserção que dá sentido ao smoke. 202 não prova nada, e nem mesmo `done` prova: o gerador stub
- * também chega a `done`. O que prova é o BYTE — imagem real, do tamanho mínimo, com recorte de
- * fundo de verdade (alpha com frente E transparência), que é o produto que o usuário vê.
- */
 async function assertRealPortrait(url: string, label: string): Promise<void> {
   if (url.startsWith('stub://')) {
     throw new SmokeFailure(
@@ -234,8 +204,6 @@ async function main(): Promise<void> {
   const job = await pollUntilSettled(jobId);
 
   if (job.status === 'failed') {
-    // Um guard_* aponta o dedo para o FIXTURE, não para o pipeline: o servidor está saudável e
-    // rejeitou a foto. Sem essa distinção, toda falha do smoke viraria caça ao bug errado.
     const culprit = isGenerationGuardErrorCode(job.error)
       ? '  A vision rejeitou a FOTO, não o pipeline — o servidor está de pé. Troque o fixture por\n' +
         '  uma foto de um único pet, nítida e bem iluminada.'
@@ -247,8 +215,6 @@ async function main(): Promise<void> {
 
   if (!job.portraitUrl) throw new SmokeFailure(`job ${jobId} chegou a done SEM portraitUrl`);
 
-  // A identidade prova que a vision rodou de verdade — sem ela, o "done" poderia vir de um
-  // caminho que pulou a leitura da foto.
   if (!job.identity?.species) {
     throw new SmokeFailure(
       `job ${jobId} chegou a done sem identity.species — a vision não produziu identidade. ` +
@@ -266,7 +232,6 @@ async function main(): Promise<void> {
   log(`SMOKE VERDE — geração real completa em ${seconds}s (job ${jobId})`);
 }
 
-// Só executa quando ESTE arquivo é o entrypoint (#459) — ver o mesmo guarda em `storage-sweep.ts`.
 if (require.main === module) {
   main().catch((error: unknown) => {
     const message = error instanceof Error ? error.message : String(error);

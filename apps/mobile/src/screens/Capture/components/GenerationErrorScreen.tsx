@@ -16,25 +16,12 @@ interface GenerationErrorScreenProps {
   copiedRequestId: string | null;
   onCopyRequestId: (requestId: string) => void;
   onRetry: () => void;
-  /** Volta pro estado idle; recebe a razão do guard quando a FOTO é a causa (#342). */
   onReset: (guidedRetryReason?: DegradedState['guidedRetryReason']) => void;
   onExit: () => void;
   exitLabel: string;
   title: string;
 }
 
-/**
- * A tela cheia dos estados degradados de geração (#344/#388).
- *
- * Ela existe como retorno separado porque o funil inteiro sai de cena: sem cartoon e sem captura,
- * o que resta é o Nino explicando o muro que o tutor bateu. As três apresentações (`mascot`,
- * `banner`, `system`) são cercadas em `capture.test.tsx`; `banner` NÃO passa por aqui — ele
- * convive com a captura, na `CaptureStart`.
- *
- * #371: a saída aparece aqui também, e é o estado em que ela mais importa: nas paredes de cota o
- * outro botão diz "voltar para a captura", que aponta para DENTRO. Quem estourou a cota do dia
- * não quer voltar para a captura, quer sair.
- */
 export function GenerationErrorScreen({
   error,
   degraded,
@@ -50,9 +37,6 @@ export function GenerationErrorScreen({
   const systemError = degraded.presentation === 'system';
 
   return (
-    // Mesmo `variant` do ramo feliz (`padroes-de-tela.md` §8.2: uma tela = um `Screen`, e os
-    // ramos não trocam de shell) — trocar de shell entre ramos é o que faz a tela pular quando o
-    // estado muda.
     <Screen
       variant="stage"
       testID={systemError ? 'generation-error-system-screen' : 'generation-error-mascot-screen'}
@@ -79,9 +63,6 @@ export function GenerationErrorScreen({
               {t(degraded.bodyKey)}
             </Text>
           ) : (
-            // #342: quando a FOTO é a causa, a razão específica vira testID. É o que prova, sem
-            // enumerar códigos aqui, que os quatro guards falam diferente. Quem escolhe entre os
-            // dois discursos é `guardRetryReason` (via `isGenerationGuardErrorCode`), não a tela.
             <View
               className="w-full items-center"
               testID={
@@ -118,8 +99,6 @@ export function GenerationErrorScreen({
           </Pressable>
         ) : null}
         <View className="mt-auto gap-3">
-          {/* Retry só onde esperar/insistir tem chance real de resolver: cota estourada vira à
-              meia-noite UTC, e um botão que só reprova é promessa quebrada (#344). */}
           {degraded.primaryAction === 'retry' ? (
             <Button
               testID="generation-error-retry"
@@ -137,8 +116,6 @@ export function GenerationErrorScreen({
               title={t('generation.error.chooseAnother')}
             />
           ) : (
-            // Sem gradiente de propósito: "voltar para a captura" é a saída de uma parede que o
-            // tutor não pode furar (cota do dia), não o gesto que a tela existe para pedir.
             <Button
               testID="generation-error-reset"
               size="lg"

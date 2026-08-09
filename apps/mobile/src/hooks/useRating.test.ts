@@ -100,9 +100,6 @@ describe('useRating', () => {
     unmount();
     client.clear();
   });
-  // Revisão do PR #419: o hook jogava `rating falhou (${status})` direto no JSX do reveal, e esta
-  // rota é 429-ável (`@Throttle({ generation: … })` em generation.controller.ts). O status agora
-  // viaja em campo; a tela só recebe chave de i18n.
   it.each([
     [429, 'rating.error.tooFast'],
     [500, 'generation.error.server'],
@@ -121,7 +118,6 @@ describe('useRating', () => {
 
     await waitFor(() => expect(result.current.errorKey).toBe(expectedKey));
     expect(result.current.errorKey).not.toMatch(String(status));
-    // A mensagem crua continua viva pra Sentry/track, só não vai pra tela.
     expect(result.current.errorDetail).toContain(String(status));
 
     unmount();

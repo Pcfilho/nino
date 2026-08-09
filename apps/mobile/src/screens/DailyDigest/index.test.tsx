@@ -1,8 +1,5 @@
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'pt' }] }));
 
-// #501: quem aterrissa na tab Hoje pelo funil (`replace`, #375) chega SEM PILHA — este é
-// exatamente o caso que fazia o CTA do estado vazio desaparecer. Controlável por teste, default
-// `false`, porque é o pior caso e o da primeira sessão.
 const mockCanGoBack = { value: false };
 const mockRouterBack = jest.fn();
 const mockRouterPush = jest.fn();
@@ -86,10 +83,6 @@ import '@/i18n';
 
 import { DailyDigestScreen } from './index';
 
-// Relógio congelado num horário de MANHÃ, e isso é requisito e não conveniência: a tela lê o
-// relógio local em dois lugares (a saudação por período e a janela noturna que troca a copy do
-// selo pela de "até amanhã", spec-08 §1). Sem congelar, metade destas asserções passaria de dia e
-// quebraria depois das 22h — o tipo de teste que reprova a CI de madrugada e ninguém reproduz.
 const NOW = new Date(2026, 6, 29, 9, 0, 0);
 const at = (hour: number, minute = 0) => new Date(2026, 6, 29, hour, minute).toISOString();
 
@@ -112,8 +105,6 @@ const digest = (state: DailyDigest['state'], items: DailyDigest['items'] = []): 
 
 beforeAll(() => {
   jest.useFakeTimers({
-    // Só a `Date` é falsa. Falsear os timers de verdade travaria o React Query e as animações de
-    // entrada do palco, que rodam com timer real neste ambiente.
     doNotFake: [
       'setTimeout',
       'clearTimeout',
@@ -151,12 +142,6 @@ beforeEach(() => {
   mockEvolution.value = undefined;
 });
 
-// #501: origem — critério de aceite nº4 da #375, verificado e não presumido. A entrevista do
-// Nino (`useInterviewPersistence`) deliberadamente não persiste peso/vacina (registro clínico
-// falso), então o digest do dia 1 chega `empty` — e é exatamente quando quem aterrissa pelo
-// funil NÃO TEM PILHA (`replace`, #375). O estado vazio tinha dois defeitos: o CTA sumia
-// (`router.canGoBack()`) e, quando aparecia, `router.back()` contradizia o próprio rótulo
-// ("Voltar ao perfil") ao devolver para onde o tutor veio, não para o perfil.
 describe('DailyDigestScreen — estado vazio no dia 1 (#501)', () => {
   it('mostra o CTA do estado vazio mesmo SEM pilha de navegação — o caso da primeira sessão', async () => {
     const { getByTestId } = await render(<DailyDigestScreen />);
@@ -212,9 +197,6 @@ describe('DailyDigestScreen — a saudação substitui o título estático (spec
   });
 });
 
-// A regra dura do brief: item se completa em UM TOQUE, sem navegar. Ela morre em silêncio se
-// alguém trocar o botão por um chevron "para padronizar com as outras linhas" — nada no tipo,
-// no lint ou no diff acusaria, e a tela continuaria bonita.
 describe('DailyDigestScreen — com pendências: um toque confirma, sem navegar', () => {
   it('confirmar a dose chama a mutation com o horário agendado e NÃO navega para lugar nenhum', async () => {
     const item = medicationItem();
@@ -272,8 +254,6 @@ describe('DailyDigestScreen — com pendências: um toque confirma, sem navegar'
   });
 });
 
-// spec-11 §1: all-done é PRÊMIO, não lista vazia. O defeito que esta issue existe para matar era
-// um card branco de duas linhas com dois terços de tela nua.
 describe('DailyDigestScreen — tudo em dia é o estado-prêmio (spec-11)', () => {
   beforeEach(() => {
     mockDigestData.value = digest('complete');
@@ -343,7 +323,6 @@ describe('DailyDigestScreen — tudo em dia é o estado-prêmio (spec-11)', () =
     ];
     const { getByTestId } = await render(<DailyDigestScreen />);
 
-    // A dose de amanhã às 08:00 vence a vacina de 12 dias — e o card mostra o fato, não a tarefa.
     expect(getByTestId('daily-digest-next-care-fact')).toHaveTextContent(
       'Apoquel · amanhã às 08:00'
     );
@@ -361,16 +340,12 @@ describe('DailyDigestScreen — tudo em dia é o estado-prêmio (spec-11)', () =
     expect(queryByTestId('daily-digest-next-care')).toBeNull();
   });
 
-  // Texto cravado de propósito: ele prova as três coisas de uma vez — a curiosidade é a do
-  // CACHORRO (o gato tem outro lote), interpola o nome, e a rotação é determinística pelo dia do
-  // ano (29/07 sempre cai no mesmo índice). Aleatoriedade aqui trocaria o card a cada re-render.
   it('a descoberta do dia é espécie-aware, interpola o nome e roda por dia do ano', async () => {
     const { getByTestId, queryByTestId } = await render(<DailyDigestScreen />);
 
     expect(getByTestId('daily-digest-discovery-body')).toHaveTextContent(
       'Quando o Thor boceja perto de você, muitas vezes é contágio de calma. Cães pegam o nosso ritmo.'
     );
-    // Sem mascote no card: o palco já tem o do vínculo (spec-11 §10).
     expect(queryByTestId('daily-digest-discovery-mascot')).toBeNull();
   });
 });

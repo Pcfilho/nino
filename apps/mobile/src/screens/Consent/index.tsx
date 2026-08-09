@@ -15,24 +15,6 @@ import { type ConsentSheetSource, useSheetReturnStore } from '@/stores/useSheetR
 
 const sources: readonly ConsentSheetSource[] = ['capture', 'onboarding'];
 
-/**
- * Consentimento LGPD (#116) — rota nativa `formSheet` `/consent` (#338, spec-06 §6). Apresentação
- * mora em `src/app/_layout.tsx` (regra 8, CLAUDE.md); `src/app/consent.tsx` só reexporta este
- * componente (molde do `ShareFormatScreen`) — toda a lógica mora aqui.
- *
- * `source` diz qual tela abriu o sheet (`capture` ou `onboarding`) — cada uma reage diferente ao
- * retorno. O Consent aceito vai para `useConsentStore`; `consentResolution` é só o MARCADOR de
- * que a rota fechou e por qual porta — rotas `formSheet` não devolvem callback (mesmo padrão de
- * `/permission-warmup`).
- *
- * O aceite é ato EXPLÍCITO por obrigação legal: a foto vai para IA de terceiros, e a LGPD exige
- * consentimento específico — não deriva do "continuar" nem do prompt nativo de câmera do iOS
- * (aquele autoriza o app a usar a câmera, não o envio da imagem ao Gemini).
- *
- * `CONSENT_POLICY_URL` (`@/lib/consent`) aponta pra política real (`nino.pet/legal/privacidade`,
- * #544) — o domínio ainda não está registrado/deployado, então resolve em 404 até lá, não mais
- * no site de outra empresa. `CONSENT_POLICY_VERSION` segue placeholder — copy final é #51.
- */
 export function ConsentScreen() {
   const { t } = useTranslation();
   const { source: rawSource } = useLocalSearchParams<{ source?: string }>();
@@ -43,15 +25,8 @@ export function ConsentScreen() {
   const resolveConsent = useSheetReturnStore((state) => state.resolveConsent);
   const [checked, setChecked] = useState(false);
 
-  // Ref, não state: fecha a janela entre dois toques no MESMO batch (state só muda no próximo
-  // render). Sem ela, o segundo toque em "continuar" sobrescrevia o `acceptedAt` — registro legal
-  // — com o carimbo do toque repetido, e duplicava `consent_accepted`.
   const acceptingRef = useRef(false);
 
-  // A LEI (#116/#338): SEM CONSENT NÃO HÁ CAPTURA — vale também pro fechamento por GESTO do sheet
-  // nativo, que desmonta a rota sem passar por `handleAccept`/`handleDecline`. `handled` é a rede:
-  // sem ela, sair por gesto escaparia de `consent_declined` e deixaria a ação pendurada em
-  // `/capture` (`@/lib/pendingConsentAction`) presa para sempre.
   const handled = useRef(false);
 
   useEffect(
@@ -64,7 +39,6 @@ export function ConsentScreen() {
     [resolveConsent, source],
   );
 
-  // consent_viewed dispara UMA vez, no mount — a rota só existe enquanto o sheet está em tela.
   const shownRef = useRef(false);
   useEffect(() => {
     if (shownRef.current) return;
@@ -76,7 +50,6 @@ export function ConsentScreen() {
     if (!checked || acceptingRef.current) return;
     acceptingRef.current = true;
     handled.current = true;
-    // acceptedAt é o instante do gesto real, não o da montagem nem o do envio ao backend.
     const consent: Consent = {
       acceptedAt: new Date().toISOString(),
       policyVersion: CONSENT_POLICY_VERSION,
@@ -87,8 +60,6 @@ export function ConsentScreen() {
     router.back();
   }, [checked, resolveConsent, setConsent, source]);
 
-  // Recusar não deixa resíduo: nenhuma flag de "já recusou" — o CTA de origem volta a funcionar
-  // no toque seguinte.
   const handleDecline = useCallback(() => {
     handled.current = true;
     trackWithSession('consent_declined', { policy_version: CONSENT_POLICY_VERSION });
@@ -96,14 +67,6 @@ export function ConsentScreen() {
     router.back();
   }, [resolveConsent, source]);
 
-  // `SheetScreen` e não uma `View` à mão: o `pb-8` anterior media a distância até a BORDA do sheet e
-  // não até a área segura, então no device os dois botões nasciam sob o home indicator (é o defeito
-  // #574, e este sheet ficou de fora daquela varredura). O shell soma o inset.
-  //
-  // Sem `ScrollView`, e isso é escolha: a rota roda com `sheetAllowedDetents: 'fitToContents'`
-  // (`_layout.tsx`), e `ScrollView` não tem altura intrínseca — foi assim que o CTA saiu do alcance
-  // do toque no #508. Se o texto legal crescer a ponto de não caber, o conserto é detente explícita
-  // na rota + rolagem aqui, os dois juntos, nunca só a rolagem.
   return (
     <SheetScreen
       testID="consent-sheet"
@@ -124,8 +87,6 @@ export function ConsentScreen() {
         </>
       }
     >
-      {/* Texto de SISTEMA, não fala do Nino: o consent é obrigação legal e a voz aqui fica neutra
-          (copy-voice §3). Por isso `role`, e nenhum balão. */}
       <Text role="heading">{t('consent.title')}</Text>
       <Text className="text-sm text-ink-soft">{t('consent.body')}</Text>
       <Text className="text-sm text-ink-soft">{t('consent.retention')}</Text>

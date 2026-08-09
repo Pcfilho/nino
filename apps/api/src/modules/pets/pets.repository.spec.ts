@@ -38,19 +38,6 @@ function petRowFixture(overrides: Partial<PetRow> = {}): PetRow {
 
 type CapturedQuery = { text: string; params: readonly unknown[] };
 
-/**
- * Drizzle REAL sobre um cliente `pg` falso — a cerca observa o SQL que o dialeto de verdade emite.
- *
- * O jeito anterior de fingir a transação aqui era um objeto com `delete: () => deleteChain`, e ele
- * DESCARTAVA o argumento: qualquer `tx.delete(<tabela>)` satisfazia `expect(deleteChain.where)
- * .toHaveBeenCalled()`. Um hard delete que apagasse a tabela errada — ou que apagasse `pets` no
- * ramo do co-tutor — passaria verde. É o ponto cego de `docs/agents/cercas-de-teste.md`: o mock
- * apagava justamente a dimensão onde o defeito da #423 mora (QUAL tabela, com QUAL predicado).
- *
- * Aqui o `db` é construído por `drizzle()` de verdade e só o driver é falso, então o teste lê
- * `delete from "generation_jobs" where "generation_jobs"."id" in ($1)` com os parâmetros reais.
- * Trocar tabela, predicado ou ordem muda o texto capturado.
- */
 class RecordingPgClient {
   readonly queries: CapturedQuery[] = [];
 
@@ -62,15 +49,9 @@ class RecordingPgClient {
     return { rows: this.rowsFor(text) };
   }
 
-  /**
-   * Drizzle pede `rowMode: 'array'` nos SELECTs e depois indexa o resultado pela ORDEM da lista de
-   * colunas do SQL. Por isso a fixture é um objeto por linha e a conversão para array sai da lista
-   * de colunas do próprio SQL gerado — não de uma ordem escrita à mão que envelheceria calada
-   * quando alguém mexesse no schema.
-   */
   private rowsFor(text: string): unknown[][] {
     const parsed = /^select (.+?) from "([a-z_]+)"/s.exec(text);
-    if (!parsed) return []; // `begin`/`commit`/`select pg_advisory_xact_lock(...)`
+    if (!parsed) return [];
     const [, selectList, table] = parsed;
     const columns = selectList
       .split(', ')
@@ -136,18 +117,10 @@ describe('PetsRepository.deletePet — a decisão da #423', () => {
       'pet_deleted',
       expect.anything()
     );
-    // O agendamento no outbox e o DELETE das linhas estão na MESMA transação: um `begin`, um
-    // `commit`, e o delete entre os dois.
     expect(client.statements.filter((text) => text === 'begin')).toHaveLength(1);
     expect(client.statements.at(-1)).toBe('commit');
   });
 
-  /**
-   * A CERCA DA #423. O defeito é "as linhas de saúde do pet exclusivo sobrevivem à exclusão dele".
-   *
-   * Contra o código anterior isto fica vermelho: lá saía `update "pets" set ... "deleted_at" = $1`
-   * e nenhum `delete from`.
-   */
   it('pet EXCLUSIVO: apaga a LINHA de `pets` — nada de `deleted_at`', async () => {
     const { repo, client } = buildRepo({
       pets: [petRowFixture() as unknown as Record<string, unknown>],
@@ -159,7 +132,6 @@ describe('PetsRepository.deletePet — a decisão da #423', () => {
     expect(client.deletes('pets')).toEqual([
       { text: 'delete from "pets" where "pets"."id" = $1', params: [PET_ID] },
     ]);
-    // Soft delete não sobrou em canto nenhum: nenhum UPDATE toca `pets` neste caminho.
     expect(client.statements.filter((text) => text.startsWith('update "pets"'))).toEqual([]);
   });
 
@@ -169,8 +141,6 @@ describe('PetsRepository.deletePet — a decisão da #423', () => {
       pet_members: [{ userId: OWNER_ID }],
       generation_jobs: [
         { id: 'job-1', inputPhotoRef: 'memory://nino/jobs/job-1/input', result: null },
-        // `input_photo_ref` é `notNull()` no schema — fixture com null aqui inventaria uma linha
-        // que o Postgres recusa, e `isJobInputStorageRef` explodiria por um motivo falso.
         { id: 'job-2', inputPhotoRef: 'memory://nino/jobs/job-2/input', result: null },
       ],
     });
@@ -185,12 +155,6 @@ describe('PetsRepository.deletePet — a decisão da #423', () => {
     ]);
   });
 
-  /**
-   * Par da cerca acima, e não redundante com ela: `medical_records` sai por CASCADE do FK, não por
-   * um `delete from` próprio. Um teste que só olhasse o SQL ficaria verde se alguém trocasse o
-   * `onDelete: 'cascade'` do schema — e as linhas de saúde voltariam a sobreviver, que é
-   * exatamente o defeito. É a lição do #284 (aritmética e call site precisam de DUAS cercas).
-   */
   it('o histórico de saúde só desaparece porque o FK cascateia — e ele cascateia', () => {
     const cascadeFromPets = getTableConfig(medicalRecords)
       .foreignKeys.map((fk) => {
@@ -210,11 +174,6 @@ describe('PetsRepository.deletePet — a decisão da #423', () => {
     });
   });
 
-  /**
-   * E o espelho: `generation_jobs.pet_id` é uuid SOLTO, sem FK. Se algum dia ganhar um FK com
-   * cascade, o `delete` explícito passa a ser redundante; enquanto não ganhar, tirá-lo deixa job
-   * órfão apontando para um pet que não existe mais.
-   */
   it('`generation_jobs` não tem FK para `pets` — por isso o DELETE explícito é obrigatório', () => {
     const references = getTableConfig(generationJobs).foreignKeys.map((fk) =>
       getTableName(fk.reference().foreignTable)
@@ -236,8 +195,6 @@ describe('PetsRepository.deletePet — a decisão da #423', () => {
     expect(lock).toBeGreaterThan(-1);
     expect(client.indexOf('delete from "generation_jobs"')).toBeGreaterThan(lock);
     expect(client.indexOf('delete from "pets"')).toBeGreaterThan(lock);
-    // O lock global vem DEPOIS dos locks de ownership (pet e membros), para manter ordem única e
-    // não trocar deadlock com os workers de geração — mesma ordem de `deleteAccount`.
     expect(client.indexOf('select "id", "name"')).toBeLessThan(lock);
     expect(client.indexOf('select "user_id" from "pet_members"')).toBeLessThan(lock);
   });
@@ -262,14 +219,6 @@ describe('PetsRepository.deletePet — a decisão da #423', () => {
     expect(client.statements.filter((text) => text.startsWith('update "pets"'))).toEqual([]);
   });
 
-  /**
-   * A REGRESSÃO PERIGOSA do hard delete, e a direção que custa mais caro: pet compartilhado.
-   *
-   * Se o DELETE virar incondicional, um co-tutor apagando "seu" pet elimina o histórico médico do
-   * outro tutor — irreversível, e sem nada na resposta HTTP denunciando. A cerca não confia no
-   * ramo: proíbe o SQL. Ela também vale contra um hard delete que "só" leia as tabelas de saúde do
-   * pet do co-tutor.
-   */
   it('pet COMPARTILHADO: nenhum DELETE em pets/generation_jobs/medical_records, nem leitura delas', async () => {
     const { repo, client } = buildRepo({
       pets: [petRowFixture() as unknown as Record<string, unknown>],
@@ -290,7 +239,7 @@ describe('PetsRepository.deletePet — a decisão da #423', () => {
   it('usuário sem membership no pet: devolve null, não toca em nada', async () => {
     const { repo, client, storageDeletions } = buildRepo({
       pets: [petRowFixture() as unknown as Record<string, unknown>],
-      pet_members: [{ userId: CO_TUTOR_ID }], // só o outro é membro
+      pet_members: [{ userId: CO_TUTOR_ID }],
     });
 
     await expect(repo.deletePet(PET_ID, OWNER_ID)).resolves.toBeNull();
@@ -317,10 +266,6 @@ describe('collectPetStorageRefs', () => {
   it('inclui foto original, cartoon, anexos médicos e refs de job — sem duplicar', () => {
     const pet = petRowFixture({
       photoUri: 'memory://nino/jobs/job-1/input',
-      // ARMADILHA MEDIDA (#423): o MESMO objeto está em `pet.avatarUri` e em
-      // `job.result.portraitUrl` — a adoção do retrato grava a referência durável nos dois
-      // lugares. Contar duas vezes não destrói nada a mais, mas provaria uma suposição errada em
-      // outro lugar que não dedupe.
       avatarUri: 'memory://nino/jobs/job-1/heroi.png',
     });
 
@@ -359,7 +304,6 @@ describe('collectPetStorageRefs', () => {
         'memory://nino/medical-records/pet/r/exame.pdf',
       ])
     );
-    // A dedupe é real, não coincidência de conjunto: a ref repetida aparece só uma vez na lista.
     expect(refs.filter((ref) => ref === 'memory://nino/jobs/job-1/heroi.png')).toHaveLength(1);
   });
 
@@ -384,13 +328,6 @@ describe('collectPetStorageRefs', () => {
   });
 });
 
-/**
- * Depois da #423 nenhum código de produção ESCREVE `pets.deleted_at` — a coluna virou peso morto
- * para pet novo. Não é cerca de defeito, é sentinela de premissa: se alguém reintroduzir um
- * soft delete de pet, este teste vermelho força a conversa (a migration que dropa a coluna é
- * decisão própria, e as ~30 leituras `isNull(pets.deletedAt)` ainda protegem linhas já marcadas
- * em produção antes desta mudança).
- */
 describe('pets.deleted_at — sem escritor em produção', () => {
   it('a coluna continua existindo, e ninguém a escreve pelo caminho de exclusão', async () => {
     expect(getTableConfig(pets).columns.map((column) => column.name)).toContain('deleted_at');

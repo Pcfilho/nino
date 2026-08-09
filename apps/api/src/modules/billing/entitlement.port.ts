@@ -1,4 +1,3 @@
-/** Read-only premium boundary for consumers such as Dr. Pet. Fail closed by contract. */
 export interface EntitlementPort {
   isPro(userId: string): Promise<boolean>;
 }

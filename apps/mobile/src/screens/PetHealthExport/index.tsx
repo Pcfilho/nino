@@ -53,10 +53,6 @@ export function PetHealthExportScreen() {
   };
 
   return (
-    // #373: header é do `_layout` (regra derivada 3, docs/design/navegacao.md §2.1).
-    // #502: o par `SafeAreaView` + `ScrollView` montado à mão virou `Screen` — com ele vem o
-    // `contentInsetAdjustmentBehavior` que o `headerLargeTitle` nativo exige (#186/#195) sem que a
-    // tela precise lembrar dele.
     <Screen testID="pet-health-export-screen">
       <Text className="text-muted-foreground">{t('petHealthExport.subtitle')}</Text>
 
@@ -78,9 +74,6 @@ export function PetHealthExportScreen() {
             </Text>
           </Card>
 
-          {/* O ÚNICO botão da tela é o gesto que ela existe para pedir (`padroes-de-tela.md` §5:
-              no máximo um `primary`). Renovar e revogar são gestão do link que já existe — linha
-              de lista, não uma terceira pílula empilhada. */}
           <Button
             testID="pet-health-export-share-pdf"
             title={t('petHealthExport.sharePdf')}
@@ -88,10 +81,6 @@ export function PetHealthExportScreen() {
             onPress={() => void sharePdf()}
           />
 
-          {/* O guarda de `isPending` fica DENTRO do `onPress` e não em `onPress={undefined}`: sem
-              `onPress` a linha vira `View` pura e o chevron some, então ela piscaria de tocável a
-              não-tocável a cada renovação. `ListItem` não tem estado de carga (é linha, não botão),
-              e o que ele precisa impedir é o toque dobrado. */}
           <Card className="p-0 py-1">
             <ListItem
               testID="pet-health-export-renew"
@@ -103,8 +92,6 @@ export function PetHealthExportScreen() {
               }}
             />
             <View className="mx-4 h-px bg-border" />
-            {/* `destructive` no `ListItem`: revogar apaga o acesso de quem já tem o link, e é a
-                única ação daqui que não dá para desfazer. */}
             <ListItem
               testID="pet-health-export-revoke"
               icon="trash"

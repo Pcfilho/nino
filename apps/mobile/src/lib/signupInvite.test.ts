@@ -2,8 +2,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { dismissSignupInvite, isSignupInviteDismissed, resetSignupInvite } from './signupInvite';
 
-// #347 — "convite recusável, sem pressão" (spec-06 §9.6). A recusa PERSISTE: se ela valesse só
-// para a sessão, o cartão voltaria inteiro na próxima abertura e o convite viraria insistência.
 describe('signupInvite (#347)', () => {
   beforeEach(async () => {
     await AsyncStorage.clear();

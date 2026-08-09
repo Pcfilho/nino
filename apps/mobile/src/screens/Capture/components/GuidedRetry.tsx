@@ -8,27 +8,11 @@ import { guidedRetryBodyKey, type GuidedRetryReason } from '@/lib/guidedRetry';
 
 interface GuidedRetryProps {
   reason: GuidedRetryReason;
-  /** Aceita: volta pra captura. A tentativa sai do balde de regeração (ver comentário abaixo). */
   onAccept: () => void;
-  /** "Deixa assim": caminho de PRIMEIRA CLASSE, não beco. Fecha a oferta sem acusação pendente. */
   onDecline: () => void;
   jobId?: string | null;
 }
 
-/**
- * A segunda tentativa guiada (#342, spec-06 §9.4).
- *
- * O Nino assume o erro em duas falas: a primeira é a culpa ("essa não ficou boa mesmo"), a
- * segunda é o caminho (a dica específica de `guidedRetryReason`). Nenhuma delas manda o tutor
- * "tentar de novo" e pronto.
- *
- * **Balde de cota (#335):** a tentativa consome o de REGERAÇÃO, e isso é decidido no servidor,
- * não aqui. `generation.repository.ts` classifica o balde por `classifyGenerationBucket(já existe
- * job desta identidade)` — com o `anonSessionId` do Keychain estável entre tentativas
- * (`lib/anonSession.ts`), o primeiro job já está gravado e a segunda chamada cai em `regeneration`
- * sozinha. O cliente não tem (nem precisa de) parâmetro pra influenciar isso: `enqueueGeneration`
- * não aceita nenhum campo de balde.
- */
 export function GuidedRetry({ reason, onAccept, onDecline, jobId }: GuidedRetryProps) {
   const { t } = useTranslation();
 
@@ -65,7 +49,6 @@ export function GuidedRetry({ reason, onAccept, onDecline, jobId }: GuidedRetryP
         title={t('reveal.guidedRetry.accept')}
       />
 
-      {/* Saída visível (spec-06 §9.5): em nenhum momento a única porta é pra frente. */}
       <Pressable
         accessibilityRole="button"
         testID="guided-retry-decline"

@@ -73,9 +73,7 @@ export class ChatRepository implements ChatRepositoryPort {
     resetAt.setUTCDate(resetAt.getUTCDate() + 1);
 
     return this.db.transaction(async (tx) => {
-      // Serializa a admissão por tutor, evitando ultrapassar a quota com requests concorrentes.
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`drpet:${userId}`}))`);
-      // O segundo lock protege o orçamento agregado; a seção é somente count + dois inserts.
       await tx.execute(sql`SELECT pg_advisory_xact_lock(118)`);
       const [existing] = await tx.select().from(chatMessages).where(and(
         eq(chatMessages.conversationId, assistantMessage.conversationId),

@@ -11,8 +11,6 @@ import request from 'supertest';
 
 import { ENTITLEMENT_PORT, type EntitlementPort } from '../src/modules/billing/entitlement.port';
 
-// Evita carregar a cadeia ESM de `jose` através do firebase-admin no Jest CJS. O guard de
-// App Check não é a unidade deste e2e e é sobrescrito ao criar a aplicação.
 jest.mock('firebase-admin/app', () => ({
   applicationDefault: jest.fn(),
   getApps: jest.fn(() => []),
@@ -66,8 +64,6 @@ describe('Billing (e2e — RevenueCat + testcontainers Postgres)', () => {
     process.env.DATABASE_URL = databaseUrl;
     process.env.NODE_ENV = 'production';
     process.env.APP_CHECK_ENABLED = 'true';
-    // AppCheckGuard é sobrescrito abaixo; a env continua validando o par obrigatório
-    // (APP_CHECK_ENABLED=true exige projeto Firebase), como já se faz com CLERK_JWT_KEY.
     process.env.FIREBASE_PROJECT_ID = 'e2e-firebase-project-placeholder';
     process.env.CLERK_JWT_KEY = 'e2e-public-key-placeholder';
     process.env.REVENUECAT_WEBHOOK_AUTHORIZATION = webhookAuthorization;

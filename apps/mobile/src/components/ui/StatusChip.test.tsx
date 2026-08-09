@@ -30,9 +30,6 @@ describe('StatusChip', () => {
     );
   });
 
-  // `padroes-de-tela.md` §7: vermelho como SINAL, nunca como TEXTO — `destructive` mede 3,4:1
-  // sobre papel e reprovaria AA. A asserção precisa das DUAS pontas (o ponto é vermelho E o
-  // rótulo não é), senão passaria numa versão que pintasse a frase inteira de vermelho.
   it('overdue põe o vermelho no PONTO e nunca no texto (AA)', async () => {
     const label = 'A dose do Thor está esperando';
     const { getByTestId, getByText } = await render(
@@ -66,7 +63,6 @@ describe('StatusChip', () => {
     expect(queryByTestId('chip-dot', { includeHiddenElements: true })).toBeNull();
   });
 
-  // spec-12 §6: o ponto é decorativo pro VoiceOver — a informação já está no rótulo.
   it('o ponto semântico é decorativo para o leitor de tela (Android e iOS)', async () => {
     const { getByTestId } = await render(
       <StatusChip testID="chip" status="overdue" label="esperando" />,
@@ -77,9 +73,6 @@ describe('StatusChip', () => {
     expect(dot.props.importantForAccessibility).toBe('no-hide-descendants');
   });
 
-  // ADR 0007 regra 2: o chip carrega a saliência médica, mas nunca escreve a frase — quem
-  // escreve é a tela. Um primitivo que montasse copy sozinho tiraria a regra de tom do lugar
-  // onde ela é cobrável.
   it('não inventa copy: só renderiza o label que recebe', async () => {
     const { queryByText } = await render(
       <StatusChip testID="chip" status="overdue" label="esperando" />,

@@ -12,8 +12,6 @@ import type {
   markPromptedForReview as MarkPromptedForReview,
 } from './reviewPrompt';
 
-// `cached` vive no closure do módulo — precisa de um require() novo por teste (mesmo padrão do
-// anonSession.test.ts) pra provar persistência vs. cache em memória de forma isolada.
 function freshReviewPrompt(): {
   hasPromptedForReview: typeof HasPromptedForReview;
   markPromptedForReview: typeof MarkPromptedForReview;

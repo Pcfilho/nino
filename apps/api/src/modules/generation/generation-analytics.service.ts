@@ -29,7 +29,7 @@ export class GenerationAnalyticsService implements OnModuleDestroy {
         },
       });
     } catch {
-      // Métricas são best-effort e nunca podem interromper a geração.
+      return;
     }
   }
 

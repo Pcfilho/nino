@@ -4,11 +4,6 @@ export const PORTION_UNITS = ['g', 'ml', 'unit'] as const;
 export const portionUnitSchema = z.enum(PORTION_UNITS);
 export type PortionUnit = z.infer<typeof portionUnitSchema>;
 
-// #404 (regra 6/8): teto compartilhado com a UI (DietPlan usa os mesmos valores em `maxLength`
-// e nos limites de adicionar/remover horário) — mesma amarração schema↔UI já usada em
-// `weight.ts`/`immunization.ts`/`medical-record.ts`. `MEALS_PER_DAY_MAX` e `MEALS_PER_DAY_MIN`
-// também limitam quantas linhas de horário a tela deixa existir (a lista NUNCA passa do teto
-// que o schema aceita).
 export const DIET_FOOD_NAME_MAX_LENGTH = 160;
 export const DIET_PORTION_AMOUNT_MAX = 10_000;
 export const DIET_NOTES_MAX_LENGTH = 1000;

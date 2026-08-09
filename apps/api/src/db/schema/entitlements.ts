@@ -2,7 +2,6 @@ import { pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core
 
 import { users } from './users';
 
-/** Local cache of RevenueCat, whose webhook remains the source of truth. */
 export const userEntitlements = pgTable('user_entitlements', {
   userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
   entitlement: text('entitlement').notNull(),
@@ -14,7 +13,6 @@ export const userEntitlements = pgTable('user_entitlements', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** RevenueCat delivery log: unique id turns at-least-once delivery into an idempotent mutation. */
 export const revenueCatEvents = pgTable('revenuecat_events', {
   id: uuid('id').primaryKey(),
   eventId: text('event_id').notNull(),

@@ -18,13 +18,9 @@ async function bootstrap() {
   const resolvedEnvironment = await resolveSecretReferences(process.env, secretManagerPort);
   copyResolvedEnvironment(process.env, resolvedEnvironment);
 
-  // Import dinâmico obrigatório: ConfigModule valida env na avaliação do AppModule, portanto os
-  // refs do Secret Manager precisam estar resolvidos antes desta linha.
   const { AppModule } = await import('./app.module');
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
-  // Foto base64 pode passar do default (100kb) do Express. Forma final = upload por signed URL
-  // (StoragePort) → body só com a storage key; este limite é ponte até lá.
   app.useBodyParser('json', { limit: '12mb' });
   const port = process.env.PORT ?? 8080;
   await app.listen(port);

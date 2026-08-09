@@ -1,7 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
 
-// generation.controller.ts importa AppCheckGuard (#124) só como decorator de @enqueue —
-// carrega firebase-admin/app-check (→ jose, ESM) mesmo sem exercitar o guard aqui.
 jest.mock('firebase-admin/app', () => ({ applicationDefault: jest.fn(), getApps: jest.fn(() => []), initializeApp: jest.fn(() => ({})) }));
 jest.mock('firebase-admin/app-check', () => ({ getAppCheck: jest.fn(() => ({ verifyToken: jest.fn() })) }));
 

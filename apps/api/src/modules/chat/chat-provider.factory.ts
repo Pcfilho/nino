@@ -7,7 +7,6 @@ import type { ChatProvider } from './chat-provider.port';
 
 type ChatConfig = { get(key: string, defaultValue?: string): string | undefined };
 
-/** Resolves the provider exclusively from the allowlisted DRPET_MODEL registry. */
 export function createChatProvider(config: ChatConfig): ChatProvider {
   const model = config.get('DRPET_MODEL');
   if (!model) {

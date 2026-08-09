@@ -11,8 +11,6 @@ const CARD_RADIUS = parseInt(radius.card, 10);
 const HEADER_HEIGHT = 104;
 const AVATAR_SIZE = 96;
 const AVATAR_BORDER = 4;
-// ~120deg do protótipo (aconchego-morno-v2-final.html:263, mockup "RG/Carteirinha") — mesma
-// direção de gradient do card "Nino feliz" (#234/NinoBondCard).
 const HEADER_GRADIENT_START = { x: 0, y: 0.2 };
 const HEADER_GRADIENT_END = { x: 1, y: 0.8 };
 
@@ -23,10 +21,6 @@ interface PetIdentityCardProps {
   latestWeightKg: number | null;
 }
 
-// #228 (gap analysis da Lupa, #223): PetProfileScreen vira cartão de identidade ilustrado —
-// header gradiente + blobs, avatar sobreposto, stats em 3 colunas, selo "feito com Nino". A
-// coluna "jeitão" do protótipo não tem campo de domínio equivalente (nada de personalidade no
-// contrato de PetProfile) — vira "porte" (sizeCategory), que é dado real.
 export function PetIdentityCard({ pet, latestWeightKg }: PetIdentityCardProps) {
   const { t } = useTranslation();
   const age = pet.birthdate ? approximateAgeFromBirthdate(pet.birthdate) : null;
@@ -44,8 +38,6 @@ export function PetIdentityCard({ pet, latestWeightKg }: PetIdentityCardProps) {
           end={HEADER_GRADIENT_END}
           style={StyleSheet.absoluteFill}
         />
-        {/* Blobs decorativos — branco translúcido derivado do token `card` (mesmo padrão de
-            `${tintColor}CC` do FloatingSurface), não uma cor nova. */}
         <View
           style={{
             position: 'absolute',
@@ -78,13 +70,6 @@ export function PetIdentityCard({ pet, latestWeightKg }: PetIdentityCardProps) {
         className="items-center"
         testID="pet-identity-avatar"
       >
-        {/* #502: o retrato passa a ser o `Avatar` do design system — ele existe exatamente para
-            substituir os `<Image>` crus dimensionados caso a caso (`padroes-de-tela.md` §7), e traz
-            junto o fallback de Arquétipo da doutrina "nunca vazio". O ANEL branco fica aqui: ele é
-            do cartão (a moldura de carteirinha), não do retrato. Duas consequências declaradas: o
-            fundo do fallback vira `muted` em vez de `brand-peach` (visível só para pet sem cartoon
-            e sem foto), e o `accessibilityLabel` sobe para o anel, porque o primitivo não expõe
-            prop para ele. */}
         <View
           accessible
           accessibilityLabel={t('petProfile.imageLabel', { name: pet.name })}

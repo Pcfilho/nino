@@ -212,7 +212,6 @@ describe('PipelineGenerator telemetry', () => {
   });
 });
 
-/** Cerca de FIAÇÃO: `cutout-frame.spec.ts` prova que o recorte recorta, esta prova que o pipeline o chama. */
 describe('PipelineGenerator recorta a moldura do cutout', () => {
   it('o data-url que sai do pipeline não tem margem transparente embaixo', async () => {
     const LADO = 240;

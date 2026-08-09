@@ -1,11 +1,4 @@
-// `AuthProvider.tsx` importa `@clerk/expo`/`@clerk/expo/token-cache` no topo do arquivo — mesmo
-// só exercitando `resolveDevBypassAuth` (não renderiza `<ClerkProvider>`), o SDK real abre
-// keychain/armazenamento nativo no import e deixa o processo do Jest pendurado (sem
-// `--detectOpenHandles` reproduzido: suite passa, mas o worker nunca sai). Mesmo mock que
-// `capture.test.tsx` já usa pro mesmo pacote.
 jest.mock('@clerk/expo', () => ({
-  // Nunca invocado neste arquivo (só o branch SEM publishable key é exercitado) — só precisa
-  // existir pro import de `AuthProvider.tsx` resolver sem carregar o SDK real.
   ClerkProvider: (props: { children: unknown }) => props.children,
   useAuth: () => ({ userId: null, isLoaded: true, getToken: jest.fn(), signOut: jest.fn() }),
 }));
@@ -13,11 +6,6 @@ jest.mock('@clerk/expo/token-cache', () => ({ tokenCache: {} }));
 
 import { resolveDevBypassAuth } from './AuthProvider';
 
-// #192: `resolveDevBypassAuth` é a MESMA decisão que `apps/api/src/auth/clerk-auth.guard.ts`
-// já toma do lado servidor (par de env dedicado, obrigatório os DOIS juntos, nunca em build de
-// release) — extraída em função pura pra não precisar montar `<ClerkProvider>` real só pra
-// testar a trava. `__DEV__` é global do bundler (RN/Jest o definem como `true` por padrão); os
-// testes que verificam a metade "produção" o sobrescrevem e restauram no `afterEach`.
 describe('resolveDevBypassAuth (#192)', () => {
   const ORIGINAL_TOKEN = process.env.EXPO_PUBLIC_AUTH_DEV_BYPASS_TOKEN;
   const ORIGINAL_USER_ID = process.env.EXPO_PUBLIC_AUTH_DEV_USER_ID;

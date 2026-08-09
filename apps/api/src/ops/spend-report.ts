@@ -1,20 +1,3 @@
-/**
- * Atribuição de gasto por finalidade (#359).
- *
- * O budget de Cloud Billing é um teto ÚNICO: desde a decisão Gemini-first, o chat do Dr. Pet e o
- * pipeline de imagem gastam da mesma conta. Um pico de chat pode consumir a verba do hook de
- * aquisição — e apareceria como "o cartoon parou de funcionar", sem ninguém relacionar ao chat.
- *
- * Decidir se o orçamento deve ser PARTIDO é chamada de produto. O que faltava antes de qualquer
- * decisão era o número, e é ele que este script dá.
- *
- * Sem rota HTTP de propósito: o `/health` é `@Public()`, e gasto da empresa não vai para uma rota
- * sem autenticação só por conveniência.
- *
- * Uso:
- *   pnpm api spend:report            # hoje (UTC), a mesma janela dos caps de geração
- *   pnpm api spend:report 30         # últimos 30 dias
- */
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 
@@ -37,7 +20,6 @@ async function main(): Promise<number> {
   if (days > 0) {
     since.setUTCDate(since.getUTCDate() - days);
   } else {
-    // Mesma janela UTC dos caps diários de geração, para os números serem comparáveis.
     since.setUTCHours(0, 0, 0, 0);
   }
 
@@ -69,7 +51,6 @@ async function main(): Promise<number> {
   }
 }
 
-// Só executa quando ESTE arquivo é o entrypoint (#459) — ver o mesmo guarda em `storage-sweep.ts`.
 if (require.main === module) {
   main()
     .then((code) => process.exit(code))

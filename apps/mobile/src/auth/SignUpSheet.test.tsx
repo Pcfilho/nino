@@ -8,9 +8,6 @@ jest.mock('@/lib/analytics', () => ({
   trackWithSession: (...args: unknown[]) => mockTrack(...args),
 }));
 
-// #478: o sheet passou a levar a porta de ENTRADA. Registro num array do `globalThis` em vez de
-// `jest.fn()` porque o registro de módulos do Jest reavalia a fábrica e as instâncias não
-// compartilham a mesma função — espionar por identidade dá falso vermelho (medido na #478).
 const routerReplaceCalls: string[] = ((globalThis as Record<string, unknown>)
   .__ninoSignUpReplaceCalls ??= []) as string[];
 jest.mock('expo-router', () => {
@@ -42,8 +39,6 @@ jest.mock('@clerk/expo', () => ({
   }),
 }));
 
-// #534: `@clerk/expo/apple` é um subpath de export separado do `@clerk/expo` mockado acima
-// (confirmado em `node_modules/@clerk/expo/package.json`), com mock próprio.
 const mockSetActive = jest.fn(async () => undefined);
 const mockStartAppleAuthenticationFlow = jest.fn(async (): Promise<{
   createdSessionId: string | null;
@@ -98,7 +93,6 @@ describe('SignUpSheet', () => {
   it('envia só o email e avança para a verificação por código — SEM SENHA', async () => {
     const { getByTestId, queryByTestId } = await render(<SignUpSheet onSuccess={jest.fn()} />);
 
-    // Controle negativo da cerca (c): a senha não existe em lugar nenhum do fluxo de cadastro.
     expect(queryByTestId('signup-password-input')).toBeNull();
 
     await fillForm(getByTestId);
@@ -131,11 +125,6 @@ describe('SignUpSheet', () => {
     expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 
-  // #478 · a PORTA DE ENTRADA mora aqui, e a escolha do lugar é o que esta cerca protege. Toda
-  // superfície que hoje pede conta abre este sheet (o reveal pela #341, a casa anônima pela
-  // #439), então pendurar o "já tenho conta" nele faz as duas ganharem entrada sem inventar
-  // superfície nova em tela nenhuma. Se alguém mover o link para uma tela só, as outras portas
-  // voltam a ser becos para quem já tem conta — e é isso que a #478 existe para matar.
   it('oferece a entrada pra quem já tem conta, trocando o sheet em vez de empilhar (#478)', async () => {
     const { getByTestId } = await render(<SignUpSheet onSuccess={jest.fn()} />);
 
@@ -143,18 +132,12 @@ describe('SignUpSheet', () => {
       fireEvent.press(getByTestId('signup-has-account'));
     });
 
-    // `replace` e não `push`: são duas respostas à MESMA pergunta, não dois passos. Empilhar
-    // deixaria o cadastro atrás do login, e o "voltar" de quem só errou de porta o devolveria ao
-    // formulário errado. A asserção olha a LISTA inteira justamente para pegar um `push` extra.
     expect(routerReplaceCalls).toEqual(['/sign-in']);
   });
 
-  // O passo do código é o único lugar onde a entrada NÃO cabe: ali o tutor já tem um cadastro em
-  // curso, com e-mail enviado, e oferecer login é oferecer que ele abandone o que começou.
   it('a entrada some no passo do código — não se oferece login a quem já está cadastrando', async () => {
     const { getByTestId, queryByTestId } = await render(<SignUpSheet onSuccess={jest.fn()} />);
 
-    // controle positivo: ela existe no passo do formulário
     expect(queryByTestId('signup-has-account')).toBeTruthy();
 
     await fillForm(getByTestId);
@@ -163,10 +146,6 @@ describe('SignUpSheet', () => {
     expect(queryByTestId('signup-has-account')).toBeNull();
   });
 
-  // #574 PELA PORTA DO TECLADO — espelho da cerca do `SignInSheet.test.tsx`, e pelo mesmo motivo:
-  // a detente `[0.75, 1]` não tira o CTA de baixo do teclado sozinha, quem o mantém alcançável é o
-  // conteúdo rolar (`automaticallyAdjustKeyboardInsets` é o que dá ao ScrollView o que rolar). A
-  // asserção de descendência pega o conserto errado: rodapé pendurado FORA da casca que rola.
   describe('o CTA continua alcançável com o teclado aberto (#574)', () => {
     it.each([
       ['form', 'signup-submit'],
@@ -185,9 +164,6 @@ describe('SignUpSheet', () => {
     });
   });
 
-  // #534: mesma entrada nativa com a Apple do SignInSheet, espelhada aqui — só no passo do
-  // formulário e só no iOS (o hook é um módulo `.ios`; nas outras plataformas o Clerk expõe um
-  // stub que lança).
   describe('Apple Sign-In nativo (#534)', () => {
     it('sessão criada chama setActive com ela E o onSuccess', async () => {
       const onSuccess = jest.fn();
@@ -202,8 +178,6 @@ describe('SignUpSheet', () => {
       expect(mockTrack).toHaveBeenCalledWith('signup_apple_completed');
     });
 
-    // Mesma medição do `SignInSheet.test.tsx`: o `useSignInWithApple.ios.js` instalado engole
-    // `ERR_REQUEST_CANCELED` por dentro e resolve com `createdSessionId: null`, sem exceção.
     it('cancelamento (sem sessão, sem exceção) não mostra NENHUMA mensagem de erro', async () => {
       const onSuccess = jest.fn();
       mockStartAppleAuthenticationFlow.mockImplementation(async () => ({

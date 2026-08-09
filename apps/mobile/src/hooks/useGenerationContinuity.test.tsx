@@ -3,9 +3,6 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import type { GenerationFailure } from '@/lib/generationErrors';
 
-// `pendingGeneration` roda de VERDADE (AsyncStorage tem mock oficial em jest.setup.js) — o ciclo
-// de vida do marcador é o núcleo da retomada, mockar isso esvaziaria o teste. Só o download de
-// bytes é mockado: `localCartoon.test.ts` já cobre o filesystem.
 const mockSaveCartoon = jest.fn();
 const mockGetCartoon = jest.fn();
 jest.mock('@/lib/localCartoon', () => ({
@@ -13,8 +10,6 @@ jest.mock('@/lib/localCartoon', () => ({
   getCartoon: (...args: unknown[]) => mockGetCartoon(...args),
 }));
 
-// CERCA (spec-06 §9.3/§11.2, ADR 0002): a rede de segurança é CALADA. Se este fluxo um dia
-// pedir permissão de push, estes mocks registram a chamada e o teste no fim do arquivo cai.
 const mockRequestPermissions = jest.fn(async () => true);
 const mockHasNotificationPermission = jest.fn(async () => false);
 jest.mock('@/lib/notifications', () => ({
@@ -56,7 +51,6 @@ function render(initial: Props) {
 
 const idle: Props = { status: 'idle', jobId: null, portraitUrl: null, error: null };
 
-// #344 tornou os quatro campos de detalhe obrigatórios em GenerationFailure.
 const NO_DETAIL = {
   tooManyRequests: null,
   retryAfterSeconds: null,
@@ -95,10 +89,6 @@ describe('salvar ao receber', () => {
     );
   });
 
-  // Ordem deliberada: a fonte NÃO troca no meio do reveal. Trocar remontaria a `source` da Image
-  // e a trava anti-retrigger da festa está ancorada no `portraitUrl`, não no `jobId`
-  // (`SingleReveal.tsx`), então `portrait_revealed` contaria duas vezes. O arquivo local é
-  // fallback, não substituto.
   it('não troca a fonte da imagem no meio do reveal, mesmo já tendo o arquivo local', async () => {
     const { result, rerender } = await render({ ...idle, status: 'queued', jobId: 'job-1' });
 
@@ -176,8 +166,6 @@ describe('marcador do job em voo', () => {
     await waitFor(async () => expect(await getPendingGeneration()).toBeNull());
   });
 
-  // O presente só está guardado quando os BYTES estão no disco. Se o download falhou, apagar o
-  // marcador jogaria fora a única chance de recuperar o cartoon (a signed URL expira em 1h).
   it('MANTÉM o marcador quando o download falha, pra próxima abertura tentar de novo', async () => {
     mockSaveCartoon.mockResolvedValue(null);
     const { rerender } = await render({ ...idle, status: 'queued', jobId: 'job-1' });
@@ -189,8 +177,6 @@ describe('marcador do job em voo', () => {
     expect(await getPendingGeneration()).toMatchObject({ jobId: 'job-1' });
   });
 
-  // `useGeneration` sintetiza `failed` a partir de `jobQuery.isError`, o que acontece depois de
-  // apenas 3 polls falhos (retry: 2). Uma queda de sinal de segundos NÃO é fim de job.
   it('MANTÉM o marcador numa falha de rede: instabilidade não é desfecho', async () => {
     const { rerender } = await render({ ...idle, status: 'queued', jobId: 'job-1' });
     await waitFor(async () => expect(await getPendingGeneration()).not.toBeNull());
@@ -227,9 +213,6 @@ describe('retomada ao reabrir', () => {
     expect(mockResume).not.toHaveBeenCalled();
   });
 
-  // A leitura do marcador é assíncrona (AsyncStorage + índice em disco). Se o tutor enfileirar
-  // uma geração NOVA nesse intervalo, retomar por cima abandona o job que ele acabou de PAGAR:
-  // `resume()` reata o poll noutro jobId e a geração paga fica órfã, sem tela e sem reembolso.
   it('não retoma por cima de uma geração nova enfileirada durante a leitura do marcador', async () => {
     await markGenerationPending('job-em-voo');
     let releaseLookup: () => void = () => undefined;
@@ -243,14 +226,12 @@ describe('retomada ao reabrir', () => {
     const { rerender } = await render(idle);
     await waitFor(() => expect(mockGetCartoon).toHaveBeenCalledWith('job-em-voo'));
 
-    // Enfileirou (e pagou) enquanto a leitura não voltou.
     await rerender({ status: 'queued', jobId: 'job-pago', portraitUrl: null, error: null });
     await act(async () => {
       releaseLookup();
     });
 
     expect(mockResume).not.toHaveBeenCalled();
-    // E o job pago é o que fica marcado no device, não o antigo.
     await waitFor(async () => expect(await getPendingGeneration()).toMatchObject({ jobId: 'job-pago' }));
   });
 
@@ -274,8 +255,6 @@ describe('retomada ao reabrir', () => {
     await waitFor(async () => expect(await getPendingGeneration()).toBeNull());
   });
 
-  // O caminho em que o arquivo local é a ÚNICA fonte: o job já saiu de cena e o reveal continua
-  // funcionando idêntico, servido do disco.
   it('sem fonte do poll, o reveal é servido pelo arquivo local', async () => {
     const { result, rerender } = await render({ ...idle, status: 'queued', jobId: 'job-1' });
     await rerender({ status: 'done', jobId: 'job-1', portraitUrl: 'https://storage/a.png', error: null });
@@ -334,7 +313,7 @@ describe('retomada ao reabrir', () => {
     await first.unmount();
     mockResume.mockClear();
 
-    await render(idle); // "reabrir o app"
+    await render(idle);
 
     await waitFor(async () => expect(await getPendingGeneration()).toBeNull());
     expect(mockResume).not.toHaveBeenCalled();
@@ -349,9 +328,6 @@ describe('retomada ao reabrir', () => {
     expect(mockReset).not.toHaveBeenCalled();
   });
 
-  // A rede é calada nos DOIS sentidos: se não pegou, ninguém fica sabendo. O tutor não pediu
-  // nada nesta sessão — uma tela de erro sobre um job que ele nem lembra de ter deixado rodando
-  // é a rede se anunciando (spec-06 §9.3).
   it('falha 5xx num job retomado também é calada, mas o marcador sobrevive', async () => {
     await markGenerationPending('job-em-voo');
     const { rerender } = await render(idle);
@@ -375,9 +351,6 @@ describe('retomada ao reabrir', () => {
     expect(mockResume).not.toHaveBeenCalled();
   });
 
-  // BLOQUEADOR pego na revisão adversarial: `reset()` zera o jobId, e o cartoon já salvo
-  // continuava valendo como fonte — o reveal ficava preso na tela e a câmera era inalcançável
-  // pelo resto da sessão.
   it('reset depois de um reveal restaurado libera a tela (não prende no cartoon salvo)', async () => {
     await markGenerationPending('job-concluido');
     mockGetCartoon.mockResolvedValue({
@@ -397,9 +370,6 @@ describe('retomada ao reabrir', () => {
     expect(mockReset).toHaveBeenCalled();
   });
 
-  // `generate()` e `retry()` zeram o jobId ANTES de enfileirar o próximo. Só o cartoon vindo do
-  // disco pode aparecer sem jobId; o recém-salvo, não — senão o reveal anterior pisca por cima
-  // da espera da geração nova.
   it('regerar (jobId nulo por um render) não faz o cartoon anterior reaparecer', async () => {
     const { result, rerender } = await render({ ...idle, status: 'queued', jobId: 'job-1' });
     await rerender({ status: 'done', jobId: 'job-1', portraitUrl: 'https://storage/a.png', error: null });
@@ -416,7 +386,6 @@ describe('retomada ao reabrir', () => {
     await rerender({ status: 'done', jobId: 'job-1', portraitUrl: 'https://storage/a.png', error: null });
     await waitFor(() => expect(result.current.localCartoon).not.toBeNull());
 
-    // `reset()` do useGeneration zera jobId e portraitUrl; a rota re-renderiza em idle.
     await act(async () => {
       result.current.reset();
     });

@@ -25,15 +25,6 @@ const today = () => {
 
 type FieldErrors = Partial<Record<'weightKg' | 'measuredAt' | 'notes', string>>;
 
-// #404 (regra 1, decisão do Paulo de 26/07/2026 — PUSH, e o canon foi emendado junto):
-// o formulário de peso é ROTA PRÓPRIA, empurrada dentro do stack da tab Saúde. A lista
-// (`/weights`) volta a ser só lista, e o gesto de sair daqui é o "voltar" nativo.
-//
-// Como o dado atravessa: só `petId` e `id` viajam por params. O registro em si é lido do MESMO
-// cache do React Query que a lista já preencheu (`useWeights`), então não há segunda fonte de
-// verdade nem cópia serializada que envelheça. E não há caminho de VOLTA a construir: as mutações
-// invalidam a lista (`useWeights.ts`, `onSuccess`), então a lista já está atualizada quando o
-// "voltar" a revela.
 export function WeightEntryFormScreen() {
   const { t } = useTranslation();
   const { petId = '', id } = useLocalSearchParams<{ petId?: string; id?: string }>();
@@ -70,8 +61,6 @@ function WeightEntryForm({ petId, entry }: { petId: string; entry: WeightEntry |
       measuredAt,
       notes: notes.trim() || null,
     };
-    // #404 (regra 8): valida contra o MESMO schema Zod que a API usa, em vez de reimplementar
-    // faixa/limite na tela — se `weight.ts` mudar o teto, o formulário segue sem segundo ajuste.
     const parsed = createWeightEntrySchema.safeParse(input);
     if (!parsed.success) {
       const next: FieldErrors = {};

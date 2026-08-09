@@ -5,7 +5,6 @@ import type { StorageDeletionReason, StorageDeletionRow } from '../../db/schema/
 import type { StorageDeletionRepository } from './storage-deletion.repository';
 import { StorageSweepService } from './storage-sweep.service';
 
-/** Job como o banco o guarda, no que a retenção precisa enxergar. */
 type FakeJob = {
   id: string;
   requestedBy: string | null;
@@ -18,23 +17,10 @@ type FakeJob = {
   inputDiscardedAt: Date | null;
 };
 
-/**
- * Fake in-memory do outbox `storage_deletions`.
- *
- * Ele reproduz os PREDICADOS do repositório real, não só a forma dos métodos: o claim que
- * incrementa a tentativa, o backoff exponencial sobre `last_attempt_at`, a unicidade por `ref`, e
- * as três condições que decidem se uma geração anônima morre. Um fake que só devolve o que o teste
- * espera prova o fake, não o código — e as condições abaixo são as que decidem se o dado de um
- * cliente vive ou morre, então elas precisam existir aqui de verdade.
- *
- * O que este fake NÃO cobre continua sendo o SQL: `for update skip locked`, a transação e a
- * unicidade do índice só existem no Postgres. Ver a ressalva no PR.
- */
 class FakeStorageDeletionRepository {
   rows: StorageDeletionRow[] = [];
   failures: Array<{ ref: string; error: string }> = [];
   jobs: FakeJob[] = [];
-  /** `pets.avatar_uri` de pets vivos — a cerca que impede apagar avatar de quem converteu. */
   liveAvatarRefs = new Set<string>();
   now = () => new Date();
   private nextId = 0;
@@ -42,7 +28,6 @@ class FakeStorageDeletionRepository {
   async schedule(refs: readonly string[], reason: StorageDeletionReason): Promise<number> {
     let inserted = 0;
     for (const ref of new Set(refs.filter(Boolean))) {
-      // Unicidade por ref: reagendar o mesmo objeto não cria linha nova.
       if (this.rows.some((row) => row.ref === ref)) continue;
       this.rows.push({
         id: `row-${this.nextId++}`,
@@ -84,7 +69,6 @@ class FakeStorageDeletionRepository {
       })
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
       .slice(0, limit);
-    // A tentativa é contada NO CLAIM, como no repositório real.
     for (const row of eligible) {
       row.attempts += 1;
       row.lastAttemptAt = this.now();
@@ -100,7 +84,6 @@ class FakeStorageDeletionRepository {
   async recordFailure(ref: string, error: string): Promise<void> {
     this.failures.push({ ref, error });
     const row = this.rows.find((r) => r.ref === ref);
-    // Não incrementa: o claim já contou.
     if (row) row.lastError = error;
   }
 
@@ -134,7 +117,6 @@ class FakeStorageDeletionRepository {
       .filter((job) => job.requestedBy === null)
       .filter((job) => job.petId === null)
       .filter((job) => job.createdAt < olderThan)
-      // Pet vivo ainda aponta para este retrato ⇒ não é órfão, é avatar de cliente.
       .filter((job) => !(job.portraitUrl && this.liveAvatarRefs.has(job.portraitUrl)))
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
       .slice(0, limit);
@@ -152,14 +134,6 @@ class FakeStorageDeletionRepository {
   }
 }
 
-/**
- * Storage que delega tudo ao real e só sabota o `delete` de refs escolhidas.
- *
- * Implementa a interface por composição em vez de espalhar a instância (`{...storage}`): spread de
- * instância de classe copia só propriedade própria, então os métodos do protótipo (`owns`, `read`,
- * `put`) sumiriam e o teste passaria por acidente, quebrando com "is not a function" no dia em que
- * a varredura chamasse qualquer outro método.
- */
 class FlakyStorage implements StoragePort {
   constructor(
     private readonly inner: InMemoryStorage,
@@ -187,7 +161,6 @@ class FlakyStorage implements StoragePort {
   }
 }
 
-/** ConfigService real só precisa de `.get(key, default)` — objeto plano cobre isso. */
 function fakeConfig(values: Record<string, number> = {}): ConfigService {
   return { get: (key: string, def?: number) => values[key] ?? def } as unknown as ConfigService;
 }
@@ -235,11 +208,6 @@ describe('StorageSweepService', () => {
     expect(repo.failures).toEqual([{ ref: stubborn, error: '503 do bucket' }]);
   });
 
-  /**
-   * Ref que o adapter não endereça significa objeto VIVO no bucket. Contá-la em `deleted` seria a
-   * pior mentira possível numa rota de compliance — o número diria que o arquivo sumiu enquanto
-   * ele continua lá; e tirá-la do outbox apagaria o último rastro dele.
-   */
   it('ref que o adapter não endereça NÃO conta como deleted e NÃO sai do outbox', async () => {
     const storage = new InMemoryStorage('memory://nino');
     const alheia = 'https://outro-bucket/imagem.png';
@@ -254,12 +222,6 @@ describe('StorageSweepService', () => {
     expect(repo.rows[0]!.attempts).toBe(1);
   });
 
-  /**
-   * Regressão do defeito mais caro desta fatia: sem backoff, uma indisponibilidade curta do bucket
-   * esgotava a fila inteira. Cada passada queimava uma tentativa de cada ref, e como o Cloud Run
-   * Job re-tenta task em falha, uma única janela de agendamento bastava para aposentar tudo — o
-   * objeto seguia vivo no bucket e nunca mais era tentado.
-   */
   it('backoff: ref que acabou de falhar não é reivindicada de novo na passada seguinte', async () => {
     const inner = new InMemoryStorage('memory://nino');
     const teimosa = await inner.put('jobs/a/heroi.png', Buffer.from('a'), 'image/png');
@@ -271,7 +233,6 @@ describe('StorageSweepService', () => {
     const segunda = await service(repo, storage, { STORAGE_SWEEP_MAX_ATTEMPTS: 5 }).sweep();
 
     expect(primeira.failed).toBe(1);
-    // A segunda passada, imediatamente depois, não toca na ref: o backoff ainda não venceu.
     expect(segunda.failed).toBe(0);
     expect(repo.rows[0]!.attempts).toBe(1);
   });
@@ -284,7 +245,6 @@ describe('StorageSweepService', () => {
     await repo.schedule([teimosa], 'account_deleted');
 
     await service(repo, storage, { STORAGE_SWEEP_MAX_ATTEMPTS: 5 }).sweep();
-    // Uma hora depois: passou de sobra do 4^1 = 4 minutos devidos à segunda tentativa.
     repo.now = () => new Date(Date.now() + 60 * 60 * 1000);
     const depois = await service(repo, storage, { STORAGE_SWEEP_MAX_ATTEMPTS: 5 }).sweep();
 
@@ -292,10 +252,6 @@ describe('StorageSweepService', () => {
     expect(repo.rows[0]!.attempts).toBe(2);
   });
 
-  /**
-   * `exhausted` é delta, não total. Um total faria toda execução seguinte sair com código 1 para
-   * sempre depois da primeira desistência — e alarme que nunca desliga deixa de ser alarme.
-   */
   it('exhausted conta só quem desistiu NESTA passada; o total acumulado vai à parte', async () => {
     const storage = new InMemoryStorage('memory://nino');
     const alheia = 'https://outro-bucket/imagem.png';
@@ -307,17 +263,11 @@ describe('StorageSweepService', () => {
 
     expect(primeira.exhausted).toBe(1);
     expect(primeira.exhaustedTotal).toBe(1);
-    // Ninguém desistiu de novo, mas a ref continua lá — e continua visível no total.
     expect(segunda.exhausted).toBe(0);
     expect(segunda.exhaustedTotal).toBe(1);
     expect(repo.rows.map((row) => row.ref)).toEqual([alheia]);
   });
 
-  /**
-   * A expiração enfileira várias refs por job (input + retrato), então um único lote de drenagem
-   * esvazia menos do que a expiração encheu. Sem o laço, a fila cresceria para sempre mesmo com a
-   * varredura rodando.
-   */
   it('drena em vários lotes até a fila acabar, mesmo com lote menor que a fila', async () => {
     const storage = new InMemoryStorage('memory://nino');
     const repo = new FakeStorageDeletionRepository();
@@ -355,15 +305,6 @@ describe('StorageSweepService', () => {
     expect(repo.jobs.map((job) => job.id)).toEqual(['y']);
   });
 
-  /**
-   * A cerca que impede perda silenciosa de dado de cliente.
-   *
-   * `requested_by IS NULL` NÃO significa "não converteu": o backfill que o ADR 0003 promete
-   * ("reclamado depois") ainda não existe (#366), então um job anônimo continua anônimo mesmo
-   * depois de o dono virar usuário. No dia em que o onboarding gravar o retrato como avatar do
-   * pet — que é o desenho previsto — sem esta cerca a varredura apagaria o avatar do cliente 30
-   * dias depois do cadastro, em silêncio e sem volta.
-   */
   it('NÃO expira job anônimo cujo retrato ainda é avatar de um pet vivo', async () => {
     const storage = new InMemoryStorage('memory://nino');
     const cartoon = await storage.put('jobs/z/heroi.png', Buffer.from('z'), 'image/png');
@@ -379,11 +320,6 @@ describe('StorageSweepService', () => {
     expect(repo.jobs.map((job) => job.id)).toEqual(['z']);
   });
 
-  /**
-   * Critério 2 da #392: a foto ORIGINAL é o item de maior risco e menor valor — depois do cartoon
-   * pronto ela não serve para mais nada, e pode conter outras pessoas e a geolocalização da casa
-   * do usuário no EXIF. O teto de 7 dias é só a janela para reprocessar uma falha.
-   */
   it('descarta a foto original de job concluído depois do teto, inclusive de usuário logado', async () => {
     const storage = new InMemoryStorage('memory://nino');
     const antiga = await storage.put('jobs/a/input', Buffer.from('foto'), 'image/jpeg');
@@ -408,7 +344,6 @@ describe('StorageSweepService', () => {
 
     expect(report.consumedInputsExpired).toBe(1);
     await expect(storage.read(antiga)).rejects.toThrow('storage object not found');
-    // Ainda dentro da janela de reprocessamento: a foto continua lá.
     await expect(storage.read(recente)).resolves.toBeDefined();
   });
 
@@ -429,11 +364,6 @@ describe('StorageSweepService', () => {
     await expect(storage.read(emCurso)).resolves.toBeDefined();
   });
 
-  /**
-   * `input_photo_ref` vem do corpo do enqueue. Sem esta cerca, enfileirar um job apontando para o
-   * anexo médico de outro tutor faria a varredura apagá-lo — o mesmo furo que a parte 1 fechou na
-   * exclusão de conta.
-   */
   it('não apaga input que não é o objeto que o servidor gravou para aquele job', async () => {
     const storage = new InMemoryStorage('memory://nino');
     const alheio = await storage.put('medical-records/pet-da-vitima/laudo.pdf', Buffer.from('x'), 'application/pdf');
@@ -442,7 +372,6 @@ describe('StorageSweepService', () => {
 
     const report = await service(repo, storage, { GENERATION_INPUT_RETENTION_DAYS: 7 }).sweep();
 
-    // O job é dado como resolvido (não volta toda passada), mas o objeto alheio continua intacto.
     expect(report.consumedInputsExpired).toBe(1);
     expect(report.deleted).toBe(0);
     await expect(storage.read(alheio)).resolves.toBeDefined();
@@ -468,10 +397,6 @@ describe('StorageSweepService', () => {
 });
 
 describe('StorageSweepService ensaio (--dry-run, #422)', () => {
-  /**
-   * A primeira execução real desta varredura em produção apaga dado de usuário e não tem desfazer.
-   * Ligar um agendador no escuro seria descobrir o alcance dela pelo pior caminho possível.
-   */
   it('não apaga nada nem gasta tentativa, e lista o que sairia', async () => {
     const storage = new InMemoryStorage('memory://nino');
     const vivo = await storage.put('jobs/a/heroi.png', Buffer.from('a'), 'image/png');
@@ -483,8 +408,6 @@ describe('StorageSweepService ensaio (--dry-run, #422)', () => {
     expect(report.dryRun).toBe(true);
     expect(report.pending).toEqual([vivo]);
     expect(report.deleted).toBe(0);
-    // O objeto continua no bucket e a linha continua na fila, com a tentativa INTACTA: olhar a
-    // fila não pode gastar a cota de tentativas dela.
     await expect(storage.read(vivo)).resolves.toBeDefined();
     expect(repo.rows[0]!.attempts).toBe(0);
   });

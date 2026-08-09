@@ -43,9 +43,6 @@ export default function PermissionWarmUpRoute() {
     router.back();
   }
 
-  // #574: `presentation`/detentes desta rota moraram aqui até esta correção — mesmo defeito do
-  // #508 (a tela nasce card de tela cheia antes da opção chegar), só que a cerca não cobria
-  // `src/app/` para pegá-lo. Agora vivem no <Stack.Screen> de `_layout.tsx`.
   return (
     <PermissionWarmUpSheet
       testID={`permission-warmup-${kind === 'photoLibrary' ? 'photo-library' : kind}`}

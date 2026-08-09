@@ -16,8 +16,6 @@ describe('TextField', () => {
 
     expect(screen.getByTestId('pet-name-label').props.children).toBe('Nome');
     expect(screen.getByTestId('pet-name-hint').props.children).toBe('Até 40 letras');
-    // Grafia dos papéis `label` (15 medium) e `caption` (12 ink-soft) do §4 — se o rótulo cair no
-    // corpo de 17 por descuido, o campo continua funcionando e só a escala quebra, em silêncio.
     expect(screen.getByTestId('pet-name-label').props.className).toContain('text-sm');
     expect(screen.getByTestId('pet-name-label').props.className).toContain('font-medium');
     expect(screen.getByTestId('pet-name-hint').props.className).toContain('text-xs');
@@ -44,17 +42,11 @@ describe('TextField', () => {
     expect(onChangeText).toHaveBeenCalledWith('Mel');
     expect(input.props.placeholder).toBe('Ex.: Bidu');
     expect(input.props.maxLength).toBe(40);
-    // Sem `accessibilityLabel` próprio, o rótulo visível vira o nome acessível do campo.
     expect(input.props.accessibilityLabel).toBe('Nome');
   });
 
-  // #570 (TestFlight build 20, "não consigo ler o placeholder"): sem `placeholderTextColor` quem
-  // escolhe a cor é o UIKit, e ela mede 1,73:1 sobre o card. A cor ser FIXA é o ponto do
-  // componente — um campo que aceitasse a cor do chamador reabriria o defeito uma tela de cada vez.
   describe('placeholder — cor fixa, não é parâmetro', () => {
     it('usa ink-soft e ignora a cor que o chamador tentar impor', async () => {
-      // O `Omit` no tipo só protege quem compila; este é o chamador que atravessou o tipo (JS, um
-      // `any`, um spread de props montado em runtime). A garantia real é a ORDEM no JSX.
       const forcado = {
         testID: 'pet-name',
         label: 'Nome',
@@ -124,8 +116,6 @@ describe('TextField', () => {
     for (const classe of ['rounded-card', 'border-border', 'bg-card', 'px-4', 'py-4', 'text-foreground']) {
       expect(input.props.className).toContain(classe);
     }
-    // O squircle do iOS não tem className (mesmo caso do Card.tsx) — some no primeiro `style`
-    // avulso que alguém passar, então a cerca precisa olhar o estilo achatado.
     expect(StyleSheet.flatten(input.props.style).borderCurve).toBe('continuous');
   });
 

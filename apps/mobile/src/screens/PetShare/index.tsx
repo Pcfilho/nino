@@ -21,11 +21,6 @@ export function PetShareScreen() {
   const navigation = useNavigation();
   const [sharing, setSharing] = useState(false);
   const [shareError, setShareError] = useState<string | null>(null);
-  // #502: só o TÍTULO depende do fetch (o nome do pet chega depois de resolver o `petId`), e
-  // título não é header. `headerShown`/`headerLargeTitle` voltaram para
-  // `(tabs)/(pet-profile)/_layout.tsx` (regra derivada 3, docs/design/navegacao.md §2.1) e a tela
-  // entrega só o texto, pelo mesmo mecanismo que pagou o débito do `DrPetChat`. O fallback cobre
-  // o instante de loading, em que `pet.data` ainda não existe.
   const screenTitle = t('petShare.title', { name: pet.data?.name ?? t('common.petFallbackName') });
   const petShareChoice = useSheetReturnStore((state) => state.petShareChoice);
   const consumePetShareChoiceAction = useSheetReturnStore((state) => state.consumePetShareChoiceAction);
@@ -42,9 +37,6 @@ export function PetShareScreen() {
     track('pet_share_opened');
   }, []);
 
-  // #508: o antigo `SharePickerSheet` (prop `visible`) virou a rota `/pet-share-format` — o
-  // TEMPLATE (identity/birthday) é decidido AQUI, no toque, e viaja como param de rota; a rota só
-  // escolhe o FORMATO (stories/feed) e devolve os dois via `useSheetReturnStore.petShareChoice`.
   const openTemplate = (next: PetShareTemplate) => {
     track('pet_share_template_selected', { template: next });
     setShareError(null);
@@ -70,24 +62,11 @@ export function PetShareScreen() {
     }
   };
 
-  // `share` fecha sobre `refs`/`pet.data`/`t` e é redefinida a cada render (como antes da
-  // conversão); a ref evita que o efeito de foco abaixo capture uma versão velha dela sem
-  // precisar listar tudo isso como dependência — o mesmo problema que `acceptingRef` resolve em
-  // `ConsentScreen`, aqui pro lado da closure em vez do double-tap. A atualização mora num
-  // `useEffect` (não durante o render) porque mutar `.current` no corpo do componente é o que a
-  // regra `react-hooks/refs` do React Compiler proíbe.
   const shareRef = useRef(share);
   useEffect(() => {
     shareRef.current = share;
   });
 
-  // A escolha do sheet `/pet-share-format` fica em `useSheetReturnStore.petShareChoice` até a
-  // rota fechar (rotas `formSheet` não aceitam callback — mesmo mecanismo do `/another-cartoon`,
-  // #347). Por FOCO, não por montagem: esta tela continua montada por baixo do sheet o tempo
-  // todo — é o que garante que os refs dos `PetShareCard` pré-renderizados abaixo continuam
-  // vivos quando a escolha volta. O par (template + formato) vem inteiro do marcador, não de
-  // estado local: confiar em estado local sobrevivendo à navegação é a suposição que a #508
-  // já puniu uma vez.
   useFocusEffect(
     useCallback(() => {
       if (!petShareChoice) return;
@@ -96,9 +75,6 @@ export function PetShareScreen() {
     }, [petShareChoice, consumePetShareChoiceAction]),
   );
 
-  // #502 (padroes-de-tela.md §8 regra 2): UM `Screen`, mesma variante nos quatro ramos. Antes
-  // eram três `SafeAreaView` montados à mão, cada um com bordas próprias — e a tela pulava quando
-  // o pet chegava.
   if (pet.isLoading) {
     return (
       <Screen testID="pet-share-screen-loading">
@@ -123,23 +99,14 @@ export function PetShareScreen() {
 
   return (
     <Screen testID="pet-share-screen">
-      {/* #377: título grande saiu do corpo — o header nativo já mostra o mesmo texto
-          (`screenTitle`), mesmo padrão de vaccinations/weights/diets/medications. */}
       <Text className="text-muted-foreground">{t('petShare.subtitle', { name: pet.data.name })}</Text>
 
-      {/* #502: as duas opções viraram LINHAS (`ListItem`), não cards com pílula dentro. A linha
-          inteira é o alvo — `hierarquia-de-botoes.md` §3 classifica "linha de lista com chevron"
-          como o que NÃO é botão, e ter duas pílulas idênticas ("Escolher formato") empilhadas era
-          justamente a hierarquia plana que aquele doc mede. */}
       <Card className="p-0 py-1">
         <ListItem
           testID="pet-share-identity"
           icon="person.text.rectangle"
           title={t('petShare.identity.title')}
           subtitle={t('petShare.identity.description')}
-          // O guarda fica DENTRO do `onPress`, não em `onPress={sharing ? undefined : …}`: sem
-          // `onPress` o `ListItem` vira `View` pura e o chevron some, então a linha piscaria de
-          // "tocável" para "não tocável" durante a captura.
           onPress={() => {
             if (sharing) return;
             openTemplate('identity');
@@ -151,9 +118,6 @@ export function PetShareScreen() {
           icon="birthday.cake"
           title={t('petShare.birthday.title')}
           subtitle={birthdayToday ? t('petShare.birthday.available') : t('petShare.birthday.waiting')}
-          // Fora do aniversário a linha NÃO tem `onPress`: vira `View` pura, sem chevron e sem
-          // `accessibilityRole` — nada promete um toque que não acontece. É a mesma informação que
-          // o card antigo dava escondendo o botão, agora sem esconder a linha.
           onPress={
             birthdayToday
               ? () => {

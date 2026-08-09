@@ -20,16 +20,6 @@ export function PetVoiceSettingsScreen() {
     track('pet_voice_setting_changed', { enabled: value });
   };
 
-  // Sair só encerra a sessão Clerk. Nunca navega e nunca toca o cartoon salvo no device
-  // (`localCartoon.ts`, #339): ele é do tutor, não da conta. Para onde o app vai depois é decisão
-  // de `useSessionGate` (`(tabs)/_layout.tsx`), que reage sozinho a `user` virando `null` — escrever
-  // um `router.replace` aqui duplicaria essa decisão num segundo lugar, exatamente o que a #486 já
-  // consertou para o guard de sessão.
-  //
-  // #502: ESTE `Alert` FICA, e é o único do app. `padroes-de-tela.md` §8.3 manda erro e aviso para
-  // o `Banner`, mas isto não é aviso: é confirmação DESTRUTIVA de uma ação irreversível na sessão,
-  // e confirmação precisa de foco modal e de um botão de cancelar que o sistema desenha. Um banner
-  // inline seria dispensável por rolagem, que é exatamente o que uma confirmação não pode ser.
   const confirmSignOut = () => {
     trackWithSession('sign_out_tapped', { source: 'settings' });
     Alert.alert(
@@ -53,8 +43,6 @@ export function PetVoiceSettingsScreen() {
   };
 
   return (
-    // #373: header é do `_layout` (regra derivada 3, docs/design/navegacao.md §2.1).
-    // #502: `SafeAreaView` + `ScrollView` à mão viraram `Screen` (`padroes-de-tela.md` §3).
     <Screen testID="pet-voice-settings-screen">
       <Text className="text-muted-foreground">{t('settings.subtitle')}</Text>
 
@@ -64,8 +52,6 @@ export function PetVoiceSettingsScreen() {
             <Text role="heading">{t('settings.petVoice.title')}</Text>
             <Text className="text-muted-foreground">{t('settings.petVoice.description')}</Text>
           </View>
-          {/* O interruptor não vira `ListItem`: a linha inteira NÃO é o alvo aqui (tocar no texto
-              não pode inverter uma preferência), e é o `Switch` que carrega o estado. */}
           <Switch
             accessibilityLabel={t('settings.petVoice.title')}
             testID="settings-pet-voice-toggle"
@@ -84,8 +70,6 @@ export function PetVoiceSettingsScreen() {
         </Text>
       </Card>
 
-      {/* O título "Conta" era um `<Text className="text-lg font-semibold">` — uma das cinco
-          grafias de "isto é um título" que o §1 de `padroes-de-tela.md` mediu. Agora é o papel. */}
       <SectionHeader title={t('settings.account.title')} testID="settings-account-header" />
       <Card className="p-0 py-1" testID="account-settings-card">
         <ListItem
@@ -93,8 +77,6 @@ export function PetVoiceSettingsScreen() {
           icon="rectangle.portrait.and.arrow.right"
           destructive
           title={t('settings.account.signOut.cta')}
-          // Sem chevron: a linha não LEVA a lugar nenhum, ela abre a confirmação do sistema. O
-          // chevron prometeria uma tela adiante que não existe.
           chevron={false}
           onPress={() => {
             if (signingOut) return;

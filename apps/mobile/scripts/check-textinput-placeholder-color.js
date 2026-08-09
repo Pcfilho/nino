@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-// Sem `placeholderTextColor`, quem escolhe a cor do placeholder é o UIKit
-// (`RCTUITextField.mm`: sem o atributo, cai no `UIColor.placeholderText` dinâmico) — e essa cor
-// mede 1,73:1 sobre o `bg-card` branco em light e 1,05:1 em dark (a própria cor do fundo). O
-// mínimo WCAG 2.2 pra texto é 4,5:1 (#570, medido no TestFlight build 20: "não consigo ler o
-// placeholder"). A cerca cobre dois formatos: um `TextInput` com `placeholder` literal e sem
-// `placeholderTextColor` no mesmo bloco de atributos; e um `TextInput` que espalha `{...props}`
-// (o padrão dos wrappers `Input` de DietPlan/MedicationCalendar/VaccinationWallet/MedicalHistory,
-// onde o `placeholder` chega pelo chamador e não aparece literalmente no bloco) sem um
-// `placeholderTextColor` FIXO ao lado do spread — sem isso não há como provar que todo chamador
-// presente e futuro vai passar a cor.
 const { readdirSync, statSync, readFileSync } = require('node:fs');
 const path = require('node:path');
 
@@ -26,8 +16,6 @@ function achadosDoArquivo(fonte) {
   TEXTINPUT_OPEN_RE.lastIndex = 0;
   while ((match = TEXTINPUT_OPEN_RE.exec(fonte)) !== null) {
     const start = match.index;
-    // Todo `<TextInput` no repo é self-closing (`/>`), nunca `</TextInput>` — ver
-    // check-textinput-placeholder-color.js na revisão que introduziu esta cerca.
     const closeIndex = fonte.indexOf('/>', start);
     if (closeIndex === -1) continue;
     const bloco = fonte.slice(start, closeIndex);

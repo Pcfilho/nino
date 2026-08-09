@@ -10,8 +10,6 @@ describe('assertWithinCostCap', () => {
   });
 
   it('a mensagem de estouro é aritmética real, não um número decorativo', () => {
-    // Se alguém mudar COMPARE_MODELS/COMPARE_SEEDS sem atualizar este teste, a conta abaixo muda
-    // junto — o teste segue a mesma fórmula do código, não repete um valor fixo desatualizável.
     let thrown: Error | undefined;
     try {
       assertWithinCostCap(MAX_COMPARE_CASES + 3);

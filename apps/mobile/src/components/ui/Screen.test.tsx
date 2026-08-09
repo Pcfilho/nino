@@ -8,9 +8,6 @@ import { Text } from './Text';
 
 const VARIANTS: ScreenVariant[] = ['scroll', 'list', 'form', 'plain', 'stage'];
 
-// Conta nós de um tipo nativo na árvore de `toJSON()` — o RNTL v14 removeu UNSAFE_queryAllByType
-// (mesmo helper de `PetProfile/index.test.tsx` e `WeightCurve/index.test.tsx`, duplicado por não
-// haver test-utils no repo).
 function countNodes(tree: unknown, type: string): number {
   const nodes = Array.isArray(tree) ? tree : [tree];
   let total = 0;
@@ -23,7 +20,6 @@ function countNodes(tree: unknown, type: string): number {
   return total;
 }
 
-/** Profundidade do nó com este `testID` a partir da raiz (-1 se não existir na árvore). */
 function depthOfTestID(tree: unknown, testID: string, depth = 0): number {
   const nodes = Array.isArray(tree) ? tree : [tree];
   for (const node of nodes) {
@@ -50,9 +46,6 @@ describe('Screen — as cinco variantes montam a tela (§3)', () => {
     expect(screen.getByTestId('screen-body')).toBeTruthy();
   });
 
-  // §3: `plain` existe justamente para a tela que gerencia a PRÓPRIA rolagem (chat com scroll
-  // invertido, câmera). Um ScrollView do shell por baixo do scroll da tela é o defeito, não o
-  // conforto — e `stage` é palco, não corredor.
   it.each(['plain', 'stage'] as const)('a variante %s não monta ScrollView nenhum', async (variant) => {
     const screen = await render(
       <Screen variant={variant} scrollTestID="screen-scroll">
@@ -65,9 +58,6 @@ describe('Screen — as cinco variantes montam a tela (§3)', () => {
   });
 });
 
-// A régua do §2 é o coração do doc: uma tela de conteúdo respira por BLOCO (`gap-5`, `py-6`), uma
-// lista respira por ITEM (`gap-3`, `py-4`), e o padding horizontal é um só. Sem cerca aqui, o shell
-// não impede nada — as 3 versões de padding e 4 de gap medidas no §1 voltam por dentro dele.
 describe('Screen — a régua de espaço (§2)', () => {
   it.each([
     ['scroll', 'gap-5 px-6 py-6'],
@@ -96,9 +86,6 @@ describe('Screen — a régua de espaço (§2)', () => {
   });
 });
 
-// #404 (regra 4 do formulário canônico): "salvar" tem que continuar alcançável com o teclado
-// aberto — nas 6 telas ele rolava junto com o resto. A prova não é "o rodapé existe" (isso
-// sobrevive a um `<Button>` dentro do `ScrollView`); é que ele fica FORA da área rolável.
 describe('Screen — o rodapé fixo (#404)', () => {
   it('renderiza o rodapé FORA do ScrollView, e o conteúdo dentro', async () => {
     const screen = await render(
@@ -123,8 +110,6 @@ describe('Screen — o rodapé fixo (#404)', () => {
     expect(screen.queryByTestId('screen-footer')).toBeNull();
   });
 
-  // O rodapé nasceu para escapar do scroll, então ele vale em toda variante que TEM scroll — a
-  // lista com uma ação fixa é o mesmo problema com outro nome.
   it('a lista também mantém o rodapé fora da área rolável', async () => {
     const screen = await render(
       <Screen variant="list" scrollTestID="screen-scroll" footer={<Text testID="screen-footer">Adicionar</Text>}>
@@ -138,8 +123,6 @@ describe('Screen — o rodapé fixo (#404)', () => {
   });
 });
 
-// O teclado é o que separa `form` de `list` (§3): o KeyboardAvoidingView envolve rolável + rodapé
-// juntos, e a lista fica de fora de propósito. As duas cercas abaixo medem os dois sinais disso.
 describe('Screen — o tratamento de teclado do formulário (#404)', () => {
   it('só o formulário deixa o toque passar direto com o teclado aberto', async () => {
     const form = await render(
@@ -157,9 +140,6 @@ describe('Screen — o tratamento de teclado do formulário (#404)', () => {
     expect(list.getByTestId('screen-scroll').props.keyboardShouldPersistTaps).toBeUndefined();
   });
 
-  // O KeyboardAvoidingView não aparece como tipo próprio na árvore do RNTL v14 (só componentes
-  // nativos aparecem), então o que se mede é a CAMADA que ele acrescenta entre a safe area e o
-  // rolável. Tire-o do formulário e as duas profundidades empatam.
   it('o formulário põe uma camada a mais entre a safe area e o rolável; a lista, não', async () => {
     const form = await render(
       <Screen variant="form" scrollTestID="screen-scroll">
@@ -178,9 +158,6 @@ describe('Screen — o tratamento de teclado do formulário (#404)', () => {
   });
 });
 
-// #186/#195: sem `contentInsetAdjustmentBehavior` (default 'never' no RN) o ScrollView não recebe o
-// inset do `headerLargeTitle` e o conteúdo nasce atrás da barra — no #195 o header ainda comia o
-// toque do botão principal. O shell existe para que nenhuma tela precise lembrar disso.
 describe('Screen — o inset do header nativo (#186)', () => {
   it.each(['scroll', 'list', 'form'] as const)(
     'a variante %s pede o ajuste automático de inset',
@@ -243,10 +220,6 @@ describe('Screen — as bordas de safe area (§3)', () => {
   });
 });
 
-// §3 + direção §3.1: o palco troca o papel chapado pelo gradiente quente de tela inteira. A cerca
-// mede o gradiente RENDERIZADO (cor e eixo), não constantes escritas ao lado dele: é isso que pega
-// tanto a troca silenciosa da paleta quanto a "padronização" do ângulo para a diagonal do welcome,
-// que ali vem casada com um platô frio que este par de duas paradas não tem.
 describe('Screen — o gradiente do palco (§3, direction-aconchego-v2 §3.1)', () => {
   it('pinta o par quente do papel, do topo para o rodapé', async () => {
     const screen = await render(

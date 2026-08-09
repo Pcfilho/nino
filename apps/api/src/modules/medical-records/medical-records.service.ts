@@ -68,7 +68,6 @@ export class MedicalRecordsService {
   }
 
   async create(petId: string, userId: string, input: CreateMedicalRecord) {
-    // Authorize before upload so a non-member cannot create storage objects.
     if (!(await this.repo.canAccess(petId, userId))) return null;
     const id = genId();
     const attachments = await this.uploadAttachments(petId, id, input.attachments);
@@ -95,32 +94,21 @@ export class MedicalRecordsService {
     userId: string,
     input: UpdateMedicalRecord
   ) {
-    // The membership-scoped read also prevents unauthorized uploads, and doubles as the
-    // "before" snapshot we need to know which attachments a replace leaves behind.
     const existing = await this.repo.find(id, petId, userId);
     if (!existing) return null;
     const patch: MedicalRecordPatch = { ...input, attachments: undefined };
-    // O contrato de PATCH não referencia anexo existente por id — só aceita bytes (`dataUrl`) —
-    // e `uploadAttachments` gera uma chave nova por item (genId()) mesmo quando o cliente reenvia
-    // o mesmo arquivo. Então não existe forma de o cliente dizer "mantém este": um PATCH com
-    // `attachments` é sempre a troca do conjunto inteiro, e TODOS os anexos anteriores viram
-    // órfãos, não só os que sumiram da lista nova.
     const replacedAttachmentUrls = input.attachments
       ? existing.attachments.map((attachment) => attachment.url)
       : [];
     if (input.attachments) {
       patch.attachments = await this.uploadAttachments(petId, id, input.attachments);
     }
-    // O repositório agenda a exclusão destes anexos NA MESMA transação do UPDATE (#392) — ver
-    // MedicalRecordsRepository.update.
     const row = await this.repo.update(id, petId, userId, patch, replacedAttachmentUrls);
     if (!row) return null;
     return this.view(row);
   }
 
   async remove(id: string, petId: string, userId: string) {
-    // O repositório agenda a exclusão dos anexos NA MESMA transação do soft delete (#392) — ver
-    // MedicalRecordsRepository.softDelete.
     const deleted = await this.repo.softDelete(id, petId, userId);
     return deleted != null;
   }

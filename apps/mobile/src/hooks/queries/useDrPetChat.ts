@@ -13,11 +13,6 @@ export const drPetKeys = {
 };
 
 export const POLL_INTERVAL_MS = 2000;
-// Teto do poll (Sherlock, review #208): o backend processa a resposta numa fila in-process sem
-// reaper — se a instância reciclar no meio do voo (deploy, scale-to-zero do Cloud Run), a
-// mensagem fica presa em queued/processing pra sempre e o poll nunca para sozinho. Client-side
-// não resolve a causa raiz (isso é backend, follow-up próprio), mas evita poll infinito e
-// devolve o tutor pra um estado recuperável em vez de um shimmer eterno.
 export const MAX_POLL_WAIT_MS = 45_000;
 
 function hasPendingReply(conversation: ChatConversationDetail | undefined): boolean {
@@ -27,12 +22,6 @@ function hasPendingReply(conversation: ChatConversationDetail | undefined): bool
 
 export type PendingSince = { messageId: string | undefined; since: number } | null;
 
-// Sherlock, review #208 (round 2): o teto de espera precisa resetar por IDENTIDADE da mensagem
-// pendente, não por um timestamp global. Antes, `pendingSinceRef` só zerava quando
-// `hasPendingReply` virava false — condição que nunca ocorre entre uma mensagem encalhada e a
-// próxima, porque o backend insere user+assistant na mesma transação (a próxima mensagem também
-// nasce queued). Resultado: depois que a PRIMEIRA mensagem estourava o teto, toda mensagem nova
-// nascia sem poll nenhum. Alinhado ao que a tela já faz com `trackedMessageId`.
 export function nextPendingSince(
   conversation: ChatConversationDetail | undefined,
   current: PendingSince,
@@ -49,10 +38,6 @@ export function pollIntervalFor(pendingSince: PendingSince, now: number): number
   return now - pendingSince.since > MAX_POLL_WAIT_MS ? false : POLL_INTERVAL_MS;
 }
 
-// Backend (#11/#169) não tem endpoint de "pegar/criar a conversa ativa". Criar a conversa é uma
-// mutation explícita (não mais dentro do queryFn de leitura, Sherlock #208: side-effect de
-// escrita dentro de uma query concorrente podia criar 2 conversas em montagens simultâneas) —
-// `startedRef` evita disparar duas vezes na mesma instância do hook.
 export function useDrPetConversation(petId: string) {
   const { user, getToken } = useAuth();
   const userId = user?.id;
@@ -74,8 +59,6 @@ export function useDrPetConversation(petId: string) {
     },
     onSuccess: (created) => setConversationId(created.id),
   });
-  // `mutate` é estável entre renders (React Query v5) — sem precisar de um ref pra "última
-  // versão", só listar na dependência.
   const { mutate: ensureMutate } = ensureConversation;
 
   useEffect(() => {
@@ -96,10 +79,6 @@ export function useDrPetConversation(petId: string) {
         token,
       );
     },
-    // Poll (mesmo padrão de useGeneration.ts) enquanto a última mensagem estiver
-    // queued/processing — sem SSE por decisão do escopo negativo da #203. Para sozinho após
-    // MAX_POLL_WAIT_MS de espera pela MESMA mensagem pra não gastar requisições indefinidamente
-    // numa conversa envenenada (ver `nextPendingSince` acima).
     refetchInterval: (query) => {
       const now = Date.now();
       pendingSinceRef.current = nextPendingSince(query.state.data, pendingSinceRef.current, now);

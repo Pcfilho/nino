@@ -20,10 +20,6 @@ function message(partial: Partial<ChatMessage> & Pick<ChatMessage, 'role' | 'cre
   };
 }
 
-// O relógio local do teste: 2026-07-28 às 21h. Datas montadas com `new Date(y, m, d, h)` (não
-// ISO) porque a fronteira que a cota respeita é a MEIA-NOITE LOCAL do tutor — construir em UTC
-// faria o teste passar ou falhar conforme o fuso da máquina, que é o defeito que ele existe pra
-// pegar.
 const NOW = new Date(2026, 6, 28, 21, 0, 0);
 const userAt = (date: Date, id: string) =>
   message({ id, role: 'user', createdAt: date.toISOString() });
@@ -81,7 +77,6 @@ describe('cota diária do Dr. Pet (spec-07 §6/§6b, canon monetization.md §3)'
     expect(
       resolveDrPetQuota({ messages: [...messages, userAt(NOW, 'm24')], isPro: true, now: NOW }).state,
     ).toBe('warning');
-    // As mesmas 24 mensagens estouram o grátis muito antes: o teto é por tier, não por tela.
     expect(resolveDrPetQuota({ messages, isPro: false, now: NOW }).state).toBe('exhausted');
   });
 
@@ -111,7 +106,6 @@ describe('cota diária do Dr. Pet (spec-07 §6/§6b, canon monetization.md §3)'
       exhaustedByServer: true,
     });
 
-    // A conta local não some — ela é o que o tutor vê; o que muda é a decisão.
     expect(quota.remaining).toBe(2);
     expect(quota.state).toBe('exhausted');
   });

@@ -1,17 +1,3 @@
-// ============================================================================================
-// #439 · A CERCA DO LAÇO QUENTE — e ela só funciona porque aqui o hook é REAL.
-//
-// A primeira tentativa desta cerca viveu em `anonHomeSignup.test.tsx`, onde `usePostSignupClaim`
-// está mockado. Ela passava com o `reconciledRef` DELETADO, ou seja, não guardava nada: o mock não
-// tem `claimedRef`, então a liberação-em-falha nunca interage com o efeito, e as duas metades do
-// laço estavam apagadas. É a lição de `docs/agents/cercas-de-teste.md` acontecendo pela terceira
-// vez na mesma issue.
-//
-// Aqui o hook é montado de verdade. Só a REDE é mockada. O mecanismo que se quer pegar:
-//   claim falha → `claimedRef` libera → `setStatus('failed')` re-renderiza → `seed` é objeto novo
-//   a cada render → `claim`/`runClaim` trocam de identidade → deps do efeito mudam → dispara de
-//   novo → para sempre, batendo na rede.
-// ============================================================================================
 
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'pt' }] }));
 
@@ -32,10 +18,6 @@ jest.mock('@/auth/AuthProvider', () => ({
 jest.mock('@/components/ui/NinoMascot', () => ({ NinoMascot: () => null }));
 jest.mock('@/lib/analytics', () => ({ trackWithSession: jest.fn() }));
 
-// #508: a casa anônima segura os `ShareCard` (execução de compartilhar/salvar) fora da tela pelo
-// tempo de vida inteiro dela, não só quando o sheet `/share-format` está aberto — estes módulos
-// nativos entram no import estático mesmo quando o teste não aperta share/save. Sem mock,
-// `expo-media-library` estoura fora de um device de verdade.
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(async () => undefined),
   notificationAsync: jest.fn(async () => undefined),
@@ -75,8 +57,6 @@ jest.mock('@/lib/signupInvite', () => ({
   dismissSignupInvite: jest.fn(async () => undefined),
 }));
 
-// A REDE, e só ela. `usePostSignupClaim` NÃO é mockado: é ele que tem a trava cuja liberação
-// alimenta o laço.
 const mockClaimAnonymousSession = jest.fn();
 jest.mock('@/lib/postSignupClaim', () => ({
   claimAnonymousSession: (...args: unknown[]) => mockClaimAnonymousSession(...args),
@@ -116,8 +96,6 @@ async function settle(ms = 60) {
 describe('app/anon-home — reconciliação com o hook REAL (#439)', () => {
   beforeEach(() => {
     mockReplace.mockClear();
-    // mockReset e não mockClear: um `mockRejectedValue` de outro teste SOBREVIVE ao clear e
-    // contamina o caminho feliz do seguinte.
     mockCreatePet.mockReset();
     mockCreatePet.mockResolvedValue(undefined);
     mockClaimAnonymousSession.mockReset();
@@ -127,11 +105,6 @@ describe('app/anon-home — reconciliação com o hook REAL (#439)', () => {
     useOnboardingStore.setState({ species: null, petName: '', visionIdentity: null });
   });
 
-  // A CERCA. Com o `reconciledRef` removido, isto tem que ficar VERMELHO.
-  //
-  // A falha é no SEED (criar o pet), não na rede do reclaim: é o caminho que passa pelo `fail()`
-  // e portanto LIBERA a trava do hook, que é a metade do laço que vem de dentro. Falhar antes
-  // disso não exercitaria o mecanismo.
   it('claim que falha NÃO vira laço de rede: uma tentativa, e para', async () => {
     mockClaimAnonymousSession.mockResolvedValue({ reclaimed: 0, identity: IDENTITY });
     mockCreatePet.mockRejectedValue(new Error('rede'));
@@ -144,8 +117,6 @@ describe('app/anon-home — reconciliação com o hook REAL (#439)', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  // O irmão do de cima: se a promessa de "nunca lança" do módulo de rede quebrar, isso tem que
-  // virar `failed` e parar, e não uma rejeição solta dentro do efeito.
   it('rede que LANÇA não derruba nem repete', async () => {
     mockClaimAnonymousSession.mockRejectedValue(new Error('boom'));
 
@@ -156,7 +127,6 @@ describe('app/anon-home — reconciliação com o hook REAL (#439)', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  // O caminho feliz, ponta a ponta e sem mock do hook: o pet nasce e a entrevista abre UMA vez.
   it('autenticado sem pet: o pet nasce e a entrevista abre uma vez só', async () => {
     mockClaimAnonymousSession.mockResolvedValue({ reclaimed: 1, identity: IDENTITY });
 

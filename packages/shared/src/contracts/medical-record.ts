@@ -86,8 +86,6 @@ export const medicalAttachmentSchema = z.object({
 });
 export type MedicalAttachment = z.infer<typeof medicalAttachmentSchema>;
 
-// #404: mesma amarração schema↔UI do `WEIGHT_NOTES_MAX_LENGTH` (weight.ts) — a tela de
-// histórico médico usa estas constantes no `maxLength` dos campos de texto, uma fonte só.
 export const MEDICAL_RECORD_TITLE_MAX_LENGTH = 160;
 export const MEDICAL_RECORD_NOTES_MAX_LENGTH = 2000;
 
@@ -105,7 +103,6 @@ export const createMedicalRecordSchema = medicalRecordFieldsSchema.extend({
 export type CreateMedicalRecord = z.infer<typeof createMedicalRecordSchema>;
 export type CreateMedicalRecordInput = z.input<typeof createMedicalRecordSchema>;
 
-// Keep PATCH fields explicit: `.partial()` over schemas with defaults injects omitted values.
 export const updateMedicalRecordSchema = z
   .object({
     type: medicalRecordTypeSchema,

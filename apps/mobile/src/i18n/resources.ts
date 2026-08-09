@@ -2,13 +2,7 @@ export const resources = {
   pt: {
     translation: {
       common: {
-        // Usado quando o nome do pet ainda não existe. O nome só é perguntado DEPOIS do reveal
-        // (spec-06 §9.5 / #341), então toda copy anterior a ele precisa degradar com elegância.
-        // Morava em `onboarding.permission`, cujo step foi removido na #337.
         petFallbackName: 'seu pet',
-        // Nome próprio do mascote, mesmo valor em todo idioma (é um nome, não uma tradução).
-        // Existe como chave (em vez de string crua no componente) só pra `accessibilityLabel`
-        // de NinoMascot.tsx passar pela mesma fonte única de todo texto do app (CLAUDE.md regra 2).
         ninoMascotLabel: 'Nino',
         save: 'Salvar',
         cancel: 'Cancelar',
@@ -34,43 +28,25 @@ export const resources = {
         profile: 'Perfil',
       },
       auth: {
-        // #478 · A ENTRADA. A voz aqui é DIFERENTE da do cadastro de propósito, e a diferença é o
-        // ponto: o cadastro CONVENCE alguém que ainda não decidiu; a entrada só reconhece alguém
-        // que já é de casa e quer voltar. Vender de novo para quem já comprou é o que faz o tutor
-        // que trocou de celular sentir que o app o esqueceu.
         signin: {
-          // O gatilho, dentro do sheet de cadastro. Curto porque não pode competir com o CTA de
-          // criar conta, que é o que converte o anônimo.
           hasAccount: 'Já tenho conta',
           title: 'Bom te ver de volta',
-          // Diz o que ele RECUPERA, não o que ele "acessa": num app de saúde o ativo é o histórico
-          // do pet, e é isso que ele veio buscar.
           subtitle: 'Entre pra reencontrar o seu pet e tudo que a gente já registrou dele.',
           emailLabel: 'E-mail',
           emailPlaceholder: 'seu@email.com',
           submit: 'Continuar',
-          // Sem culpa e sem adivinhar a causa: pode ser e-mail errado, código errado ou um segundo
-          // fator que este app não configurou. A fala serve aos três sem mentir sobre qual foi.
           error: 'Não consegui entrar com esses dados. Confere e tenta de novo.',
           verifyTitle: 'Confirme seu e-mail',
           verifyHint: 'Mandamos um código para {{email}}',
           codeLabel: 'Código',
           codePlaceholder: '000000',
           verifySubmit: 'Entrar',
-          // #534: entrada nativa com a Apple, alternativa ao e-mail. Nunca no passo do código,
-          // onde o tutor já está no meio do fluxo por e-mail.
           apple: {
             orSeparator: 'ou',
             error: 'Não consegui entrar com a Apple agora. Tenta de novo.',
           },
         },
         signup: {
-          // CTA genérico, sem âncora. Ficou SEM call site no funil quando a #341 trocou o pedido
-          // de conta pelo bloco ancorado em `anchored` abaixo. Mantido de propósito: é a redação
-          // neutra pra qualquer pedido de conta fora do corredor do reveal (onde não existe nome
-          // de pet pra ancorar). Se nenhum aparecer, some numa limpeza.
-          // #257: sem o emoji que tinha antes. Chave guardada e chave que um dia e adotada, e ela
-          // entraria no primeiro call site ja violando a regra do §7 (icone OU emoji, nunca os dois).
           cta: 'Criar minha conta',
           title: 'Salve o cartoon do seu pet',
           subtitle: 'Crie uma conta pra guardar o cartoon e os cuidados do seu pet.',
@@ -83,19 +59,11 @@ export const resources = {
           codePlaceholder: '000000',
           verifySubmit: 'Confirmar',
           error: 'Não concluí o cadastro. Tente de novo.',
-          // #341: o pedido de conta ancorado no nome do pet (spec-06 §9.5). Duas cercas de copy
-          // moram aqui. (1) O sujeito da frase é o pet, nunca a plataforma: "criar conta" é
-          // sobre nós, "quer que eu guarde o Bidu" é sobre ele. (2) O que se vende é
-          // CONTINUIDADE, nunca a custódia do arquivo (§11.5) - compartilhar e salvar já são
-          // livres sem conta (#340), e o corpo diz isso em voz alta pra que nenhuma leitura
-          // sugira cartoon refém. Sem nome, `{{name}}` cai em `common.petFallbackName`.
           anchored: {
             title: 'Quer que eu guarde o {{name}} aqui com você?',
             body: 'Com conta eu lembro do {{name}}: carteira de vacina, lembretes de dose e o Dr. Pet ficam sempre à mão. O cartoon já é seu de qualquer jeito, com ou sem conta.',
             cta: 'Guardar o {{name}} comigo',
           },
-          // #534: mesma entrada nativa com a Apple do sign-in, espelhada aqui porque o cadastro
-          // usa o mesmo desenho de dois passos.
           apple: {
             orSeparator: 'ou',
             error: 'Não consegui concluir com a Apple agora. Tenta de novo.',
@@ -104,28 +72,17 @@ export const resources = {
       },
       onboarding: {
         nino: {
-          // Uma fala só porque agora é UM balão (decisão do Paulo, 2026-07-27): as duas metades
-          // eram `title` + `body`, ambas primeira pessoa do Nino, e balão só aceita uma. As
-          // palavras são as mesmas; o ponto depois de "Nino" é a emenda de junção. Cerca de copy
-          // do canon: ≤90 caracteres (nino-guide.md §2.0), verificada em teste.
           speech: 'Oi, eu sou o Nino. Me mostra uma foto do seu pet e eu desenho ele pra você.',
           cta: 'Quero conhecer meu pet',
           note: 'Grátis e sem cadastro · leva menos de 30s',
         },
         proof: {
-          // `title`/`body` prometem cartoons JÁ FEITOS, então só aparecem dentro da vitrine, que
-          // só existe quando `PROOF_PAIRS` tem pares reais (#603). Sem pares, quem fala é `style`.
           title: 'Olha como fica',
           body: 'Cartoons que eu já fiz, do jeito que saíram.',
           before: 'A foto',
           after: 'O cartoon',
           cta: 'Quero do meu pet',
-          // A prova de traço (#603): o que dá pra afirmar sem nenhum cartoon de cliente na mão. A
-          // arte do Nino sai do mesmo style-anchor que o pipeline usa no cartoon do pet, então
-          // "no mesmo traço" é fato verificável, não promessa. A `note` é o que impede a tela de
-          // deixar o silêncio insinuar uma vitrine que não existe.
           style: {
-            // Fala do balão: ≤90 caracteres (nino-guide.md §2.0), verificada em teste.
             speech: 'Esse desenho sou eu. O seu pet sai no mesmo traço.',
             step1: 'Você escolhe uma foto',
             step2: 'Eu desenho o seu pet',
@@ -136,8 +93,6 @@ export const resources = {
       },
       capture: {
         title: 'Captura',
-        // #371: saída da captura. "Agora não" e não "Cancelar": desistir da foto não é abortar
-        // uma operação, é adiar. O tutor pode voltar quando quiser.
         exit: 'Agora não',
         petSeedError:
           'Não consegui criar o perfil automaticamente. Seu cartoon continua aqui e podemos completar o perfil agora.',
@@ -155,9 +110,6 @@ export const resources = {
         permissionDenied:
           'Não consegui abrir a câmera ou a galeria. Libere o acesso e tente de novo.',
         guidedHint: 'Encaixe o focinho aqui 🐾',
-        // #257: sem emoji. Este texto NAO aparece na tela: e o `accessibilityLabel` do obturador,
-        // um circulo puramente visual. O leitor de tela anunciava "camera com flash Capturar", ou
-        // seja, o emoji virava ruido falado. E a versao sonora do icone duplicado do §7.
         shutter: 'Capturar',
         confirm: {
           guide: 'Essa mesma? Dá pra ver bem o focinho?',
@@ -167,24 +119,13 @@ export const resources = {
         },
         devGenerate: 'Gerar cartoon (dev)',
         devGenerateSet: 'Gerar set de expressões (dev)',
-        // #341: a pergunta do nome, feita DEPOIS do reveal (spec-06 §9.1 linha 8). A copy abre
-        // celebrando o que já foi entregue, porque a pergunta só existe depois da troca. `skip`
-        // é redação de porta aberta, nunca de pendência: pular não vira cobrança em lugar nenhum.
         petName: {
-          // A fala NÃO celebra o resultado. O bloco do nome divide a tela com o rating de
-          // likeness, e "ficou lindo!" na frente de quem acabou de dizer "não é o meu pet" é a
-          // mentira emocional que o ADR 0007 proíbe. Elogiar o cartoon é papel do reveal; aqui o
-          // Nino só pergunta, e a pergunta funciona igual nos dois vereditos.
           prompt: 'Me conta uma coisa: como o seu pet se chama?',
           label: 'Nome do pet',
           placeholder: 'O nome do seu pet',
           submit: 'É esse mesmo',
           skip: 'Depois eu digo',
         },
-        // #345: a fala do passo 1 tem DUAS formas. No funil de primeira geração o nome do pet
-        // ainda não existe (ele é coletado depois do reveal), então a espera usa `step1`; em
-        // geração subsequente, com pet já nomeado, usa `step1Named`. Nunca renderizar `{{nome}}`
-        // cru. Passos seguintes (`steps`) não citam nome e seguem como estão (spec 13 §4).
         generating: {
           step1: 'Deixa eu olhar bem essa carinha.',
           step1Named: 'Deixa eu olhar bem a carinha de {{nome}}.',
@@ -196,15 +137,11 @@ export const resources = {
           ],
         },
       },
-      // #293: mensagens acionáveis por classe de erro, nunca o texto cru da API/rede
-      // (vaza dev-speak pra UI).
       generation: {
         error: {
           unauthorizedTitle: 'Atualize o app para continuar',
           unauthorized:
             'Seu app precisa de uma atualização pra continuar. Baixa a versão mais recente e tenta de novo.',
-          // #344: os DOIS 429 falam diferente porque são muros diferentes. Nenhuma destas falas
-          // promete tempo de retorno (spec-06 §10.4) nem pede permissão de notificação (ADR 0002).
           rateLimitedTitle: 'Calma no lápis',
           rateLimited: 'Tô desenhando rápido demais. Espera um pouquinho e toca de novo.',
           quotaAcquisitionTitle: 'Fiquei sem tinta',
@@ -223,8 +160,6 @@ export const resources = {
           server: 'Deu um contratempo aqui do meu lado. Tenta de novo em instantes.',
           job: 'Não consegui terminar o cartoon dessa vez. Tenta de novo?',
           jobPhoto: 'Não achei o bichinho nessa foto. Manda outra que eu desenho.',
-          // #342: as quatro causas em que a FOTO é o problema (contrato §4). Cada uma pede uma
-          // coisa diferente porque cada uma tem conserto diferente. Nenhuma culpa o tutor.
           guard: {
             noPet: 'Não vi nenhum bichinho nessa foto. Manda uma com ele bem no meio do quadro.',
             humanSubject: 'Essa é você! Eu quero o teu pet. Manda uma com só ele no quadro.',
@@ -238,8 +173,6 @@ export const resources = {
           chooseAnother: 'Escolher outra foto',
         },
       },
-      // #116 (LGPD): copy DRAFT, pendente de aprovação do Paulo (produto/legal). Ver PR
-      // pra lista exata do que precisa aprovação antes de sair do teste interno.
       consent: {
         title: 'Antes de continuar',
         body: 'Pra criar o cartoon do seu pet, vamos guardar a foto que você enviar e processá-la com serviços de IA de terceiros (Google Gemini e Recraft). Usamos a foto só pra gerar o desenho. Não compartilhamos com mais ninguém.',
@@ -248,40 +181,24 @@ export const resources = {
         policyLink: 'Ler os termos completos (em breve)',
         checkboxLabel: 'Li e aceito guardar minha foto e usá-la nesses termos',
         continue: 'Aceitar e continuar',
-        // #338: recusar é caminho de primeira classe. A copy é neutra de propósito, sem culpa
-        // nem aviso do que a pessoa "perde" ao recusar.
         notNow: 'Agora não',
       },
-      // Casa anônima (#347, spec-06 §9.6): o que o tutor SEM CONTA lê quando reabre o app.
-      // A voz reconhece que ele já esteve aqui e nunca cobra a conta: o convite fala de
-      // continuidade (carteira, lembretes, Dr. Pet), jamais da custódia do cartoon, que já é
-      // dele e continua compartilhável sem conta (decisão recusada §11.5).
       anonHome: {
         greeting: 'Que bom te ver de novo! Guardei o cartoon aqui pra você.',
-        // A mesma boas-vindas SEM a promessa do arquivo, pra quando o cartoon não está mais no
-        // disco: dizer "guardei o cartoon" na tela que informa que ele sumiu é o tipo de frase
-        // que a ADR 0007 regra 3 barra (afeto só vale honesto).
         greetingWithoutCartoon: 'Que bom te ver de novo!',
         cartoonAlt: 'Cartoon do seu pet',
         share: 'Compartilhar',
         save: 'Salvar',
         another: 'Fazer outro',
-        // Título e corpo do `EmptyState`: o corpo não repete o título, senão a mesma frase
-        // aparece duas vezes empilhada.
         emptyTitle: 'Não achei o cartoon',
         empty: 'Ele não está mais aqui no aparelho. Quer fazer outro?',
         signup: {
           title: 'Quer que eu cuide dele com você?',
           body: 'Com uma conta eu guardo a carteira de vacina, te lembro das doses e chamo o Dr. Pet quando bater dúvida. O cartoon já é seu de qualquer jeito.',
           accept: 'Criar conta',
-          // Recusa neutra, sem culpa e sem lista do que a pessoa "perde": mesma voz do consent.
           decline: 'Agora não',
           link: 'Criar conta',
         },
-        // A ORDEM destas duas perguntas é decisão de produto (§9.6 / recusada §11.6): de quem
-        // vem ANTES de por quê. Nenhuma copy daqui pode sugerir insatisfação antes de o tutor
-        // dizer que o cartoon é do mesmo pet. Por isso a pergunta de abertura é neutra e
-        // animada, e a palavra "melhorar" só aparece no ramo do mesmo pet.
         anotherSheet: {
           subject: {
             question: 'Bora! De quem vai ser?',
@@ -296,14 +213,9 @@ export const resources = {
         },
       },
       rating: {
-        // #344 (revisão do PR #419): as rotas de rating também são 429-áveis, então a falha de
-        // envio tem fala própria em vez do texto cru com status. Estado pequeno de propósito: o
-        // cartoon já está na mão e o rating é pro nosso dataset, não é falha do produto.
         error: {
           tooFast: 'Recebi rápido demais e não consegui registrar. Toca de novo.',
           generic: 'Não consegui registrar tua opinião agora. Toca de novo.',
-          // #342 (revisão do PR #424): com a 2ª tentativa guiada na tela os botões de rating já
-          // saíram, então "toca de novo" precisa de um botão pra tocar.
           retry: 'Tentar de novo',
         },
         parece: 'Ficou a cara dele?',
@@ -361,23 +273,7 @@ export const resources = {
         savePanel: {
           title: 'Salvar em qual formato?',
         },
-        // #386 · gate do Paulo, 2026-07-22, sobre a copy anterior ("Ver o plano do {{name}}"):
-        // "isso não parece convidativo, eu que sou o dono do app não tenho certeza do que
-        // significa quando leio". O diagnóstico que a issue não tinha: num app COM PAYWALL,
-        // "plano" sozinho lê como plano de ASSINATURA, e este CTA leva a `/plan`, cujo botão
-        // seguinte ERA `/paywall` (aresta morta na #375), o que CONFIRMAVA a leitura errada em vez
-        // de desfazê-la. A ambiguidade não some com a aresta: "plano" continua lendo como
-        // assinatura num app que tem uma. Não era
-        // copy fraca, era copy ambígua na pior direção possível: o pico emocional pós-reveal
-        // parecendo cobrança.
-        //
-        // A nova nomeia o BENEFÍCIO em vez do artefato, e diz exatamente o que a tela de destino
-        // mostra: as quatro coisas que o Nino faz pelo pet (vacina, dose, peso, Dr. Pet). Fica na
-        // voz do Nino, como o `plan.intro` da tela de destino já é, e não tem leitura de preço.
         planCta: 'Ver o que eu posso fazer pelo {{name}}',
-        // #342 (spec-06 §9.4): likeness reprovado abre a 2ª tentativa guiada. O Nino assume o
-        // erro numa fala e dá o caminho na outra. Nenhuma dica é "tenta de novo": cada uma nomeia
-        // uma ação que o tutor executa com o celular na mão.
         guidedRetry: {
           ownership: 'Essa não ficou boa mesmo, foi mal! Me deixa tentar outra vez?',
           hint: {
@@ -389,14 +285,12 @@ export const resources = {
           },
           accept: 'Tirar outra foto',
           decline: 'Deixa assim',
-          // Não promete guardar nada: salvar local é a #339, que ainda não existe neste corredor.
           declined: 'Beleza, esse fica como está. Tô aqui se quiser tentar depois.',
         },
       },
       plan: {
         title: 'O plano de cuidado do {{name}}',
         intro: 'Montei o plano do {{name}} com o que você contou. Seguimos no seu ritmo.',
-        // Cabeçalho de seção: texto de sistema, não fala do Nino (a fala dele é o `intro`).
         sectionTitle: 'O que eu faço daqui pra frente',
         cta: 'Continuar',
         item: {
@@ -429,18 +323,11 @@ export const resources = {
           perPet: 'Cartoon próprio pro 2º pet',
           costumes: 'Fantasias sazonais',
         },
-        // spec-05 §2: legenda da faixa de Arquétipos. Promete o que EXISTE no produto (ADR 0007
-        // §3) e não sugere que cuidado seja pago.
         previewCaption: 'O dia a dia com o seu pet dentro do app.',
         monthly: { label: 'Mensal', price: 'R$ 19,90/mês' },
         annual: { label: 'Anual', price: 'R$ 119,90/ano', hint: '≈ R$ 10/mês · economize ~50%' },
-        // spec-05 §3: o CTA nomeia o plano selecionado. O PREÇO fica no cartão logo acima e não
-        // dentro do rótulo: "Assinar Anual · R$ 119,90/ano" tem 29 caracteres e estoura o teto de
-        // 22 da voz do Nino (`copy-voice-pt-br.md` §3), que é regra de forma e não de gosto.
         subscribePlan: 'Assinar {{plan}}',
         comingSoon: 'Em breve',
-        // O botão desabilitado sozinho é mudo: diz que não dá, não diz por quê. Sem fingir loja
-        // ativa e sem prometer data (#196).
         comingSoonNote: 'Ainda estou preparando a assinatura.',
         unavailable: 'Indisponível',
         purchaseError: 'A assinatura não deu certo. Tente de novo.',
@@ -454,9 +341,6 @@ export const resources = {
       },
       drPet: {
         fallbackTitle: 'Dr. Pet',
-        // Subtítulo de PERSONA (spec-07 §2). A frase antiga repetia o disclaimer CFMV, que já
-        // fica fixo no topo da tela: dois avisos iguais gastam a atenção do único que é
-        // regulatório.
         subtitle: 'o {{name}} de jaleco 🩺',
         status: { online: 'Online', offline: 'Sem conexão' },
         empty:
@@ -504,19 +388,12 @@ export const resources = {
       },
       petProfile: {
         title: 'Perfil do pet',
-        // #404 (regra 1): título da ROTA do formulário. Diferente do título da tela de perfil de
-        // propósito: o botão de voltar do iOS mostra o título da tela anterior, e dois títulos
-        // iguais empilhados não dizem ao tutor onde ele está.
         formTitle: 'Cadastro do pet',
         subtitle: 'O documento do seu companheiro, sempre à mão.',
-        // #502: título do `EmptyState` (spec-03, "nunca vazio"). O corpo continua sendo `empty`.
         emptyTitle: 'Aqui mora o documento do pet',
         empty: 'Cadastre o seu pet e eu guardo nome, idade, porte e a carteira toda aqui.',
         create: 'Criar perfil',
         edit: 'Editar perfil',
-        // #502: a linha permanente do paywall no Perfil (`docs/design/navegacao.md` §5.3 fechada).
-        // Convite honesto (ADR 0007 §3): promete só o que o Pro entrega de verdade e não insinua
-        // que cuidado é pago. Saúde é grátis, e o texto não fala em saúde nenhuma.
         pro: {
           title: 'Nino Pro',
           invite: "HD sem marca d'água, set completo de expressões e mais conversas com o Dr. Pet.",
@@ -531,11 +408,6 @@ export const resources = {
           small: 'Pequeno',
           medium: 'Médio',
           large: 'Grande',
-          // #573: as faixas NÃO moram aqui. Elas vêm de `weightBenchmark()` (@nino/shared,
-          // versionado como nino-static-species-size-v1) e entram por interpolação. Número copiado
-          // para a i18n divergiria em silêncio da curva de peso, que lê a mesma função.
-          // (Sem travessão nesta linha de propósito: `check-copy-voice.js` varre o arquivo todo,
-          // comentário incluído.)
           referenceCta: 'O que é cada porte?',
           referenceGlyph: '?',
           referenceTitle: 'Porte por peso',
@@ -561,7 +433,6 @@ export const resources = {
         avatarFromCartoon:
           'O avatar é o cartoon que eu desenhei do seu pet. Para trocar, toque em "Fazer um cartoon novo" aqui no perfil.',
         imageLabel: 'Foto de {{name}}',
-        // #404: erro de validação de campo, exibido no pêssego de atenção (nunca destructive).
         validation: {
           name: 'Digite o nome do pet.',
           breed: 'A raça não pode passar de 120 caracteres.',
@@ -593,16 +464,8 @@ export const resources = {
           weightValue: '{{weight}} kg',
         },
       },
-      // Aba "Saúde" (#227): herda os labels de petProfile.vaccinations/medications/etc.
       health: {
         title: 'Saúde',
-        // A `subtitle` saiu com a spec-12 §4: com status em cada linha, o hub não precisa mais se
-        // explicar (a explicação virou informação).
-        //
-        // spec-12 §3, a linha de status. Precedência por seção: pendência > em dia > fato neutro >
-        // vazio-convite, e a copy é FATO DIRIGIDO AO PET (ADR 0007 regra 2), nunca julgamento do
-        // tutor: "A vacina está vencida" ✔ · "Você esqueceu a vacina" ❌. Nenhum vazio usa
-        // "Nenhum registro ainda" (spec-03).
         status: {
           vaccinations: {
             upToDate_one: '{{count}} vacina · em dia',
@@ -620,7 +483,6 @@ export const resources = {
             allDone: 'Doses de hoje confirmadas',
             active_one: '{{count}} tratamento ativo',
             active_other: '{{count}} tratamentos ativos',
-            // Vazio de remédio é BOA notícia, não lacuna (spec-03 §3, ADR 0007).
             empty: 'Nenhum remédio ativo 🌿',
           },
           weights: {
@@ -641,9 +503,6 @@ export const resources = {
         },
       },
       dailyDigest: {
-        // spec-11 §3: a saudação por período substitui o par estático título/subtítulo em TODOS
-        // os estados. O nome do tutor entraria aqui ("Bom dia, {tutor}") quando o AuthProvider
-        // passar a expor nome. A spec proíbe placeholder, então até lá é só o período.
         greeting: {
           morning: 'Bom dia',
           afternoon: 'Boa tarde',
@@ -658,8 +517,6 @@ export const resources = {
           },
           factCompleteAnon: 'Está tudo em dia por aqui 🧡',
         },
-        // spec-11 §4, as três variantes do selo. Plural de VERDADE (`_one`/`_other`): o "1
-        // cuidados" do #248 nasceu de uma forma plural fixa.
         allDone: {
           title: 'Tudo em dia por hoje',
           count_one: '{{count}} cuidado confirmado hoje',
@@ -667,7 +524,6 @@ export const resources = {
           freeDayTitle: 'Dia livre, só carinho 🧡',
           nightTitle: 'Tudo em dia, até amanhã 💤',
         },
-        // spec-11 §5. Duas famílias de "quando": a dose tem hora, a vacina tem dia.
         nextCare: {
           caption: 'Próximo cuidado',
           fact: '{{name}} · {{when}}',
@@ -680,11 +536,6 @@ export const resources = {
           dayInDays_one: 'em {{count}} dia',
           dayInDays_other: 'em {{count}} dias',
         },
-        // spec-11 §6: lote curado, estático, espécie-aware, rotação por dia do ano. Fato +
-        // afeto, ZERO dever: curiosidade que termina em cobrança ("você já passeou hoje?")
-        // viola a ADR 0007 e não entra. O lote completo (~30 por espécie) é tarefa de conteúdo
-        // da issue própria; estes 8 por espécie são a régua de tom.
-        // A contagem vive em `useDiscoveryOfTheDay.ts` (DISCOVERY_COUNT) e tem cerca de teste.
         discovery: {
           caption: 'Descoberta do dia',
           dog: {
@@ -740,8 +591,6 @@ export const resources = {
           medication: {
             title: { firstPerson: 'Minha dose prevista', thirdPerson: 'Dose prevista' },
             schedule: '{{dosage}} · {{time}}',
-            // ADR 0007 regra 2: saliência sem teto, direção sempre pet-cêntrica. O fato é o
-            // relógio da dose ("esperando desde as 18:00"), nunca o tutor ("você esqueceu").
             lateChip: 'Esperando desde as {{time}}',
           },
           immunization: {
@@ -819,8 +668,6 @@ export const resources = {
           title: 'Novo marco de vínculo!',
           body: 'Seus cuidados fortaleceram nosso vínculo.',
         },
-        // spec-08 §1: preocupado COM O PET, nunca decepcionado com o tutor. Sem lágrima, sem
-        // cobrança, sem "de novo": o que o Nino diz aqui é observação, não julgamento.
         concerned: {
           title: 'Estou de olho num cuidado',
           body: 'Tem um item esperando por aí. Quando der, a gente resolve.',
@@ -829,13 +676,10 @@ export const resources = {
           title: 'O Nino está cochilando',
           body: 'A noite é de descanso. A gente continua amanhã.',
         },
-        // `paused` é estado de EVOLUÇÃO, não expressão (spec-08 §1): coexiste com a cara ativa e
-        // aparece só como texto. Acolhimento na volta é a regra 1 da ADR 0007 escrita em copy.
         paused: {
           title: 'Que bom ver você de volta',
           body: 'O vínculo continua aqui, no seu ritmo.',
         },
-        // O fato que explica a cara preocupada. Fica no chip, nunca no rosto do Nino.
         concern: {
           dose: 'Dose das {{time}} esperando',
           vaccine_one: '{{name}} vence em {{count}} dia',
@@ -850,18 +694,14 @@ export const resources = {
         milestoneLabel_other: '{{count}} cuidados',
         milestoneReached: 'Conquistado',
         milestoneNext: 'Próximo',
-        // ADR 0007: distância, nunca dívida. O acumulador só anda pra frente.
         nextMilestone_one: 'Falta {{count}} cuidado para o próximo marco',
         nextMilestone_other: 'Faltam {{count}} cuidados para o próximo marco',
         allMilestones: 'Vocês passaram por todos os marcos 🧡',
-        // #248: plural quebrado ("1 cuidados"), i18next resolve _one/_other pelo count.
         milestone_one: 'Marco de vínculo: {{count}} cuidado',
         milestone_other: 'Marco de vínculo: {{count}} cuidados',
       },
       vaccinations: {
         title: 'Carteira de vacinação',
-        // #404 (regra 1): título da ROTA do formulário. Estático, porque o mesmo formulário serve
-        // criar e editar: o que muda entre os dois é o conteúdo dos campos, não o assunto da tela.
         formTitle: 'Registro de vacina',
         backTitle: 'Saúde',
         subtitle: 'Vacinas e preventivos do seu pet, com lembretes no aparelho.',
@@ -872,9 +712,6 @@ export const resources = {
           rabies: 'Antirrábica',
         },
         notRegistered: 'Não registrada',
-        // O "· em dia" saiu daqui quando a linha ganhou `StatusChip`: o estado é do chip, esta
-        // string é só o FATO da data. Mantê-lo seria dizer "em dia" duas vezes na mesma linha, e
-        // pior, mentir na linha de uma vacina atrasada (o chip diria "Atrasada" ao lado).
         registeredAt: 'Registrada em {{date}}',
         addOther: 'Adicionar outra vacina',
         unknownSpeciesTitle: 'Qual é a espécie do seu pet?',
@@ -904,7 +741,6 @@ export const resources = {
         notes: 'Observações',
         datePlaceholder: 'AAAA-MM-DD',
         optionalDatePlaceholder: 'AAAA-MM-DD (opcional)',
-        // #404: erro de validação de campo, exibido no pêssego de atenção (nunca destructive).
         validation: {
           name: 'Digite o nome da vacina ou preventivo.',
           product: 'O produto não pode passar de 160 caracteres.',
@@ -940,8 +776,6 @@ export const resources = {
       },
       medications: {
         title: 'Agenda de medicação',
-        // #404 (regra 1): título da ROTA do formulário. É "Tratamento" e não "Medicação" porque é a
-        // palavra que a própria agenda usa para a lista de onde ele vem (`medications.treatments`).
         formTitle: 'Tratamento',
         subtitle: 'Organize as doses e confirme cada cuidado.',
         today: 'Doses de hoje',
@@ -1000,8 +834,6 @@ export const resources = {
       },
       weights: {
         title: 'Curva de peso',
-        // #404 (regra 1): título do cabeçalho nativo da rota `/weight-entry`. Estático porque o
-        // mesmo formulário serve criar e editar.
         formTitle: 'Registro de peso',
         subtitle: 'Acompanhe as mudanças e leve o histórico às consultas.',
         emptyTitle: 'Quanto pesa o {{name}}?',
@@ -1014,7 +846,6 @@ export const resources = {
         weightPlaceholder: 'Ex.: 12,5',
         measuredAt: 'Data da medição',
         notes: 'Observações (opcional)',
-        // #404: erro de validação de campo, exibido no pêssego de atenção (nunca destructive).
         validation: {
           weightKg: 'Digite um peso válido, até 200 kg.',
           measuredAt: 'Escolha uma data válida.',
@@ -1022,7 +853,6 @@ export const resources = {
         },
         size: { label: 'Porte de referência', small: 'Pequeno', medium: 'Médio', large: 'Grande' },
         curve: 'Evolução',
-        // #248 (varredura): mesmo padrão de plural quebrado do card de vínculo.
         chartLabel_one: 'Curva com {{count}} registro de peso',
         chartLabel_other: 'Curva com {{count}} registros de peso',
         pointLabel: '{{weight}} kg em {{date}}',
@@ -1044,9 +874,6 @@ export const resources = {
       },
       diets: {
         title: 'Plano de alimentação',
-        // #404 (regra 1): título da ROTA do formulário. Diferente do título da lista de propósito:
-        // o botão de voltar do iOS mostra o título da tela anterior, e dois "Plano de alimentação"
-        // empilhados não diriam ao tutor onde ele está.
         formTitle: 'Plano alimentar',
         subtitle:
           'Registre a rotina informada por você ou pelo veterinário, sem cálculo automático.',
@@ -1068,7 +895,6 @@ export const resources = {
         addTime: 'Adicionar horário',
         removeTime: 'Remover horário {{index}}',
         notes: 'Observações (opcional)',
-        // #404: erro de validação de campo, exibido no pêssego de atenção (nunca destructive).
         validation: {
           foodName: 'Digite o nome do alimento.',
           portionAmount: 'Digite uma porção válida.',
@@ -1102,8 +928,6 @@ export const resources = {
       },
       medicalHistory: {
         title: 'Histórico médico',
-        // #404 (regra 1): título do cabeçalho nativo da rota `/medical-record`. Estático porque o
-        // mesmo formulário serve criar e editar.
         formTitle: 'Registro médico',
         subtitle: 'Exames, receitas e observações importantes do seu pet em um só lugar.',
         emptyTitle: 'Tudo num lugar só',
@@ -1116,7 +940,6 @@ export const resources = {
         occurredAt: 'Data',
         datePlaceholder: 'AAAA-MM-DD',
         notes: 'Observações (opcional)',
-        // #404: erro de validação de campo, exibido no pêssego de atenção (nunca destructive).
         validation: {
           title: 'Digite um título para o registro.',
           occurredAt: 'Escolha uma data válida.',
@@ -1137,14 +960,7 @@ export const resources = {
       ninoInterview: {
         fallbackName: 'seu pet',
         skip: 'Pular por agora',
-        // Texto de SISTEMA (rótulo de acessibilidade do trilho de passos), não fala do Nino:
-        // neutro, sem contração e sem número. A posição e o total chegam ao VoiceOver por
-        // `accessibilityValue`. O porquê está em `components/InterviewTrail.tsx`.
         trail: { label: 'Andamento da conversa' },
-        // #341: a segunda chance de dar nome, só pra quem pulou no reveal. A fala NÃO cobra o
-        // que ele pulou ("você não me disse o nome ainda") nem justifica a repetição: pular foi
-        // um direito, e repetir a pergunta como cobrança transformaria o direito em pendência
-        // (ADR 0007). O Nino simplesmente pergunta de novo, do mesmo jeito leve.
         name: {
           question: 'Agora me conta: como o seu pet se chama?',
           label: 'Nome do pet',
@@ -1159,14 +975,6 @@ export const resources = {
           species: { dog: 'É um cão', cat: 'É um gato' },
           coat: { short: 'pelo curto', medium: 'pelo médio', long: 'pelo longo' },
         },
-        // LEI DE CONTEÚDO (#348, spec-06 §10.5) para quem escrever as próximas:
-        // NUNCA uma afirmação clínica. Só curiosidade cultural, histórica ou de comportamento.
-        // Qualquer coisa de saúde ("essa raça tende a ter o problema X", "vive em média N anos",
-        // "precisa de tal cuidado") é território do Dr. Pet, com disclaimer CFMV, e destrói a
-        // credibilidade veterinária se sair da boca do mascote.
-        // Nunca gerada por IA em runtime: custo, latência e risco de afirmação falsa.
-        // Lista SEMENTE. A curadoria completa é pendência do Paulo (`manual-paulo` na #348);
-        // quem ampliar acrescenta o slug em `breedCuriosity.ts` e o texto aqui, em pt E en.
         curiosities: {
           srdDog: 'Vira-lata caramelo é praticamente o cão não-oficial do Brasil 🇧🇷',
           srdCat:
@@ -1190,9 +998,6 @@ export const resources = {
         age: {
           question: 'Quantos anos o {{name}} tem, mais ou menos?',
           options: {
-            // As faixas encostam uma na outra de proposito: com 'de 1 a 3' seguido de 'de 4 a 7'
-            // um pet de 3 anos e meio nao cabia em lugar nenhum. A pergunta e 'mais ou menos',
-            // entao o limite compartilhado e melhor que o buraco.
             puppy: { label: 'Filhote', hint: 'até 1 ano' },
             young: { label: 'Jovem', hint: 'de 1 a 4 anos' },
             adult: { label: 'Adulto', hint: 'de 4 a 8 anos' },
@@ -1201,8 +1006,6 @@ export const resources = {
         },
         weight: {
           question: 'E o peso do {{name}}, mais ou menos quanto?',
-          // #peso-digitado: digitar é o caminho preferido (o Paulo pediu, por conta das
-          // medicações); a faixa abaixo continua como atalho pra quem não sabe o número de cabeça.
           inputLabel: 'Peso em kg',
           inputPlaceholder: 'Ex.: 8,5',
           inputSubmit: 'Confirmar peso',
@@ -1215,8 +1018,6 @@ export const resources = {
               lg: 'Mais de 45 kg',
             },
             cat: { xs: 'Até 3 kg', sm: 'De 3 a 5 kg', md: 'De 5 a 7 kg', lg: 'Mais de 7 kg' },
-            // Escala NEUTRA, pra quando a especie nao foi respondida (o caminho degradado e o
-            // unico vivo hoje). Antes todo dono de gato via a escala de cao por padrao.
             unknown: {
               xs: 'Até 5 kg',
               sm: 'De 5 a 15 kg',
@@ -1233,16 +1034,6 @@ export const resources = {
             behind: 'Tem vacina atrasada',
           },
         },
-        // O plano descreve O QUE O NINO FAZ DE VERDADE HOJE, e só isso. Calendário de vacina,
-        // dose e diagnóstico são do Dr. Pet, com o disclaimer CFMV canônico (`DRPET_DISCLAIMER`,
-        // renderizado no rodapé).
-        //
-        // A revisão adversarial da #346 derrubou o bloco `vaccine.schedule.*` inteiro: ele
-        // afirmava um ritmo de lembrete derivado da IDADE ("ficam mais juntinhos", "espaçar ao
-        // longo do ano") que NADA no app produz: lembrete de imunização nasce só do `nextDueAt`
-        // de uma linha já cadastrada na carteira, e a entrevista não cadastra linha nenhuma. Pela
-        // mesma razão o `status.upToDate` deixou de prometer aviso e passou a CONDICIONAR o aviso
-        // ao cadastro da carteira, que é verdade. `carePlanCopy.test.ts` é a cerca mecânica disso.
         plan: {
           intro: 'Pronto! Esse é o primeiro plano de cuidado do {{name}} 🧡',
           cta: 'Ir pra casa do {{name}}',
@@ -1265,8 +1056,6 @@ export const resources = {
             unknown: 'Quando você quiser me contar o peso, eu registro o porte do {{name}} aqui.',
             band: 'Peso do {{name}}: {{band}}.',
             dose: 'Guardei o porte dele a partir dessa faixa.',
-            // #peso-digitado: número digitado é medição de verdade, então a copy some da
-            // "faixa" e passa a falar de curva, que é literalmente o que vira a primeira entrada.
             exact: 'Peso do {{name}}: {{weight}} kg.',
             exactDose:
               'Comecei a curva de peso do {{name}} com esse valor, e guardei o porte também.',
@@ -1317,8 +1106,6 @@ export const resources = {
         profile: 'Profile',
       },
       auth: {
-        // #478: see the pt block. Sign-in speaks to someone who is already ours and came back;
-        // selling again to a returning tutor is what makes a phone swap feel like being forgotten.
         signin: {
           hasAccount: 'I already have an account',
           title: 'Good to see you back',
@@ -1338,7 +1125,6 @@ export const resources = {
           },
         },
         signup: {
-          // #257: no emoji, same reason as pt.
           cta: 'Create my account',
           title: "Save your pet's cartoon",
           subtitle: "Create an account to save the cartoon and your pet's care.",
@@ -1351,8 +1137,6 @@ export const resources = {
           codePlaceholder: '000000',
           verifySubmit: 'Confirm',
           error: "I couldn't finish signup. Try again.",
-          // #341: same two copy fences as the pt-BR block. The pet is the subject of the
-          // sentence, and what the account sells is continuity, never custody of the file.
           anchored: {
             title: 'Want me to keep {{name}} here with you?',
             body: 'With an account I remember {{name}}: the vaccination wallet, dose reminders and Dr. Pet stay one tap away. The cartoon is yours either way, account or not.',
@@ -1387,7 +1171,6 @@ export const resources = {
       },
       capture: {
         title: 'Capture',
-        // #371: same reasoning as pt. Giving up on the photo is postponing, not aborting.
         exit: 'Not now',
         petSeedError:
           "I couldn't create the profile automatically. Your cartoon is still here, and we can complete the profile now.",
@@ -1404,7 +1187,6 @@ export const resources = {
         pickPhoto: 'Choose photo',
         permissionDenied: "I couldn't open the camera or gallery. Allow access and try again.",
         guidedHint: "Fit your pet's snout here 🐾",
-        // #257: no emoji. Screen readers announced it out loud on the shutter button.
         shutter: 'Capture',
         confirm: {
           guide: 'This one? Can you see the snout clearly?',
@@ -1414,18 +1196,13 @@ export const resources = {
         },
         devGenerate: 'Generate cartoon (dev)',
         devGenerateSet: 'Generate expression set (dev)',
-        // #341: the name question, asked AFTER the reveal (see the pt-BR block).
         petName: {
-          // No celebration here either (see the pt-BR block): the name question shares the screen
-          // with the likeness rating and has to read the same after a negative verdict.
           prompt: 'Tell me one thing: what is your pet called?',
           label: 'Pet name',
           placeholder: "Your pet's name",
           submit: "That's the one",
           skip: 'I will tell you later',
         },
-        // #345: step 1 has TWO forms (see the pt-BR block). `nome` is the shared interpolation
-        // key across locales because the call site is one.
         generating: {
           step1: 'Let me take a good look at that little face.',
           step1Named: 'Let me take a good look at {{nome}}.',
@@ -1473,8 +1250,6 @@ export const resources = {
           chooseAnother: 'Choose another photo',
         },
       },
-      // #116 (LGPD): DRAFT copy, pending Paulo's approval (product/legal). See the PR for
-      // the exact list of what needs approval before this leaves the internal test cohort.
       consent: {
         title: 'Before you continue',
         body: "To create your pet's cartoon, we'll store the photo you send and process it with third-party AI services (Google Gemini and Recraft). We only use the photo to generate the drawing. We don't share it with anyone else.",
@@ -1483,14 +1258,10 @@ export const resources = {
         policyLink: 'Read the full terms (coming soon)',
         checkboxLabel: "I've read and agree to store my photo and use it under these terms",
         continue: 'Accept and continue',
-        // #338: declining is a first-class path. Deliberately neutral copy, no guilt and no
-        // warning about what the person "loses" by saying no.
         notNow: 'Not now',
       },
-      // Anonymous home (#347, spec-06 §9.6).
       anonHome: {
         greeting: 'Good to see you again! I kept your cartoon right here.',
-        // Same welcome without the promise about the file. See the pt-BR block.
         greetingWithoutCartoon: 'Good to see you again!',
         cartoonAlt: 'Your pet as a cartoon',
         share: 'Share',
@@ -1579,8 +1350,6 @@ export const resources = {
         savePanel: {
           title: 'Save in which format?',
         },
-        // #386: ver o comentário no `pt`. "Plan" tinha o mesmo problema em inglês, e pior: em
-        // app store inglesa, "plan" é literalmente o vocabulário de assinatura.
         planCta: 'See what I can do for {{name}}',
         guidedRetry: {
           ownership: "That one didn't turn out well, my bad! Can I try again?",
@@ -1739,7 +1508,6 @@ export const resources = {
         avatarFromCartoon:
           'The avatar is the cartoon I drew of your pet. To change it, tap "Make a new cartoon" here in the profile.',
         imageLabel: 'Photo of {{name}}',
-        // #404: field validation error, shown in the attention peach token (never destructive).
         validation: {
           name: "Enter the pet's name.",
           breed: 'Breed cannot be longer than 120 characters.',
@@ -1773,7 +1541,6 @@ export const resources = {
       },
       health: {
         title: 'Health',
-        // `subtitle` dropped with spec-12 §4; `status.*` is the semantic status line of spec-12 §3.
         status: {
           vaccinations: {
             upToDate_one: '{{count}} vaccine · up to date',
@@ -1811,7 +1578,6 @@ export const resources = {
         },
       },
       dailyDigest: {
-        // Mesmo shape do pt (spec-11 §3): saudação por período substitui título/subtítulo.
         greeting: {
           morning: 'Good morning',
           afternoon: 'Good afternoon',
@@ -2004,7 +1770,6 @@ export const resources = {
         nextMilestone_one: '{{count}} care moment to the next milestone',
         nextMilestone_other: '{{count}} care moments to the next milestone',
         allMilestones: 'You went through every milestone 🧡',
-        // #248: mesma correção de plural do pt, para manter as duas chaves com o mesmo shape.
         milestone_one: 'Bond milestone: {{count}} care moment',
         milestone_other: 'Bond milestone: {{count}} care moments',
       },
@@ -2162,7 +1927,6 @@ export const resources = {
         },
         size: { label: 'Reference size', small: 'Small', medium: 'Medium', large: 'Large' },
         curve: 'Progress',
-        // #248 (sweep): same broken plural pattern as the bond card.
         chartLabel_one: 'Curve with {{count}} weight entry',
         chartLabel_other: 'Curve with {{count}} weight entries',
         pointLabel: '{{weight}} kg on {{date}}',
@@ -2205,7 +1969,6 @@ export const resources = {
         addTime: 'Add time',
         removeTime: 'Remove time {{index}}',
         notes: 'Notes (optional)',
-        // #404: field validation error, shown in the attention peach token (never destructive).
         validation: {
           foodName: 'Enter the food name.',
           portionAmount: 'Enter a valid portion.',
@@ -2271,10 +2034,7 @@ export const resources = {
       ninoInterview: {
         fallbackName: 'your pet',
         skip: 'Skip for now',
-        // System text (the step trail's accessibility label), not Nino speaking.
         trail: { label: 'Conversation progress' },
-        // #341: the second chance to name the pet (see the pt-BR block). Never phrased as a
-        // pending item the tutor owes: skipping was a right, not a debt.
         name: {
           question: 'Now tell me: what is your pet called?',
           label: 'Pet name',
@@ -2289,9 +2049,6 @@ export const resources = {
           species: { dog: "It's a dog", cat: "It's a cat" },
           coat: { short: 'short coat', medium: 'medium coat', long: 'long coat' },
         },
-        // Same content law as the pt list above: NEVER a clinical claim. Cultural, historical or
-        // behavioural trivia only; anything health related is Dr. Pet's territory, with the CFMV
-        // disclaimer. Never generated by AI at runtime. Starter list; full curation pending.
         curiosities: {
           srdDog: 'The caramel-coated mutt is practically the unofficial dog of Brazil 🇧🇷',
           srdCat:
@@ -2316,8 +2073,6 @@ export const resources = {
         age: {
           question: 'Roughly how old is {{name}}?',
           options: {
-            // Same as the pt block: the bands touch on purpose, so a 3-and-a-half-year-old has
-            // somewhere to land. The question is 'roughly', so a shared edge beats a hole.
             puppy: { label: 'Little one', hint: 'up to 1 year' },
             young: { label: 'Young', hint: '1 to 4 years' },
             adult: { label: 'Adult', hint: '4 to 8 years' },
@@ -2326,8 +2081,6 @@ export const resources = {
         },
         weight: {
           question: 'And roughly how much does {{name}} weigh?',
-          // #peso-digitado: typing is the preferred path (asked by Paulo, for medication dosing);
-          // the band below stays as a shortcut for whoever doesn't know the number offhand.
           inputLabel: 'Weight in kg',
           inputPlaceholder: 'E.g. 8.5',
           inputSubmit: 'Confirm weight',
@@ -2340,7 +2093,6 @@ export const resources = {
               lg: 'Over 45 kg',
             },
             cat: { xs: 'Up to 3 kg', sm: '3 to 5 kg', md: '5 to 7 kg', lg: 'Over 7 kg' },
-            // NEUTRAL scale, for when the species was never answered (today's only live path).
             unknown: {
               xs: 'Up to 5 kg',
               sm: '5 to 15 kg',
@@ -2357,12 +2109,6 @@ export const resources = {
             behind: 'One is overdue',
           },
         },
-        // Same rule as the pt block: the plan describes only what Nino ACTUALLY DOES today.
-        // Schedules, doses and diagnoses are Dr. Pet's territory, under the canonical CFMV
-        // disclaimer rendered at the bottom. The `vaccine.schedule.*` block was removed by the
-        // #346 adversarial review: it promised an age-derived reminder cadence nothing in the
-        // app produces. Reminders only ever come from the `nextDueAt` of a row already saved in
-        // the vaccination record, so the copy now conditions the reminder on saving that record.
         plan: {
           intro: "All set! This is {{name}}'s first care plan 🧡",
           cta: "Go to {{name}}'s home",
@@ -2385,8 +2131,6 @@ export const resources = {
             unknown: "Whenever you want to tell me the weight, I record {{name}}'s size here.",
             band: 'Weight of {{name}}: {{band}}.',
             dose: 'I saved their size from this range.',
-            // #peso-digitado: a typed number is a real measurement, so the copy drops "range"
-            // and talks about the curve instead, which is literally what becomes the first entry.
             exact: 'Weight of {{name}}: {{weight}} kg.',
             exactDose:
               "I started {{name}}'s weight curve with this value, and saved their size too.",

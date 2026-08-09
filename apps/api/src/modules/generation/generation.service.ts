@@ -51,8 +51,6 @@ export class GenerationService {
     private readonly campaigns: GenerationCampaignService,
   ) {}
 
-  // Enfileira e RETORNA NA HORA (não chama o generator) — evita timeout. O trabalho pesado
-  // roda no processor (in-process em dev, Cloud Tasks em prod).
   async enqueue(
     input: EnqueueGeneration,
     requestedBy?: string,
@@ -63,14 +61,9 @@ export class GenerationService {
     let inputPhotoRef = input.photo;
     if (inputPhotoRef.startsWith('data:')) {
       const raw = dataUrlToBytes(inputPhotoRef);
-      // Orientação aplicada aos pixels e metadados descartados ANTES do primeiro `put` (#393): a
-      // foto original pode trazer a geolocalização da casa do tutor no EXIF, e o único jeito de
-      // ela não vazar é nunca chegar ao bucket.
       const safe = await this.sanitizePhoto(raw.bytes, raw.contentType);
       inputPhotoRef = await this.storage.put(`jobs/${id}/input`, safe.bytes, safe.contentType);
     } else if (!this.storage.owns(inputPhotoRef)) {
-      // SSRF: só aceita data-url (sobe pro storage aqui) ou URL que já pertence ao storage
-      // configurado (signed upload prévio) — nunca busca uma URL arbitrária do cliente.
       throw new BadRequestException('photo inválida: use data-url ou URL do storage configurado');
     }
     await this.repo.createWithinDailyLimits(
@@ -107,11 +100,6 @@ export class GenerationService {
     return job;
   }
 
-  /**
-   * Falha FECHADA: foto que não conseguimos decodificar não é gravada. Guardar bytes que não
-   * inspecionamos deixaria passar exatamente o EXIF que esta sanitização existe para remover — e
-   * o erro é do cliente (arquivo corrompido, formato exótico), então 400, não 500.
-   */
   private async sanitizePhoto(
     bytes: Buffer,
     contentType: string,
@@ -127,11 +115,6 @@ export class GenerationService {
     }
   }
 
-  /**
-   * Amarra à conta recém-criada a geração que a pessoa fez antes de ter conta (#366). A janela sai
-   * da mesma env que rege a retenção anônima: job que já passou do prazo de eliminação não deveria
-   * poder ser reclamado — seria ressuscitar dado que o sistema promete descartar.
-   */
   async reclaimAnonymousSession(userId: string, anonSessionId: string): Promise<number> {
     const withinDays = this.config.get<number>('ANONYMOUS_GENERATION_RETENTION_DAYS', 30);
     const { claimed, matched } = await this.repo.reclaimAnonymousJobs(
@@ -143,9 +126,6 @@ export class GenerationService {
       this.analytics.track({ userId }, 'anonymous_generation_reclaimed', { job_count: claimed });
     }
     if (matched > claimed) {
-      // A sessão tem job que este usuário NÃO levou: ou outra conta reclamou antes (o id é
-      // credencial ao portador e vaza para a telemetria), ou o job caiu fora da janela. Nos dois
-      // casos alguém perdeu a própria geração em silêncio — e silêncio aqui é o defeito.
       this.logger.warn(
         { userId, matched, claimed, withinDays },
         'reclaim parcial da sessão anônima: jobs casaram a sessão mas não foram amarrados',
@@ -154,13 +134,6 @@ export class GenerationService {
     return claimed;
   }
 
-  /**
-   * O cartoon do funil atravessa o signup e vira o retrato do pet (#522).
-   *
-   * Chamado dos DOIS lados da ponte — depois do reclaim e depois de `POST /pets` — porque a ordem
-   * entre eles não é garantida pelo contrato. É idempotente: sem pet sem avatar, ou sem job
-   * anônimo solto, não faz nada e devolve `null`.
-   */
   async adoptAnonymousPortrait(userId: string): Promise<string | null> {
     const adopted = await this.repo.adoptAnonymousPortrait(userId);
     if (!adopted) return null;
@@ -168,7 +141,6 @@ export class GenerationService {
     return adopted.portraitRef;
   }
 
-  /** Checagem barata que decide se vale abrir a transação pesada do mini-set (#495). */
   hasPetEligibleForSignupMiniSet(userId: string): Promise<boolean> {
     return this.repo.hasPetEligibleForSignupMiniSet(userId);
   }
@@ -190,13 +162,6 @@ export class GenerationService {
     return { jobs, skipReason };
   }
 
-  /**
-   * Set completo Pro (#111). Chamado pelo `EntitlementService` quando um evento server-authoritative
-   * do RevenueCat confirma `pro` — NUNCA por uma requisição do cliente, e nunca por
-   * `useBilling().isPro()` (decorativo, #206). A idempotência por pet mora no repositório
-   * (`createFullExpressionSetsWithinDailyLimits`); este método é passthrough + instrumentação, no
-   * mesmo molde do mini-set.
-   */
   async enqueueFullExpressionSets(
     userId: string,
   ): Promise<{ jobs: GenerationJobRow[]; skipReason: FullExpressionSetSkipReason | null }> {
@@ -231,27 +196,6 @@ export class GenerationService {
     return { ...job, result: { ...job.result, portraitUrl, portraits } };
   }
 
-  /**
-   * #506: sem Cloud Tasks (ADR 0005/#509, ainda não implementado) não existe worker nenhum que
-   * retome um job cuja instância morreu no meio do processamento — ele fica `processing` PARA
-   * SEMPRE, e hoje o único motivo de ele avançar é o poll do próprio tutor mantendo a instância viva
-   * (medido no bug bash de 2026-07-25: a CPU que gerou a imagem foi a CPU que o poll comprou).
-   *
-   * Esta função aproveita EXATAMENTE esse poll — que já roda a cada ~1,5s enquanto o tutor olha o
-   * reveal — em vez de inventar um scheduler novo: se um job `processing` não teve NENHUM sinal de
-   * vida (nem troca de estágio, nem conclusão — os dois tocam `updated_at`) por mais tempo que o
-   * pior caso plausível do pipeline já com os tetos de rede da #491, ele está morto, não lento.
-   * Marcar como `failed` aqui é o que deixa o app oferecer "tentar de novo" (balde `job-pipeline`
-   * em `generationErrors.ts` do mobile) em vez de girar pra sempre.
-   *
-   * NÃO é a varredura de órfãos da #509: não há claim atômico contra outra instância disputando o
-   * mesmo job via Cloud Tasks, só a guarda condicional (`WHERE status = 'processing'` no repo)
-   * contra a corrida com o processor desta MESMA instância terminando entre a leitura e esta
-   * escrita. Risco aceito e registrado, não descoberto depois: se o job de fato ainda estivesse
-   * processando quando isto dispara — só possível excedendo a margem do teto default —, o processor
-   * real sobrescreve o resultado quando terminar; a única perda é o tutor já ter visto "falhou" e
-   * talvez pedido uma segunda geração paga em cima da que secretamente terminou.
-   */
   private async healIfStalled(job: GenerationJobRow | null): Promise<GenerationJobRow | null> {
     if (!job || job.status !== 'processing') return job;
     const staleAfterMs = this.config.get<number>(
@@ -267,7 +211,7 @@ export class GenerationService {
       'generation job travado marcado como failed (#506)',
     );
     const healed = await this.repo.markStalledAsFailed(job.id, failureRequestId);
-    if (!healed) return job; // corrida: o processor real terminou entre a leitura e esta escrita
+    if (!healed) return job;
     this.analytics.track(
       { userId: healed.requestedBy, anonSessionId: healed.anonSessionId },
       'generation_failed',
@@ -285,8 +229,6 @@ export class GenerationService {
     return healed;
   }
 
-  // Processor: drena 1 job. Idempotente (claim atômico). Erro terminal de domínio vs retryável
-  // será distinguido em 1B (PetNotDetectedError → failed sem retry).
   async processNext(): Promise<GenerationJobRow | null> {
     const job = await this.repo.takeNextQueued();
     if (!job) return null;
@@ -334,9 +276,6 @@ export class GenerationService {
       if (!finalization.allowed) throw new GenerationProcessingError('account_deleted');
       const done = finalization.value;
       await this.deleteCompletedInput(job);
-      // Enquanto não houver agendador (#422), o momento confiável de olhar o saldo da Recraft é
-      // quando o pipeline ACABOU de usá-la — que é exatamente quando saldo baixo importa. Fora do
-      // caminho de resposta e sem poder derrubar um job já concluído.
       void this.recraftBalance.refreshIfStale().catch(() => undefined);
       this.analytics.track(
         { userId: job.requestedBy, anonSessionId: job.anonSessionId },
@@ -361,9 +300,6 @@ export class GenerationService {
       }
       return done;
     } catch (error) {
-      // A foto ruim é a falha nº1 do funil e a única que o usuário consegue consertar. Ela precisa
-      // chegar como CAUSA distinguível — colapsá-la em `generation_failed` obrigava a tela a
-      // oferecer "tente de novo" justamente quando a saída certa é "tira outra foto" (#342).
       const reason = isPetNotDetectedError(error) || error instanceof GenerationProcessingError
         ? error.code
         : 'generation_failed';
@@ -448,17 +384,10 @@ export class GenerationService {
 
   private async deleteCompletedInput(job: GenerationJobRow): Promise<void> {
     const ref = this.storage.canonicalRef(job.inputPhotoRef);
-    // Somente a foto original criada para este job é transitória. Mini-sets reutilizam
-    // `jobs/<source>/heroi.png` como input e esse cartoon deve sobreviver com a conta.
     if (!ref || !isJobInputStorageRef(ref, job.id)) return;
     try {
       await this.storage.delete(ref);
     } catch (error) {
-      // O job já está concluído e não pode virar failed por falha de limpeza. Mas desistir aqui
-      // vazava a foto para sempre: o comentário anterior apostava numa lifecycle rule do bucket
-      // que MEDI não existir (`gs://nino-assets` não tem lifecycle_config), e que nem daria para
-      // escrever — lifecycle do GCS casa por prefixo, e `jobs/` também guarda os cartoons, que
-      // devem sobreviver. Então a intenção vai para o outbox e a varredura termina o serviço.
       this.logger.error({ err: error, jobId: job.id }, 'generation input cleanup failed');
       await this.storageDeletions
         .schedule([job.inputPhotoRef], 'generation_input_consumed')
@@ -471,37 +400,11 @@ export class GenerationService {
     }
   }
 
-  /**
-   * Em `stub` o teto GLOBAL é dispensado (#126, critério 4).
-   *
-   * O cap global existe para proteger DINHEIRO — ele é a única coisa entre o projeto e uma conta de
-   * nuvem sem teto. Em `stub` não há provider, não há chamada paga e não há centavo em risco, mas
-   * o contador subia igual: exercitar o funil de ponta a ponta consumia a cota que protege o gasto
-   * em `real`, e depois de 25 execuções o ambiente de teste ficava morto até o dia virar (UTC).
-   * Isso cobrava o preço da proteção exatamente onde ela não protege nada — e testabilidade é o
-   * que mais falta aqui, com App Check trancando produção e sem staging.
-   *
-   * Consequência que vale dizer em voz alta em vez de deixar implícita: o teto de AQUISIÇÃO é o
-   * próprio global (ver `generationBudgetExhaustion`), então dispensar um dispensa o outro. O que
-   * CONTINUA valendo em stub é o teto de REGERAÇÃO (10) e o de SESSÃO — os dois existem contra
-   * abuso, não contra gasto, e precisam seguir exercitáveis porque a tela renderiza o 429 deles.
-   */
-  /**
-   * O estado dos tetos para o script de ops (#399): tetos base da env, campanha em vigor e tetos
-   * efetivos, com leitura FRESCA (sem o cache do caminho quente). Existe aqui, e não no script,
-   * porque `budgetLimits()` é a única fonte de qual é o teto base — repetir aquela regra no script
-   * criaria duas verdades que divergem no primeiro ajuste.
-   */
   async describeQuota(now = new Date()): Promise<{ base: GenerationBudgetLimits } & ResolvedQuotaWindow> {
     const base = this.budgetLimits();
     return { base, ...(await this.campaigns.describe(base, now)) };
   }
 
-  /**
-   * Os tetos base da env, DEPOIS passados pela campanha em vigor (#399) — que só sabe subi-los e
-   * adiantar o início da contagem do dia. Uma consulta por admissão, cacheada por 30s no
-   * `GenerationCampaignService`; sem campanha aberta, o resultado é exatamente o de antes.
-   */
   private quotaWindow(): Promise<GenerationQuotaWindow> {
     return this.campaigns.resolve(this.budgetLimits());
   }
@@ -514,20 +417,11 @@ export class GenerationService {
         : Number.MAX_SAFE_INTEGER,
       acquisitionReserve: this.config.get<number>('GENERATION_DAILY_ACQUISITION_RESERVE', 15),
       regeneration: this.config.get<number>('GENERATION_DAILY_REGENERATION_LIMIT', 10),
-      // #111: balde do set completo Pro. `effectiveProFullLimit` reserva `acquisitionReserve +
-      // regeneration` do global ANTES deste número valer — ver o comentário em `env.ts`.
       proFull: this.config.get<number>('GENERATION_DAILY_PRO_FULL_LIMIT', 20),
     };
   }
 }
 
-/**
- * Deriva o TIER de um job `mode='set'` só a partir de `generationUnits` — o mesmo truque que já
- * existia embutido no `=== 3` antes do #111, agora nomeado e estendido ao set completo Pro (4
- * expressões, `FULL_SET_EXPRESSIONS.length`). `null` para `single` ou para qualquer contagem que
- * não bata com um tier conhecido (ex.: o `mode='set'` genérico do `/generation` direto, que pede
- * TODAS as `PET_EXPRESSIONS` — 5, incluindo o herói).
- */
 function expressionSetTier(job: Pick<GenerationJobRow, 'mode' | 'generationUnits'>): 'mini' | 'full' | null {
   if (job.mode !== 'set') return null;
   if (job.generationUnits === MINI_SET_EXPRESSIONS.length) return 'mini';

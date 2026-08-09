@@ -15,10 +15,6 @@ interface GuidedCaptureProps {
   onPermissionDenied: () => void;
 }
 
-// Captura guiada (#6) — expo-camera embutido (não Vision Camera: decisão do Maestro, evita
-// config nativa nova) com overlay simples (moldura + dica de texto). Sem detecção automática
-// de pet no frame — isso é IA server-side futura, fora do escopo aqui (o vision check já
-// acontece no pipeline v7 do backend, na geração em si).
 export function GuidedCapture({ onCaptured, onCancel, onPermissionDenied }: GuidedCaptureProps) {
   const { t } = useTranslation();
   const [permission, requestPermission] = useCameraPermissions();
@@ -26,9 +22,6 @@ export function GuidedCapture({ onCaptured, onCancel, onPermissionDenied }: Guid
   const [cameraReady, setCameraReady] = useState(false);
   const [capturing, setCapturing] = useState(false);
 
-  // Pede a permissão uma vez ao montar — o warm-up (#17/M22) já aconteceu 1 nível acima, em
-  // capture.tsx, antes deste componente sequer montar (só abre guiado depois de aceitar o
-  // warm-up ou já tê-lo visto). canAskAgain:false = negada permanente → não insiste no prompt.
   const requestedRef = useRef(false);
   useEffect(() => {
     if (!permission || permission.granted || requestedRef.current) return;
@@ -42,9 +35,6 @@ export function GuidedCapture({ onCaptured, onCancel, onPermissionDenied }: Guid
     });
   }, [permission, requestPermission, onPermissionDenied]);
 
-  // capture_started (#6) dispara uma vez, quando a câmera guiada de fato tem permissão e vai
-  // aparecer pro usuário — não no tap do botão de entrada (esse é o funil de #4, se algum dia
-  // fizer sentido separar intenção de permissão concedida).
   const trackedStartedRef = useRef(false);
   useEffect(() => {
     if (permission?.granted && !trackedStartedRef.current) {
@@ -62,8 +52,6 @@ export function GuidedCapture({ onCaptured, onCancel, onPermissionDenied }: Guid
       trackWithSession('photo_taken');
       onCaptured(`data:image/jpeg;base64,${photo.base64}`);
     } catch {
-      // Simulador iOS/emulador sem câmera real → takePictureAsync pode falhar. Degrada sem
-      // crashar, mesmo padrão do fluxo antigo (ImagePicker.launchCameraAsync).
       onPermissionDenied();
     } finally {
       setCapturing(false);
@@ -89,8 +77,6 @@ export function GuidedCapture({ onCaptured, onCancel, onPermissionDenied }: Guid
           testID="guided-camera-view"
         >
           <View className="flex-1 items-center justify-center">
-            {/* Squircle tracejada (spec-06 §4) — silhueta-guia, nunca sólida (deixa a câmera
-                visível por dentro); borderCurve junto com o raio, mesmo padrão do Card/FloatingSurface. */}
             <View
               testID="guided-camera-frame"
               style={{
@@ -105,8 +91,6 @@ export function GuidedCapture({ onCaptured, onCancel, onPermissionDenied }: Guid
             />
           </View>
 
-          {/* Dica flutuando sobre a câmera (spec-06 §4) — único glass do corredor de captura,
-              controle sobre mídia (nota design-liquid-glass-nino-g). */}
           <View pointerEvents="none" className="absolute inset-x-0 top-6 items-center px-6">
             <FloatingSurface testID="guided-camera-hint">
               <View className="rounded-card bg-night/25 px-4 py-2">
@@ -126,8 +110,6 @@ export function GuidedCapture({ onCaptured, onCancel, onPermissionDenied }: Guid
         >
           <SFSymbol name="chevron.left" color={colors.foreground} />
         </Pressable>
-        {/* Shutter clássico (spec-06 §4) — círculo branco com anel translúcido, reconhecível
-            sem ler; substitui a pílula com texto. */}
         <Pressable
           testID="guided-camera-shutter"
           disabled={!cameraReady || capturing}

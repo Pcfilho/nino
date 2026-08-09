@@ -22,9 +22,6 @@ describe('collectAccountStorageRefs', () => {
           id: 'job-detached',
           petId: null,
           requestedBy: 'user-1',
-          // Era `memory://pre-upload/original.jpg` — uma ref fora do padrão `jobs/<id>/input`,
-          // que a cerca de segurança agora recusa (ver o teste da ref plantada). Não existe rota
-          // de pre-upload: todo input real é gravado pelo servidor sob a chave do próprio job.
           inputPhotoRef: 'memory://jobs/job-detached/input',
           result: { portraitUrl: 'memory://jobs/job-detached/heroi.png' },
         },
@@ -62,11 +59,6 @@ describe('collectAccountStorageRefs', () => {
     expect(refs).toEqual(['memory://jobs/job-shared/input']);
   });
 
-  /**
-   * SEGURANÇA. `inputPhotoRef` vem do corpo do enqueue — o cliente escolhe a string, e o portão
-   * do enqueue (`storage.owns`) aceita qualquer chave do bucket. Sem a cerca, bastaria enfileirar
-   * um job apontando para o anexo médico de outra pessoa e excluir a própria conta para destruí-lo.
-   */
   it('NÃO apaga ref arbitrária que o cliente plantou em inputPhotoRef', () => {
     const alvoDaVitima = 'memory://medical-records/pet-da-vitima/rec/exame.pdf';
     const refs = collectAccountStorageRefs(

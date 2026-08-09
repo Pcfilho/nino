@@ -28,9 +28,6 @@ import '@/i18n';
 
 import { PetHealthExportScreen } from './index';
 
-// Acha o primeiro nó de um tipo na árvore de `toJSON()` — mesmo helper usado em
-// PetProfile/MedicationCalendar/DietPlan pra inspecionar props de componentes nativos
-// (ex.: ScrollView) sem depender de UNSAFE_getByType (removido no RNTL v14).
 function findNode(tree: unknown, type: string): { props: Record<string, unknown> } | null {
   const nodes = Array.isArray(tree) ? tree : [tree];
   for (const node of nodes) {

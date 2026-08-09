@@ -13,8 +13,6 @@ jest.mock('expo-router', () => ({
 
 let mockLocalSearchParams: { source?: string } = {};
 
-// #574: inset de baixo NÃO-TRIVIAL (não 0, e diferente do `pb-8` do shell) — é o que permite provar
-// que o conteúdo soma o inset em vez de medir a distância até a borda do sheet, que era o defeito.
 const INSETS = { top: 47, right: 0, bottom: 34, left: 0 };
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => INSETS,
@@ -58,8 +56,6 @@ describe('ConsentScreen (#338, rota /consent)', () => {
     expect(mockTrack.mock.calls.filter(([event]) => event === 'consent_viewed')).toHaveLength(1);
   });
 
-  // ⚠️ O ponto legal do #338: o aceite é ATO AFIRMATIVO EXPLÍCITO. Derivar de "continuar" é o
-  // consentimento tácito que a LGPD não aceita aqui, porque a foto vai para IA de terceiros.
   it('não aceita sem o gesto explícito: o botão nasce desarmado e não grava Consent', async () => {
     const { getByTestId } = await render(<ConsentScreen />);
 
@@ -108,8 +104,6 @@ describe('ConsentScreen (#338, rota /consent)', () => {
     });
   });
 
-  // Achado do review do PR #420: sem trava de reentrância, dois toques no mesmo batch refaziam
-  // `new Date()` e o `acceptedAt` que ia pro store virava o carimbo do SEGUNDO toque.
   it('dois toques em "continuar" no mesmo batch registram um único aceite', async () => {
     const { getByTestId } = await render(<ConsentScreen />);
 
@@ -140,9 +134,6 @@ describe('ConsentScreen (#338, rota /consent)', () => {
     expect(mockTrack).not.toHaveBeenCalledWith('consent_accepted', expect.anything());
   });
 
-  // A LEI (#116/#338): fechar por GESTO nativo (arrastar, tocar fora) desmonta a rota sem passar
-  // por onAccept/onDecline — o unmount tem que contar como recusa, senão a ação pendurada em
-  // `/capture` ficaria presa para sempre e a telemetria perderia o abandono por gesto.
   it('desmontar sem tocar em nada (fechamento por gesto) resolve como recusa', async () => {
     const { unmount } = await render(<ConsentScreen />);
 
@@ -160,8 +151,6 @@ describe('ConsentScreen (#338, rota /consent)', () => {
     });
   });
 
-  // O unmount não pode DUPLICAR a resolução de quem já aceitou/recusou explicitamente antes de
-  // `router.back()` desmontar a tela.
   it('desmontar depois de um aceite explícito não resolve de novo como recusa', async () => {
     const { getByTestId, unmount } = await render(<ConsentScreen />);
 
@@ -188,10 +177,6 @@ describe('ConsentScreen (#338, rota /consent)', () => {
     expect(mockOpenURL).toHaveBeenCalledWith(CONSENT_POLICY_URL);
   });
 
-  // #574 pela porta do consent: o `pb-8` que este sheet tinha media a distância até a BORDA do
-  // sheet, não até a área segura, e no device os dois botões nasciam sob o home indicator. A cerca
-  // é aritmética e mede o inset MOCKADO (34), não um número escrito à mão: um `pb-8` de volta,
-  // sozinho, dá 32 e reprova.
   it('afasta as ações do home indicator somando o inset de baixo', async () => {
     const { getByTestId } = await render(<ConsentScreen />);
 

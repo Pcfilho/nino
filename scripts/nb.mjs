@@ -1,15 +1,12 @@
 #!/usr/bin/env node
-// Mini-CLI Nano Banana (Gemini image gen) — usa a MESMA key/créditos do apps/api.
-// Uso:  node scripts/nb.mjs "prompt em inglês" [-o out.png] [--ar 1:1] [--model pro|flash] [-i ref.png]...
-// Key:  GOOGLE_API_KEY no ambiente, ou em apps/api/.env
 import { GoogleGenAI } from '@google/genai';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import path from 'node:path';
 
 const MODELS = {
-  pro: 'gemini-3-pro-image-preview', // Nano Banana Pro (validado no pipeline v7)
-  flash: 'gemini-3.1-flash-image', // Nano Banana 2 — estados/derivados baratos
+  pro: 'gemini-3-pro-image-preview',
+  flash: 'gemini-3.1-flash-image',
 };
 
 const args = process.argv.slice(2);
@@ -65,7 +62,6 @@ for (let attempt = 1; attempt <= 3; attempt++) {
     if (img) break;
     throw new Error('resposta sem imagem');
   } catch (e) {
-    // 504 DEADLINE_EXCEEDED intermitente é esperado — retry resolve (gotcha validado no spike)
     console.error(`tentativa ${attempt}/3 falhou: ${String(e).slice(0, 140)}`);
     if (attempt === 3) process.exit(3);
     await new Promise((r) => setTimeout(r, 2000 * attempt));
@@ -74,6 +70,5 @@ for (let attempt = 1; attempt <= 3; attempt++) {
 
 const tmp = out + '.raw';
 writeFileSync(tmp, Buffer.from(img.data, 'base64'));
-// Pro devolve JPEG com extensão mentindo — sips garante PNG de verdade
 execSync(`sips -s format png "${tmp}" --out "${out}" >/dev/null && rm "${tmp}"`);
 console.log(`ok: ${out} (${model}, ${ar})`);

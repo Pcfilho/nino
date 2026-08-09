@@ -8,9 +8,6 @@ interface AuthContextValue {
   user: { id: string } | null;
   loading: boolean;
   getToken: () => Promise<string | null>;
-  // Encerra a sessão Clerk. Não navega e não apaga nada local (o cartoon salvo em
-  // `localCartoon.ts` é do tutor, não da conta): quem decide para onde o app vai depois é
-  // `useSessionGate`, que reage sozinho a `user` virando `null` (`(tabs)/_layout.tsx`).
   signOut: () => Promise<void>;
 }
 
@@ -22,22 +19,6 @@ const noAuth: AuthContextValue = {
 };
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-/**
- * #192: QA local sem `apps/mobile/.env` (só `.env.example`, sem `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`)
- * caía sempre em `noAuth` — `user` fixo em `null`, então nenhum hook de dado (`usePetProfile`,
- * `useCreatePetProfile`, ...) chegava a chamar a API real, mesmo com pets já existindo no banco.
- *
- * O lado API já resolve o MESMO problema com um par de env dedicado
- * (`CLERK_AUTH_DEV_BYPASS_TOKEN` + `CLERK_AUTH_DEV_USER_ID`, `clerk-auth.guard.ts:63-69`): o
- * cliente manda o token fixo como Bearer, o guard faz JIT do usuário, e o BOOT recusa subir com
- * esse bypass em produção (`config/env.ts`). Esta função copia o mesmo padrão pro mobile — não
- * inventa um segundo.
- *
- * `__DEV__` é a segunda metade da trava, e importa mesmo com as duas envs fora de todo profile de
- * `eas.json` hoje: se algum dia entrarem lá por engano, o app ainda não usaria o bypass fora de um
- * bundle de desenvolvimento — a mesma defesa em duas camadas do lado API (env dedicada +
- * `NODE_ENV=production` recusando o boot).
- */
 export function resolveDevBypassAuth(): AuthContextValue | null {
   if (!__DEV__) return null;
   const token = process.env.EXPO_PUBLIC_AUTH_DEV_BYPASS_TOKEN;

@@ -1,26 +1,13 @@
 #!/usr/bin/env node
-// #323: fecha o buraco entre as duas cercas tipográficas que já existem. `spec-type-scale.py`
-// impede número fora da escala de ENTRAR nos docs normativos (`docs/design/`); `tokens.js`
-// (fontSize, que sobrescreve a escala do Tailwind) impede de SAIR na tela por classe NOMEADA
-// (`text-sm`, `text-lg`...). O buraco: valor ARBITRÁRIO `text-[16px]` — Tailwind aceita, nenhuma
-// das duas camadas pega, e é exatamente o caminho que um número inventado percorreria de uma spec
-// pra um componente sem passar pela escala 28/22/17/15/12 nomeada em src/constants/tokens.js.
 const { readdirSync, statSync, readFileSync } = require('node:fs');
 const path = require('node:path');
 
 const RAIZ = path.join(__dirname, '..', 'src');
 const SOURCE_RE = /\.[jt]sx?$/;
 const TEST_RE = /\.(test|spec)\.[jt]sx?$/;
-// Só o utilitário de TAMANHO de fonte (`text-[Npx]`) — é o que a issue #323 nomeia. `leading-[Npx]`
-// (line-height arbitrário) é outro buraco, fora do escopo desta cerca.
 const ARBITRARY_FONT_SIZE_RE = /text-\[\d+(?:\.\d+)?px\]/g;
 const COMENTARIO_RE = /^\s*(\/\/|\*|\/\*)/;
 
-// Débito CONHECIDO — quantas ocorrências cada arquivo tem HOJE, não uma permissão pra crescer.
-// Contado por ARQUIVO (não por linha, que se desloca a cada edit alheia): se o número real bater
-// com o daqui, a cerca deixa passar; se subir, é violação NOVA e barra o lint; se descer sem
-// atualizar a lista, é débito já pago escondido — mesma regra de check-sheet-presentation.js
-// (lista que não encolhe deixa de ser débito e vira permissão).
 const DEBITO_CONHECIDO = {
   'src/components/ui/NinoGuide.tsx': 1,
 };

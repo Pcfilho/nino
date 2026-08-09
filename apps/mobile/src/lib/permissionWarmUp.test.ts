@@ -12,8 +12,6 @@ import type {
   markSeenPermissionWarmUp as MarkSeenPermissionWarmUp,
 } from './permissionWarmUp';
 
-// `cache` vive no closure do módulo — precisa de um require() novo por teste (mesmo padrão do
-// reviewPrompt.test.ts/anonSession.test.ts) pra provar persistência vs. cache em memória isolada.
 function freshPermissionWarmUp(): {
   hasSeenPermissionWarmUp: typeof HasSeenPermissionWarmUp;
   markSeenPermissionWarmUp: typeof MarkSeenPermissionWarmUp;

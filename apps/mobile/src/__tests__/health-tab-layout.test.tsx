@@ -1,8 +1,3 @@
-// #373: headerShown das telas de saúde saiu do corpo de cada componente e virou responsabilidade
-// de `(tabs)/(health)/_layout.tsx` (regra derivada 3, docs/design/navegacao.md §2.1). Este teste
-// prova que o `_layout` declara as opções que as telas costumavam declarar sozinhas — sem
-// depender de montar a árvore de rotas inteira (isso já é feito, de ponta a ponta, pelo teste de
-// navegação em `saude-tab-stack-navigation.test.tsx`).
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'pt' }] }));
 
 const mockScreens: Record<string, { options?: Record<string, unknown> }> = {};
@@ -55,11 +50,6 @@ describe('(tabs)/(health)/_layout — headerShown vira responsabilidade do _layo
     });
   });
 
-  // #373 deixou `medical-history` sem header, igual a `/pet-share`, para não inventar UI que
-  // aquela issue não pedia. #377 MEDIU essa divergência como o defeito: das 5 telas do hub de
-  // Saúde, só esta voltava por botão manual em vez do header nativo que o balde 2 promete
-  // (docs/design/navegacao.md §2: "o header nativo aparece"). Corrigido — ganha o mesmo
-  // tratamento das 4 irmãs acima.
   it('medical-history ganha o mesmo header nativo das 4 irmãs (#377)', async () => {
     await render(<HealthLayout />);
 
@@ -70,10 +60,6 @@ describe('(tabs)/(health)/_layout — headerShown vira responsabilidade do _layo
     });
   });
 
-  // #404 (regra 1): as rotas de formulário são o balde 2 como as irmãs — header nativo, e por isso
-  // botão de voltar de graça. O que as separa é `headerLargeTitle`: título grande colapsa ao rolar,
-  // e formulário rola por causa do teclado. A asserção é sobre a AUSÊNCIA dele de propósito —
-  // copiar a linha da tela vizinha (o reflexo) devolveria o cabeçalho que pula enquanto se digita.
   it('as rotas de formulário têm header nativo, e são as únicas sem headerLargeTitle (#404)', async () => {
     await render(<HealthLayout />);
 
@@ -95,9 +81,6 @@ describe('(tabs)/(health)/_layout — headerShown vira responsabilidade do _layo
     });
     expect(mockScreens['immunization']?.options).not.toHaveProperty('headerLargeTitle');
 
-    // O título do formulário do plano é DIFERENTE do título da lista ("Plano de alimentação") de
-    // propósito: o botão de voltar do iOS mostra o título da tela anterior, e dois títulos iguais
-    // empilhados não dizem ao tutor onde ele está.
     expect(mockScreens['diet-plan']?.options).toMatchObject({
       headerShown: true,
       title: 'Plano alimentar',

@@ -14,13 +14,6 @@ interface SetRevealProps {
   onSubmitSamePet: (samePet: boolean) => void;
 }
 
-/**
- * O grid das 5 expressões (#114) e o rating de nível-set.
- *
- * Só nasce de `dev-generate-set`, atrás de `__DEV__`: é a superfície de calibragem do pipeline,
- * não um estado do funil. Fica separada do reveal single por isso — o `SingleReveal` carrega a
- * coreografia do "uau" (spec-01), e nada disso se aplica a um contato-folha de QA.
- */
 export function SetReveal({
   jobId,
   portraits,

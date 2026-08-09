@@ -33,9 +33,6 @@ export class AppCheckGuard implements CanActivate {
       const projectId = this.config.get<string>('FIREBASE_PROJECT_ID');
       const app = getApps()[0] ?? initializeApp({ credential: applicationDefault(), projectId });
       const verified = await getAppCheck(app).verifyToken(token);
-      // A identidade VERIFICADA da instalação do app. É o que permite chavear cota por algo que o
-      // cliente não escolhe: `anonSessionId` vem do corpo e trocá-lo a cada request derruba
-      // throttle e cap por sessão de uma vez (#126).
       request.appCheckInstanceId = verified.token.sub;
       return true;
     } catch {

@@ -165,8 +165,6 @@ describe('useGeneration', () => {
       anonSessionId: 'anon-session-test',
       mode: 'single',
     });
-    // #403: a MESMA anon_session_id também como header — é o que dá ao servidor uma chave de
-    // correlação disponível para todo request do funil, não só o de enqueue.
     expect(enqueueInit.headers).toMatchObject({ [ANON_SESSION_HEADER]: 'anon-session-test' });
 
     const [, pollInit] = mockFetch.mock.calls[1] as [string, RequestInit];
@@ -264,7 +262,6 @@ describe('useGeneration', () => {
       await result.current.generate('data:image/png;base64,QUFB', 'pixar', 'single', consent);
     });
     await waitFor(() => expect(result.current.error?.stage).toBe('enqueue'));
-    // Forma completa do GenerationFailure (#344) — outros consumidores do funil dependem dela.
     expect(result.current.error).toEqual({
       stage: 'enqueue',
       status: 403,

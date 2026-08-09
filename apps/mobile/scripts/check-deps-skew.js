@@ -1,25 +1,7 @@
 #!/usr/bin/env node
-// Post-mortem do P0 #276: um crash DYLD em device nasceu de uma dependência instalada com
-// `pnpm add` (última versão do npm) em vez de `npx expo install` (versão pinada pelo SDK). O skew
-// era INVISÍVEL para jest, typecheck e lint — só explodiu no aparelho. `expo install --check` já
-// existe (`pnpm mobile deps:check`) e teria pego o #276 semanas antes, mas ligá-lo cru no `lint`
-// deixaria o lint vermelho para todo mundo agora: hoje já há pacotes fora da versão do SDK, e
-// alinhá-los mexe em dependência NATIVA — exige build real em device, é a #451 (marcada
-// manual-paulo), não esta cerca.
-//
-// Por isso esta cerca não propaga o código de saída do `expo install --check` — ela INTERPRETA a
-// lista. Débito de HOJE (nomeado, com a versão instalada exata) passa; qualquer coisa fora dessa
-// lista — pacote novo, ou pacote conhecido que mudou de versão (ex.: alguém rodou `pnpm add` nele
-// de novo) — falha. Mesma lei de check-sheet-presentation.js / check-stylesheet-usage.js: lista que
-// não encolhe sem atualização deixa de ser débito e vira permissão, então débito já pago (pacote
-// alinhado à versão do SDK) e ainda listado aqui TAMBÉM falha.
 const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 
-// Cada entrada é a versão INSTALADA no momento em que o débito foi registrado — não a versão
-// esperada pelo SDK (essa o `expo install --check` já informa e muda a cada bump de SDK). Fixar a
-// versão instalada é o que torna a lista sensível a qualquer novo `pnpm add`/`expo install` nesses
-// pacotes: se a versão mudar pra qualquer lado, a entrada para de bater e a cerca fala.
 const DEBITO_CONHECIDO = {
   '@expo/metro-runtime': '56.0.17',
   expo: '56.0.16',
@@ -38,15 +20,12 @@ const DEBITO_CONHECIDO = {
 function rodarExpoInstallCheck() {
   const cwd = path.join(__dirname, '..');
   try {
-    // Árvore alinhada: sai 0, stdout é o JSON de sucesso.
     const stdout = execFileSync('npx', ['expo', 'install', '--check', '--json'], {
       cwd,
       encoding: 'utf8',
     });
     return stdout;
   } catch (error) {
-    // `expo install --check` sai != 0 sempre que encontra QUALQUER pacote fora da versão do SDK —
-    // por isso não podemos propagar `error.status`. O que importa é o JSON em stdout.
     if (typeof error.stdout === 'string' && error.stdout.length > 0) {
       return error.stdout;
     }
@@ -56,11 +35,6 @@ function rodarExpoInstallCheck() {
   }
 }
 
-// `--json` não garante que o expo-cli escreva SÓ json em stdout: com um `.env` no projeto ele
-// anuncia o carregamento antes (`env: load .env.local .env` / `env: export ...`), e o `JSON.parse`
-// cru morria nessas linhas — deixando o `lint` inteiro vermelho por decoração de CLI, não por
-// skew. Recortar do primeiro `{` ao último `}` é o que torna a cerca imune a esse ruído sem
-// afrouxar o que ela mede: se não houver objeto nenhum, ela continua falhando.
 function extrairJson(stdout) {
   const inicio = stdout.indexOf('{');
   const fim = stdout.lastIndexOf('}');
@@ -73,7 +47,6 @@ function parseSaida(stdout) {
     try {
       return JSON.parse(json);
     } catch {
-      /* cai no erro abaixo com a saída inteira à vista */
     }
   }
   console.error('❌ check-deps-skew: saída de `expo install --check --json` não é JSON válido.');
@@ -89,12 +62,8 @@ const foraDoSdk = resultado.dependencies ?? [];
 
 const instaladoPorPacote = new Map(foraDoSdk.map((dep) => [dep.packageName, dep]));
 
-// Pacote fora do débito: ou é novo (não estava na lista), ou é conhecido mas mudou de versão
-// instalada — os dois casos são "alguém tocou nessa dependência sem passar por `expo install`".
 const excedentes = foraDoSdk.filter((dep) => DEBITO_CONHECIDO[dep.packageName] !== dep.actualVersion);
 
-// Débito já pago: pacote que está na lista mas não aparece mais (ou não mais) no relatório do
-// expo — ou seja, já está na versão esperada pelo SDK e continuar listado vira permissão morta.
 const debitoJaPago = Object.entries(DEBITO_CONHECIDO).filter(([nome, versao]) => {
   const atual = instaladoPorPacote.get(nome);
   return !atual || atual.actualVersion !== versao;

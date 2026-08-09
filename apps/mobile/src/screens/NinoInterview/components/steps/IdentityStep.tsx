@@ -17,10 +17,6 @@ export interface IdentityConfirmStepProps {
   onBack?: () => void;
 }
 
-/**
- * A abertura: o Nino DEVOLVE o que já sabe em vez de pedir de novo (spec-06 §9.5). Confirmação
- * por toque; a ficha errada sai com um toque nela.
- */
 export function IdentityConfirmStep({
   petName,
   traits,
@@ -62,8 +58,6 @@ export function IdentityConfirmStep({
       onBack={onBack}
     >
       <View className="gap-5">
-        {/* As fichas e a dica que explica o toque são UM bloco: separá-las com o gap de bloco
-            faria a dica parecer legenda da tela, e não daquelas pílulas. */}
         <View className="gap-2">
           <View className="flex-row flex-wrap gap-2">
             {traits.map((trait) => (
@@ -96,7 +90,6 @@ export interface IdentityAskStepProps {
   selected?: Species | null;
 }
 
-/** Degradação prevista: sem identidade da vision, o Nino PERGUNTA em vez de confirmar. */
 export function IdentityAskStep({
   petName,
   onSelect,

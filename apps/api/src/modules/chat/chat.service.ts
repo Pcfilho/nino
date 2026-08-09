@@ -102,7 +102,6 @@ export class ChatService {
         ? this.config.get<number>('DRPET_DAILY_MESSAGE_LIMIT_PRO', 30)
         : this.config.get<number>('DRPET_DAILY_MESSAGE_LIMIT_FREE', 3);
     } catch {
-      // Cost guardrail: an unavailable entitlement store must never grant a paid quota.
       return this.config.get<number>('DRPET_DAILY_MESSAGE_LIMIT_FREE', 3);
     }
   }

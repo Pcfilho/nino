@@ -21,10 +21,6 @@ async function alphaBox(bytes: Uint8Array, threshold = 0) {
   return { width, height, marginTop: top, marginBottom: height - 1 - bottom, marginLeft: left, marginRight: width - 1 - right };
 }
 
-/**
- * O ruído de alfa 1 até as bordas é o que diferencia esta fixture de uma "limpa": sem ele, um
- * recorte com limiar 0 passaria nos testes e seria no-op em produção.
- */
 async function cutoutComoARecraftDevolve({ lado = 1024, margem = 80, silhueta = true } = {}): Promise<Uint8Array> {
   const conteudo = lado - margem * 2;
   const pet = silhueta
@@ -97,7 +93,6 @@ describe('recorte da moldura transparente do cutout', () => {
   });
 });
 
-/** Contra o artefato real, caso a fixture sintética esteja mentindo sobre o que a Recraft devolve. */
 describe('recorte contra cutout real da Recraft (v7, versionado no repo)', () => {
   const REAL = join(__dirname, '../../../../../..', 'docs/research/mascot-evolution/v7-cutout-recraft/cutout-pro.webp');
 
@@ -112,7 +107,6 @@ describe('recorte contra cutout real da Recraft (v7, versionado no repo)', () =>
     const depois = await alphaBox(recortado, CUTOUT_TRIM_ALPHA_THRESHOLD);
     expect(depois.marginBottom).toBe(0);
     expect(depois.height).toBeLessThan(antes.height);
-    // Piso do QC (`GENERATION_QC_MIN_DIMENSION`, default 256).
     expect(depois.width).toBeGreaterThanOrEqual(256);
     expect(depois.height).toBeGreaterThanOrEqual(256);
   });

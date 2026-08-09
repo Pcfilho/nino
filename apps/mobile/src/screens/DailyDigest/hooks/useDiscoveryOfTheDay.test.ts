@@ -9,16 +9,11 @@ function discoveries(locale: (typeof LOCALES)[number], species: (typeof SPECIES)
   return resources[locale].translation.dailyDigest.discovery[species] as Record<string, string>;
 }
 
-// A rotação é aritmética (`dayOfYear % N`) e o lote é i18n: as duas metades vivem em arquivos
-// diferentes e nada as amarra. Acrescentar uma curiosidade sem mexer no `DISCOVERY_COUNT` cria um
-// slot MORTO — a chave existe e nunca é sorteada, e nenhum tipo, lint ou render acusaria.
 describe('descoberta do dia — a contagem do código bate com o lote do bundle', () => {
   it.each(LOCALES)('%s tem exatamente DISCOVERY_COUNT curiosidades por espécie', (locale) => {
     for (const species of SPECIES) {
       const lot = discoveries(locale, species);
       expect(Object.keys(lot)).toHaveLength(DISCOVERY_COUNT);
-      // Índices contíguos de 0 a N-1: um buraco faria a rotação devolver `undefined` num dia do
-      // ano específico, o defeito mais difícil de reproduzir que este card pode ter.
       for (let index = 0; index < DISCOVERY_COUNT; index += 1) {
         expect(typeof lot[String(index)]).toBe('string');
       }

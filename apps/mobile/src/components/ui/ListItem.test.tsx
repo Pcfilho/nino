@@ -24,8 +24,6 @@ describe('ListItem', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  // `hierarquia-de-botoes.md` §3: linha de lista com chevron NÃO é botão — a linha inteira é o
-  // alvo. A prova é que o papel de botão mora na própria linha, não num filho dela.
   it('a linha inteira é o alvo — o papel de botão está nela, não num filho', async () => {
     const { getByTestId } = await render(
       <ListItem testID="row" title="Peso" onPress={jest.fn()} />,
@@ -75,7 +73,6 @@ describe('ListItem', () => {
     const { getByText, rerender } = await render(
       <ListItem testID="row" title="Apagar registro" />,
     );
-    // Positivo antes do negativo: um `className` ausente faria o `not.toContain` passar sozinho.
     expect(getByText('Apagar registro').props.className).toContain('text-foreground');
     expect(getByText('Apagar registro').props.className).not.toContain('destructive');
 

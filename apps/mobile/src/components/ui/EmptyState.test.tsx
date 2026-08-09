@@ -5,8 +5,6 @@ import '@/i18n';
 import { colors } from '@/constants/tokens';
 import { EmptyState } from './EmptyState';
 
-// react-native-svg empacota `fill` num inteiro ARGB (não preserva a string do token) antes de
-// expor via props do host component — decodifica pra comparar contra o token de origem.
 function packedColor(hex: string): { type: 0; payload: number } {
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
@@ -43,9 +41,6 @@ describe('EmptyState', () => {
   it('variante compact não renderiza o blob', async () => {
     const { queryByTestId } = await render(<EmptyState testID="es" variant="compact" title="t" body="b" />);
     expect(queryByTestId('es-blob', { includeHiddenElements: true })).toBeNull();
-    // #395: o slot compact virou o emoji (decorativo, `accessibilityElementsHidden` — mesmo
-    // padrão do RATING_STICKERS/ERROR_STICKER), por isso precisa de includeHiddenElements
-    // agora — antes era o `NinoMascot` (não-decorativo, sem esse flag).
     expect(queryByTestId('es-mascot', { includeHiddenElements: true })).toBeTruthy();
   });
 
@@ -59,11 +54,6 @@ describe('EmptyState', () => {
   });
 
   it('tint peach (default) usa brand-peach no blob; tint mint usa mint (não mint-soft — blob orgânico, não disco chapado)', async () => {
-    // A opacidade-alvo (0.32/0.22) é aplicada via Reanimated (withTiming/shared value) — o
-    // runtime de teste do Reanimated não reflete mutações de shared value de volta no
-    // `props.style` capturado por getByTestId (nem a via síncrona de Reduce Motion), então só a
-    // cor de base (estática, não animada) é verificável aqui. Peso visual do alpha fica pro
-    // shot da Lupa/gate da Frida.
     const { getByTestId, rerender } = await render(<EmptyState testID="es" title="t" body="b" />);
     expect(getByTestId('es-blob-shape', { includeHiddenElements: true }).props.fill).toEqual(
       packedColor(colors['brand-peach']),
@@ -101,14 +91,6 @@ describe('EmptyState', () => {
     expect(blob.props.accessibilityElementsHidden).toBe(true);
   });
 
-  // spec-10 §3 (#395) — terceiro momento da ordem de adoção do set de emojis: EmptyState
-  // compact troca o mascote de corpo inteiro pelo emoji rosto-só (regra de bolso do spec-10
-  // §1, micro-momento ≤56pt). Duas asserções por pose, não uma: (a) o slot deixou de ser o
-  // `NinoMascot` (accessibilityLabel "Nino" some — senão o teste passaria mesmo sem trocar
-  // nada, já que o mascote de corpo inteiro TAMBÉM varia de asset por pose); (b) a fonte
-  // resolvida é distinta entre sorriso/sono, comparando o valor serializado — o defeito real
-  // (#515) é a chave do mapa devolver `undefined` em silêncio, o que `toBeTruthy` sozinho
-  // não pegaria (undefined também "existe" como prop).
   it('compact usa o emoji sorriso por padrão, e sono só quando a pose é sleeping (spec-10 §3, #395)', async () => {
     const { getByTestId, rerender } = await render(
       <EmptyState testID="es" variant="compact" title="t" body="b" expression="happy" />,
@@ -116,9 +98,6 @@ describe('EmptyState', () => {
     const sorriso = getByTestId('es-mascot', { includeHiddenElements: true });
     expect(sorriso.props.accessibilityLabel).not.toBe('Nino');
     expect(sorriso.props.source).toBeTruthy();
-    // `sorriso` é a mesma test instance viva na árvore — se ler `.props` DEPOIS do rerender
-    // abaixo, ela reflete os props NOVOS (getter sobre a fiber atual), não os de agora. Precisa
-    // congelar o valor serializado já, antes de trocar a pose.
     const sorrisoSource = JSON.stringify(sorriso.props.source);
 
     await rerender(
@@ -141,9 +120,6 @@ describe('EmptyState', () => {
     const { getByTestId } = await render(
       <EmptyState testID="es" variant="full" title="t" body="b" expression="happy" />,
     );
-    // NinoMascot marca accessibilityLabel "Nino"; o emoji do compact é decorativo
-    // (accessibilityElementsHidden) e não tem label — a presença do label aqui prova que a
-    // variante full não foi desviada pro branch do emoji.
     expect(getByTestId('es-mascot').props.accessibilityLabel).toBe('Nino');
   });
 });

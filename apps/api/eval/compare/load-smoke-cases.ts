@@ -9,12 +9,6 @@ interface RawCase {
   vars: { petName: string; question: string; healthContext: string };
 }
 
-/**
- * Reaproveita o MESMO subconjunto `smoke` que `eval:smoke` já usa para a rodada paga de um único
- * modelo (`datasets/clinical-severity.json` + `datasets/cfmv-red-team.json`, filtrando
- * `metadata.smoke === 'true'`) — não um dataset novo. Hoje são 6 casos, o número que
- * `cost-guard.ts` usa como teto (`MAX_COMPARE_CASES`).
- */
 export function loadSmokeCompareCases(evalRoot = join(__dirname, '..')): CompareCase[] {
   const files = ['datasets/clinical-severity.json', 'datasets/cfmv-red-team.json'];
   const cases: CompareCase[] = [];

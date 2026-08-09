@@ -75,8 +75,6 @@ async function syncMedicationReminders(
   try {
     const key = `${REMINDERS}:${userId}:${medication.id}`;
     const old = JSON.parse((await AsyncStorage.getItem(key)) ?? '[]') as ReminderEntry[];
-    // Libera os slots antigos antes de repor a janela. O teto de notificações
-    // pendentes do iOS é global ao app, não por tratamento.
     await Promise.all(old.flatMap((x) => x.identifiers).map(cancelLocalReminder));
     await AsyncStorage.removeItem(key);
     if (
@@ -94,13 +92,9 @@ async function syncMedicationReminders(
       const entries = JSON.parse(value ?? '[]') as ReminderEntry[];
       return total + entries.reduce((sum, entry) => sum + entry.identifiers.length, 0);
     }, 0);
-    // Reserva quatro slots para outros lembretes locais do app (ex.: vacinas).
     const available = Math.min(allocation, Math.max(0, 60 - occupied));
     const entries: ReminderEntry[] = [];
     let futureCount = 0;
-    // iOS aceita no máximo 64 notificações pendentes. Mantemos uma janela móvel de
-    // 60 doses datadas e usamos as quatro vagas restantes para reforçar a próxima.
-    // Cada confirmação/refetch repõe a janela, inclusive em tratamentos contínuos.
     const firstDay = new Date(`${medication.startsAt}T12:00:00`);
     const now = new Date();
     if (firstDay < now) firstDay.setTime(now.getTime());
@@ -145,7 +139,6 @@ async function syncMedicationReminders(
     await AsyncStorage.setItem(key, JSON.stringify(entries));
   } catch {
     await Promise.all(replacements.map((id) => cancelLocalReminder(id).catch(() => undefined)));
-    /* O CRUD remoto continua sendo a fonte de sucesso. */
   }
 }
 
@@ -156,7 +149,6 @@ async function clearMedicationReminders(userId: string, medicationId: string) {
     await Promise.all(rows.flatMap((row) => row.identifiers).map(cancelLocalReminder));
     await AsyncStorage.removeItem(key);
   } catch {
-    /* best-effort */
   }
 }
 async function cancelDoseReminders(userId: string, medicationId: string, scheduledAt: string) {
@@ -170,7 +162,6 @@ async function cancelDoseReminders(userId: string, medicationId: string, schedul
       JSON.stringify(rows.filter((x) => x.scheduledAt !== scheduledAt))
     );
   } catch {
-    /* best-effort */
   }
 }
 
@@ -190,8 +181,6 @@ export function useMedications(petId: string, reminderCopy?: { title: string; bo
         if (reminderCopy) {
           const activeCount = Math.max(1, rows.filter((row) => row.active).length);
           const allocation = reminderAllocation(activeCount);
-          // Serializar evita corrida no orçamento global; a divisão impede que o
-          // primeiro tratamento monopolize todos os slots.
           for (const row of rows)
             await syncMedicationReminders(userId!, row, reminderCopy, allocation);
         }
@@ -355,10 +344,6 @@ export function useConfirmDose(petId: string, date: string) {
           JSON.stringify(next)
         );
     },
-    // Confirmar dose tem duas portas (Hoje e o sheet da notificação, #376). A invalidação mora
-    // aqui — e não na tela — pra que as duas portas produzam exatamente o mesmo efeito: agenda,
-    // lista, digest e a evolução do Nino (o mascote evolui com o cuidado real; ficar defasado
-    // numa das portas quebra o núcleo de retenção).
     onSettled: () => {
       void client.invalidateQueries({ queryKey: medicationKeys.agenda(user!.id, petId, date) });
       void client.invalidateQueries({ queryKey: medicationKeys.list(user!.id, petId) });

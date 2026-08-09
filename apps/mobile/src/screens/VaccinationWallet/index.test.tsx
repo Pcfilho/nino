@@ -29,11 +29,6 @@ const defaultMockCoreData: {
   ],
 };
 const mockCore = { data: { ...defaultMockCoreData }, isLoading: false, error: null };
-// As três mutações continuam mockadas de propósito, mesmo a lista não usando nenhuma delas depois
-// do #404 (regra 1): é o que mantém a cerca abaixo PROVÁVEL por reversão de UM arquivo. Sem elas,
-// devolver o formulário a esta tela derruba a suíte com "useCreateImmunization is not a function"
-// — vermelho pelo motivo errado, que não prova que a lista voltou a ser só lista. Mesma escolha do
-// piloto em `MedicalHistory/index.test.tsx`.
 const mockMutation = { mutateAsync: jest.fn(async () => undefined), isPending: false, error: null };
 jest.mock('@/hooks/queries/useImmunizations', () => ({
   useImmunizations: () => mockList,
@@ -57,9 +52,6 @@ import { fireEvent, render } from '@testing-library/react-native';
 import '@/i18n';
 import { VaccinationWalletScreen } from './index';
 
-// Conta nós de um tipo nativo na árvore de `toJSON()` — mesmo helper duplicado em
-// `WeightCurve/index.test.tsx` e `DateField.test.tsx` (RNTL v14 removeu UNSAFE_queryAllByType,
-// não há test-utils compartilhado no repo).
 function countNodes(tree: unknown, type: string): number {
   const nodes = Array.isArray(tree) ? tree : [tree];
   let total = 0;
@@ -97,8 +89,6 @@ describe('VaccinationWalletScreen — documento WSAVA pré-preenchido (#266)', (
     expect(getByText('Referência: WSAVA VGG 2024')).toBeTruthy();
     expect(queryByTestId('vaccination-wallet-empty')).toBeNull();
     expect(queryByTestId('vaccination-add')).toBeNull();
-    // #373: `headerBackTitle` saiu daqui — é declarado em `(tabs)/(health)/_layout.tsx`
-    // (coberto em `src/__tests__/health-tab-layout.test.tsx`), não mais pela tela.
   });
 
   it('não duplica registro core com nome livre como extra', async () => {
@@ -140,19 +130,9 @@ describe('VaccinationWalletScreen — documento WSAVA pré-preenchido (#266)', (
   });
 });
 
-// #404 (regra 1, decisão do Paulo de 26/07/2026 — PUSH): o formulário saiu daqui e virou a rota
-// `/immunization`. A carteira é a tela onde a semente de edição NÃO cabia em `petId` + `id`: as
-// linhas do núcleo são afordância de criar antes de existir registro, e por isso a rota recebe um
-// terceiro param — a CHAVE do núcleo, nunca o nome já resolvido.
-//
-// A metade "a rota existe e renderiza" está em `src/__tests__/formulario-em-rota-propria.test.tsx`
-// e em `src/screens/ImmunizationForm/index.test.tsx` (as regras 2 a 8, que vieram junto).
 describe('VaccinationWalletScreen (#404 regra 1, a lista voltou a ser só lista)', () => {
   beforeEach(resetMocks);
 
-  // A asserção é DEPOIS de tocar na afordância que abria o form, e isso não é detalhe: com o
-  // `showForm` de volta, um teste que só renderiza a lista PASSA — `showForm` nasce `false` e o form
-  // só aparece no segundo render. Cerca vacuamente verde é o defeito que a #371 documentou.
   it('nem depois de tocar na linha do núcleo a lista mostra formulário: não há mais estado inline', async () => {
     const screen = await render(<VaccinationWalletScreen />);
 
@@ -188,9 +168,6 @@ describe('VaccinationWalletScreen (#404 regra 1, a lista voltou a ser só lista)
     });
   });
 
-  // O par da cerca acima: com registro, o que viaja é só o `id`. Se a linha mandasse a chave junto
-  // aqui, o formulário poderia semear o nome canônico POR CIMA do nome que o tutor escreveu no
-  // registro — que é justamente a segunda verdade que a regra 2 do padrão proíbe.
   it('linha do núcleo COM registro empurra a mesma rota só com o `id` — o registro não viaja serializado', async () => {
     const coreRecord = {
       id: 'immunization-rabies-1',
@@ -219,9 +196,6 @@ describe('VaccinationWalletScreen (#404 regra 1, a lista voltou a ser só lista)
         coreVaccineKey: null,
         name: 'Giardia',
         administeredAt: '2026-05-02',
-        // `status` é campo obrigatório do contrato (`immunizationSchema`) e agora tinge o
-        // `StatusChip` da linha: fixture sem ele não é minimalismo, é um registro que o backend
-        // nunca devolveria.
         status: 'up_to_date',
       },
     ];

@@ -86,7 +86,6 @@ describe('likenessRetryReason — a dica sai da tag que o tutor marcou', () => {
     const reason = likenessRetryReason([]);
     expect(reason).toBe('likeness-default');
     const fala = String(copyAt('pt', guidedRetryBodyKey(reason)));
-    // O piso é "acionável": frente, luz e focinho. Nunca um "tenta de novo" pelado.
     expect(fala).toMatch(/frente/i);
     expect(fala).toMatch(/luz/i);
     expect(fala).toMatch(/focinho/i);
@@ -111,8 +110,6 @@ describe('cercas de copy da 2ª tentativa (#342)', () => {
     }
   });
 
-  // A frase proibida da issue, nas duas línguas: "tentativa sem orientação é rolar o dado com o
-  // dinheiro do Paulo". Mora fora dos testes porque a cerca vale em DOIS sítios — a dica e o CTA.
   const SEM_ORIENTACAO =
     /(tent(?:a|e|ar)\s+(?:de novo|outra vez|novamente)|try again|one more time|another try)/i;
 
@@ -128,10 +125,6 @@ describe('cercas de copy da 2ª tentativa (#342)', () => {
     }
   });
 
-  // ── Revisão do PR #424: a cerca acima só percorria as DICAS, e dica nunca esteve em risco.
-  // O que a issue proíbe é um BOTÃO pelado de "tentar de novo" — e o botão é
-  // `reveal.guidedRetry.accept`, que a cerca não olhava. Trocar o CTA por "Tenta de novo" nos dois
-  // locales deixava a suíte inteira verde.
   it('o CTA da 2ª tentativa nomeia a ação (tirar outra FOTO), nunca um "tentar de novo" pelado', () => {
     for (const locale of ['pt', 'en'] as const) {
       const cta = String(copyAt(locale, 'reveal.guidedRetry.accept'));
@@ -140,9 +133,6 @@ describe('cercas de copy da 2ª tentativa (#342)', () => {
     }
   });
 
-  // A cerca do CTA é deliberadamente estreita: o `ownership` PRECISA poder dizer "me deixa tentar
-  // outra vez?" / "can I try again?" — ali a frase é o Nino assumindo o erro, não um botão sem
-  // orientação. Este teste existe pra que endurecer a cerca acima não estrague a fala de cima.
   it('a fala de assumir o erro CONTINUA podendo pedir outra chance (a cerca é do botão, não do texto)', () => {
     expect(String(copyAt('pt', 'reveal.guidedRetry.ownership'))).toMatch(SEM_ORIENTACAO);
     expect(String(copyAt('en', 'reveal.guidedRetry.ownership'))).toMatch(SEM_ORIENTACAO);
@@ -150,7 +140,6 @@ describe('cercas de copy da 2ª tentativa (#342)', () => {
 
   it('cada causa tem a sua chave — nenhuma reaproveitada por engano', () => {
     const bodyKeys = GUIDED_RETRY_REASONS.map(guidedRetryBodyKey);
-    // 'likeness-face' cobre uncanny/feio, mas as CAUSAS continuam distintas 1:1 com as chaves.
     expect(new Set(bodyKeys).size).toBe(GUIDED_RETRY_REASONS.length);
   });
 });

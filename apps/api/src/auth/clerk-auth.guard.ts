@@ -22,16 +22,6 @@ export interface AuthenticatedRequest extends Request {
 export class ClerkAuthGuard implements CanActivate, OnModuleInit {
   private readonly logger = new Logger(ClerkAuthGuard.name);
 
-  /**
-   * `authorizedParties` é defesa em profundidade contra token emitido para OUTRA origem da mesma
-   * instância Clerk. Quando `CLERK_AUTHORIZED_PARTIES` não está configurada, o parâmetro vai como
-   * `undefined` e a Clerk simplesmente não checa o `azp` — a cerca existe no código e não existe
-   * em produção.
-   *
-   * Foi o que MEDI em 2026-07-25: a env não está no Cloud Run. Um aviso no boot é o mínimo para
-   * que isso pare de ser invisível; falhar o boot quebraria produção por uma proteção que hoje já
-   * está ausente, o que seria trocar um risco por uma queda.
-   */
   onModuleInit(): void {
     const configured = this.config.get<string>('CLERK_AUTHORIZED_PARTIES');
     const verifies = this.config.get<string>('CLERK_JWT_KEY') ?? this.config.get<string>('CLERK_SECRET_KEY');

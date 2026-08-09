@@ -25,8 +25,6 @@ export const medicalRecords = pgTable(
       .$type<MedicalRecordAttachmentRow[]>()
       .notNull()
       .default([]),
-    // Nullable + SET NULL (#392) — ver weights.ts: some o autor, fica o registro do co-tutor.
-    // O registro de pet EXCLUSIVO é apagado de verdade; este caminho só alcança pet compartilhado.
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

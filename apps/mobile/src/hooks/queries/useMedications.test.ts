@@ -146,8 +146,6 @@ describe('dose confirmation', () => {
     mockApiRequest.mockResolvedValue(undefined);
     const client = createTestClient();
     const digestKey = dailyDigestKeys.detail('user-1', medication.petId, '2026-07-22');
-    // O client de teste usa gcTime 0; sem observador a entrada semeada sumiria do cache antes do
-    // onSettled rodar e o assert do efeito ficaria vazio.
     client.setQueryDefaults(digestKey, { gcTime: Infinity });
     client.setQueryData(digestKey, { date: '2026-07-22' });
     const invalidateSpy = jest.spyOn(client, 'invalidateQueries');
@@ -170,9 +168,6 @@ describe('dose confirmation', () => {
     await waitFor(() =>
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: dailyDigestKeys.all() }),
     );
-    // Não basta a chamada: o que a #376 (critério 4) promete é o Hoje se atualizar sozinho.
-    // `all()` é prefixo de `detail()`, então a entrada montada precisa ficar marcada como stale
-    // — é isso que dispensa o refetch manual que a tela fazia.
     await waitFor(() =>
       expect(client.getQueryState(digestKey)?.isInvalidated).toBe(true),
     );
@@ -180,9 +175,6 @@ describe('dose confirmation', () => {
     client.clear();
   });
 
-  // O mascote evolui com o cuidado real. Confirmar pelo sheet da notificação (#376) e confirmar
-  // pelo Hoje precisam produzir o MESMO efeito — se só uma das portas invalidar a evolução, o
-  // Nino fica defasado dependendo de por onde o tutor entrou.
   it('invalida a evolução do Nino após confirmar uma dose pelo sheet', async () => {
     mockApiRequest.mockResolvedValue(undefined);
     const client = createTestClient();

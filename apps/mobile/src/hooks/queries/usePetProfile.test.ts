@@ -1,9 +1,3 @@
-// #526: `avatarUri` virou URL de ENTREGA assinada com TTL de 1h
-// (`docs/backend/generation-funnel-contract.md`) — muda a cada leitura do perfil. Estes testes
-// provam que ela NUNCA sobrevive à sessão: nem no que este hook grava em disco, nem no que ele
-// devolve quando cai no fallback de cache (offline/erro de rede). Guardar a assinatura de ontem e
-// entregá-la de novo hoje é exatamente o defeito que a #526 mapeou nas 7 telas que renderizam
-// `avatarUri` direto.
 import type { PetProfile } from '@nino/shared';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -80,11 +74,9 @@ describe('usePetProfile — a URL assinada não sobrevive à sessão (#526)', ()
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    // O QUE IMPORTA: o valor em disco, não o que o hook devolveu no request que acabou de vencer.
     const raw = await AsyncStorage.getItem('nino-pet-profile-v1:user-1');
     const cached = JSON.parse(raw!) as PetProfile;
     expect(cached.avatarUri).toBeNull();
-    // Sem apagar o resto do perfil — só o campo que expira sem avisar.
     expect(cached.name).toBe('Bidu');
 
     await act(async () => unmount());
@@ -92,19 +84,13 @@ describe('usePetProfile — a URL assinada não sobrevive à sessão (#526)', ()
   });
 
   it('no fallback offline, devolve o placeholder — nunca a assinatura vencida', async () => {
-    // Sessão anterior, online: grava o cache L1 (já sem a URL, pela regra acima).
     mockApiRequest.mockResolvedValueOnce([pet()]);
     const firstClient = createTestClient();
     const first = await renderHook(() => usePetProfile(), { wrapper: createWrapper(firstClient) });
     await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
-    // Desmontar dentro de `act` importa: sem isso, o efeito de `cacheProfile` ainda em voo
-    // dispara um `setState` depois do fim do teste e deixa o test renderer da suíte inteira
-    // num estado quebrado para o próximo `it` (medido — os testes seguintes passavam a receber
-    // `result.current === null` para sempre, sem relação com o código de produção).
     await act(async () => first.unmount());
     firstClient.clear();
 
-    // Sessão nova, sem rede: o queryFn falha e cai no fallback de `readCachedProfile`.
     mockApiRequest.mockRejectedValueOnce(new Error('network unreachable'));
     const secondClient = createTestClient();
     const second = await renderHook(() => usePetProfile(), {
@@ -112,8 +98,6 @@ describe('usePetProfile — a URL assinada não sobrevive à sessão (#526)', ()
     });
     await waitFor(() => expect(second.result.current.isSuccess).toBe(true));
 
-    // A cerca: se alguém voltar a persistir a URL assinada, este valor reaparece aqui — o
-    // fallback existe pra evitar imagem quebrada, e uma URL de 1h atrás É imagem quebrada.
     expect(second.result.current.data?.avatarUri).toBeNull();
     expect(second.result.current.data?.name).toBe('Bidu');
 

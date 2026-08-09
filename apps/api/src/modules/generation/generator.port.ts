@@ -1,5 +1,3 @@
-// Boundary externo (ADR 0006): a geração fica atrás de um port. 1A usa StubGenerator
-// (sem chave/custo); 1B troca pelo PipelineGenerator real (genai vision+guard→NanoBanana→Recraft).
 import {
   PET_EXPRESSIONS,
   type GenerationJobStage,
@@ -47,7 +45,6 @@ export interface Generator {
 
 export const GENERATOR = Symbol('GENERATOR');
 
-// Valida o fluxo ASSÍNCRONO sem IA. Determinístico.
 export class StubGenerator implements Generator {
   async generate(input: GenerateInput): Promise<GenerationResult> {
     const portrait = (expression: PetExpression): SetPortrait => ({

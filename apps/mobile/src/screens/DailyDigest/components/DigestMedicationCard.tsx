@@ -17,21 +17,11 @@ function timeLabel(iso: string): string {
 export interface DigestMedicationCardProps {
   item: MedicationDigestItem;
   petVoiceEnabled: boolean;
-  /** Só ESTE item roda; confirmar um não pode deixar os outros girando. */
   confirming: boolean;
   onConfirm: () => void;
   now?: Date;
 }
 
-/**
- * O item que se completa em UM TOQUE, sem navegar — a regra dura do brief para a Hoje. O botão
- * de confirmar mora aqui dentro, ao lado do fato, e não numa tela empurrada: navegar para
- * confirmar é o que transforma "cuidei" em "tarefa administrativa".
- *
- * `variant="confirm"` (teal) e nunca `primary`: registrar cuidado feito tem cor própria
- * (`hierarquia-de-botoes.md` §5), e é por isso que esta tela inteira não renderiza nenhum
- * botão laranja.
- */
 export function DigestMedicationCard({
   item,
   petVoiceEnabled,
@@ -64,8 +54,6 @@ export function DigestMedicationCard({
         </View>
       </View>
       {late ? (
-        // ADR 0007 regra 2: a saliência médica não tem teto e mora AQUI, no item. O rótulo é
-        // fato dirigido ao pet ("esperando desde as 18:00"), nunca julgamento do tutor.
         <StatusChip
           status="overdue"
           testID={`daily-digest-late-${item.medicationId}`}
